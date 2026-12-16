@@ -1,0 +1,169 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Button, Input, Label, Screen } from '@/components/ui';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAuth, useUser } from '@/lib/auth';
+import { LOCALES, useI18n } from '@/lib/i18n';
+import { formatPhone } from '@/lib/phone';
+import type { Locale } from '@/lib/types';
+import { uploadImage } from '@/lib/upload';
+
+export default function ProfileScreen() {
+  const user = useUser();
+  const { updateMe, logOut } = useAuth();
+  const { t, setLocale } = useI18n();
+
+  const [name, setName] = useState(user.name ?? '');
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (task: () => Promise<void>) => {
+    setError(null);
+    try {
+      await task();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('common.error'));
+    }
+  };
+
+  const saveName = () =>
+    run(async () => {
+      setSaving(true);
+      setSaved(false);
+      try {
+        await updateMe({ name: name.trim() });
+        setSaved(true);
+      } finally {
+        setSaving(false);
+      }
+    });
+
+  const changeLocale = (locale: Locale) =>
+    run(async () => {
+      setLocale(locale); // instant feedback; updateMe confirms it
+      await updateMe({ locale });
+    });
+
+  const changePhoto = () =>
+    run(async () => {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setError(t('profile.photoPermission'));
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      setUploading(true);
+      try {
+        const url = await uploadImage(asset.uri, 'avatar', asset.mimeType);
+        await updateMe({ avatar_url: url });
+      } finally {
+        setUploading(false);
+      }
+    });
+
+  const nameChanged = name.trim() !== (user.name ?? '') && name.trim().length > 0;
+
+  return (
+    <Screen scroll>
+      <View style={styles.header}>
+        <Pressable onPress={changePhoto} disabled={uploading} accessibilityLabel={t('profile.changePhoto')}>
+          {user.avatar_url ? (
+            <Image source={{ uri: user.avatar_url }} style={styles.avatar} contentFit="cover" />
+          ) : (
+            <View style={[styles.avatar, styles.avatarEmpty]}>
+              <Ionicons name="person" size={40} color={Colors.textSecondary} />
+            </View>
+          )}
+        </Pressable>
+        <Button
+          variant="link"
+          title={uploading ? t('profile.uploading') : t('profile.changePhoto')}
+          onPress={changePhoto}
+          disabled={uploading}
+        />
+        <Label variant="subtitle">{user.name || formatPhone(user.phone)}</Label>
+        <Label variant="muted">{formatPhone(user.phone)}</Label>
+      </View>
+
+      <Label variant="label">{t('profile.name')}</Label>
+      <Input
+        value={name}
+        onChangeText={(value) => {
+          setName(value);
+          setSaved(false);
+        }}
+        placeholder={t('profile.namePlaceholder')}
+        maxLength={80}
+        autoComplete="name"
+        textContentType="name"
+      />
+      <Button
+        title={saved ? t('profile.saved') : t('profile.save')}
+        onPress={saveName}
+        loading={saving}
+        disabled={!nameChanged}
+      />
+
+      <Label variant="label">{t('profile.language')}</Label>
+      <View style={styles.segment}>
+        {LOCALES.map((option) => {
+          const selected = user.locale === option.value;
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => changeLocale(option.value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              style={[styles.segmentItem, selected && styles.segmentSelected]}>
+              <Label style={selected ? styles.segmentTextSelected : undefined}>{option.label}</Label>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {error ? <Label variant="error">{error}</Label> : null}
+
+      <View style={styles.spacer} />
+      <Button
+        variant="secondary"
+        title={t('profile.logout')}
+        loading={loggingOut}
+        onPress={async () => {
+          setLoggingOut(true);
+          await logOut();
+        }}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { alignItems: 'center', gap: Spacing.xs, marginBottom: Spacing.md },
+  avatar: { width: 96, height: 96, borderRadius: 48 },
+  avatarEmpty: { backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
+  segment: {
+    flexDirection: 'row',
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.md,
+    padding: Spacing.xs,
+    gap: Spacing.xs,
+  },
+  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: Spacing.sm, borderRadius: Radius.sm },
+  segmentSelected: { backgroundColor: Colors.brand },
+  segmentTextSelected: { color: Colors.white, fontWeight: '600' },
+  spacer: { height: Spacing.lg },
+});

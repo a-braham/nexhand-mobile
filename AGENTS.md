@@ -39,3 +39,14 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Nexhand specifics
+
+This is the member app of Nexhand (Kigali secondhand marketplace). Product & architecture: `../nexhand-docs/SPEC.md`; the API surface this app builds against: `../nexhand-docs/API-M0.md` (authoritative OpenAPI: nexhand-api `GET /openapi.json`).
+
+- **Data access rule (SPEC §7.5):** public browsing (search, categories feed, map, item/event/storefront pages) reads **Meilisearch directly** via `src/lib/search.ts`. Everything behind login, add-to-cart and checkout go through the **API** via `src/lib/api.ts` (Postgres is the source of truth). Never write to Meilisearch from the app.
+- **Auth:** phone + SMS OTP. Tokens are stored by `src/lib/storage.ts` (expo-secure-store). Refresh tokens rotate — always go through `src/lib/api.ts`, which persists the new pair and de-duplicates concurrent refreshes. Never call `fetch` against the API directly.
+- **Strings:** every user-visible string goes in `src/lib/i18n.tsx` (English + Kinyarwanda). Kinyarwanda strings need native-speaker review before launch.
+- **Money** is shown in RWF only; users never see USDC or anything on-chain.
+- **Privacy:** never display a seller's exact location or phone number unless the API returned it for that user.
+- **Layout:** routes in `src/app/` (`(auth)` group = logged out, `(tabs)` = logged in, gated with `Stack.Protected` in `src/app/_layout.tsx`); shared UI in `src/components/`; non-UI code in `src/lib/`.

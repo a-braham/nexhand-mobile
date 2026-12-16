@@ -1,56 +1,73 @@
-# Welcome to your Expo app 👋
+# nexhand-mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+The Nexhand member app (iOS / Android) — Expo SDK 58, React Native, Expo Router, TypeScript.
 
-## Get started
+- Product & architecture: [`../nexhand-docs/SPEC.md`](../nexhand-docs/SPEC.md)
+- API contract for M0: [`../nexhand-docs/API-M0.md`](../nexhand-docs/API-M0.md)
 
-1. Install dependencies
+## What's in M0
 
+| Area | Status |
+|---|---|
+| Phone + SMS OTP login (`(auth)/phone` → `(auth)/code`) | ✅ |
+| Session in secure storage, refresh-and-retry on 401 (rotating refresh tokens, single in-flight refresh) | ✅ |
+| Tabs: Discover · Map · Sell · Orders · Profile | ✅ (Map/Sell/Orders are placeholders) |
+| Discover: categories from `GET /v1/categories` | ✅ |
+| Profile: name, language, avatar upload (presigned PUT), log out | ✅ |
+| English + Kinyarwanda (device locale, then the user's saved locale) | ✅ (Kinyarwanda needs native review) |
+| Meilisearch client + `items` document type (`src/lib/search.ts`) | ✅ (not used by screens until M1) |
+
+## Run it
+
+1. Start the backend: in nexhand-api run `make up` (Docker services) and `make run` (API on :8080).
+2. Configure:
+   ```bash
+   cp .env.example .env
+   ```
+   `EXPO_PUBLIC_API_URL` defaults to `http://localhost:8080`, which works in the iOS Simulator and on web.
+   **Android emulator:** use `http://10.0.2.2:8080`. **Physical phone:** use your computer's LAN IP,
+   e.g. `http://192.168.1.20:8080` (phone and computer on the same Wi-Fi). The same applies to
+   `EXPO_PUBLIC_MEILI_HOST`, and to presigned upload URLs — set `S3_ENDPOINT` and `MEDIA_PUBLIC_BASE_URL` in
+   `nexhand-api/.env` to the LAN IP too (e.g. `http://192.168.1.20:9000`), or avatar uploads will fail on the phone.
+3. Install and start:
    ```bash
    npm install
-   ```
-
-2. Start the app
-
-   ```bash
    npx expo start
    ```
+4. Log in with any Rwandan number (e.g. `0788123456`). In development the API returns the code
+   (`dev_code`), and the code screen shows it.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Commands
 
 ```bash
-npm run reset-project
+npx expo start          # dev server
+npx expo lint           # lint
+npx tsc --noEmit        # typecheck
+npx expo-doctor         # dependency / config checks
+npx expo install <pkg>  # add Expo/RN dependencies (never plain npm install for those)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Layout
 
-### Other setup steps
+```
+src/
+  app/
+    _layout.tsx         # providers + auth gate (Stack.Protected)
+    (auth)/phone.tsx    # enter phone → POST /v1/auth/otp/request
+    (auth)/code.tsx     # enter code  → POST /v1/auth/otp/verify
+    (tabs)/             # index (Discover), map, sell, orders, profile
+  components/           # ui.tsx, placeholder.tsx
+  constants/theme.ts
+  lib/
+    api.ts              # typed client, refresh-and-retry
+    auth.tsx            # AuthProvider / useAuth / useUser
+    storage.ts          # session in expo-secure-store
+    i18n.tsx            # EN + RW dictionary
+    search.ts           # Meilisearch client + ItemDocument
+    upload.ts           # presigned uploads
+    phone.ts            # Rwanda phone normalisation
+    types.ts            # API types (mirror API-M0.md)
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The native `ios/` and `android/` folders are generated (Continuous Native Generation) — configure native
+behaviour in `app.json`. Bundle id / package: `rw.nexhand.app` (placeholder until the brand/domain is final).

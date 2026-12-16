@@ -18,6 +18,9 @@ function iconFor(kind: string): IconName {
   if (kind === 'message.new') return 'chatbubble-outline';
   if (kind.startsWith('offer.')) return 'pricetag-outline';
   if (kind.startsWith('payment.')) return 'card-outline';
+  if (kind.startsWith('order.')) return 'receipt-outline';
+  if (kind.startsWith('dispute.')) return 'alert-circle-outline';
+  if (kind.startsWith('payout.')) return 'cash-outline';
   return 'megaphone-outline';
 }
 

@@ -8,17 +8,20 @@ import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-
 
 import { AreaMap } from '@/components/area-map';
 import { Badge, EmptyView, ErrorView, IconButton, LoadingView } from '@/components/common';
+import { CartButton } from '@/components/order-bits';
 import { PhotoCarousel } from '@/components/photo-carousel';
 import { Button, Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { categoryName, useCategories } from '@/lib/catalog';
+import { useCart } from '@/lib/cart';
+import { categoryName, useCategories, usePricing } from '@/lib/catalog';
 import { conversations } from '@/lib/chat';
 import { notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
 import { useFavorites } from '@/lib/favorites';
 import { formatDate, formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import { cartApi, protectionFee } from '@/lib/orders';
 import { useRequireLogin } from '@/lib/require-login';
 import { getItemDocument, type ItemDocument } from '@/lib/search';
 
@@ -30,6 +33,9 @@ export default function ItemScreen() {
   const requireLogin = useRequireLogin();
   const favorites = useFavorites();
   const categories = useCategories();
+  const pricing = usePricing();
+  const cart = useCart();
+  const [adding, setAdding] = useState(false);
   const [item, setItem] = useState<ItemDocument | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -129,6 +135,35 @@ export default function ItemScreen() {
       })
     );
 
+  // Buyer Protection (API-M2.md): only for someone else's item with stock left.
+  const canBuy = !mine && item.quantity_available > 0;
+  const fee = protectionFee(pricing.data, item.price_rwf);
+  const recommended =
+    !item.seller.verified || (pricing.data ? item.price_rwf > pricing.data.protection.recommend_over_rwf : false);
+
+  const buy = () =>
+    requireLogin(async () => {
+      setAdding(true);
+      try {
+        cart.set(await cartApi.add(item.id));
+        router.push('/cart');
+      } catch (e) {
+        notify(t('common.error'), errorMessage(t, e));
+      } finally {
+        setAdding(false);
+      }
+    });
+
+  const buyButton = canBuy ? (
+    <Button
+      key="buy"
+      variant={recommended ? 'primary' : 'secondary'}
+      title={t('item.buyProtected')}
+      onPress={buy}
+      loading={adding}
+    />
+  ) : null;
+
   return (
     <View style={styles.fill}>
       <Stack.Screen
@@ -136,6 +171,7 @@ export default function ItemScreen() {
           title: '',
           headerRight: () => (
             <View style={styles.headerActions}>
+              <CartButton />
               <IconButton icon="share-outline" label={t('item.share')} onPress={share} />
               {!mine ? (
                 <IconButton
@@ -232,9 +268,24 @@ export default function ItemScreen() {
           <Button title={t('item.manage')} onPress={() => router.push('/listings')} />
         ) : (
           <>
-            <Button title={t('item.messageSeller')} onPress={messageSeller} loading={opening} />
+            {recommended ? buyButton : null}
+            <Button
+              variant={recommended && canBuy ? 'secondary' : 'primary'}
+              title={t('item.messageSeller')}
+              onPress={messageSeller}
+              loading={opening}
+            />
+            {!recommended ? buyButton : null}
             {item.negotiable ? (
               <Button variant="secondary" title={t('item.makeOffer')} onPress={makeOffer} />
+            ) : null}
+            {canBuy ? (
+              <Pressable accessibilityRole="link" onPress={() => router.push('/protection')} hitSlop={4}>
+                <Label variant="muted" style={styles.protection}>
+                  <Ionicons name="shield-checkmark" size={13} color={Colors.brand} />{' '}
+                  {fee != null ? t('item.protectionHint', { fee: formatRwf(fee) }) : t('protection.line1')}
+                </Label>
+              </Pressable>
             ) : null}
           </>
         )}
@@ -267,6 +318,7 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44, borderRadius: 22 },
   avatarEmpty: { backgroundColor: Colors.background, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
+  protection: { fontSize: 13, textAlign: 'center' },
   footer: {
     padding: Spacing.md,
     gap: Spacing.xs,

@@ -73,6 +73,74 @@ export interface paths {
         patch: operations["update_category"];
         trace?: never;
     };
+    "/v1/admin/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Disputes, oldest open first. */
+        get: operations["admin_list_disputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/disputes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A dispute with its order. */
+        get: operations["admin_get_dispute"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/disputes/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arbiter or support: write to both parties in the dispute (labelled `arbiter` or `support`). */
+        post: operations["admin_dispute_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/disputes/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arbiter: decide a dispute. Money moves as in SPEC §5.2; audited. */
+        post: operations["admin_resolve_dispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/fee-changes": {
         parameters: {
             query?: never;
@@ -134,6 +202,23 @@ export interface paths {
         };
         /** Fees in force and pending changes (finance, admin). */
         get: operations["get_fees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ledger/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ledger totals for reconciliation against the MoMo statements. */
+        get: operations["admin_ledger_balances"];
         put?: never;
         post?: never;
         delete?: never;
@@ -247,6 +332,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders, newest first. */
+        get: operations["admin_list_orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One order with its timeline, payouts, ledger entries and dispute. */
+        get: operations["admin_get_order"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/payments": {
         parameters: {
             query?: never;
@@ -312,6 +431,74 @@ export interface paths {
         put?: never;
         /** Reject a payment that can't be matched. The payer can start a new payment. */
         post: operations["reject_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The payout queue: what finance has to send or look at. */
+        get: operations["admin_list_payouts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/payouts/{id}/fail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a pending manual payout as failed (e.g. the number can't receive money). Audited. */
+        post: operations["admin_fail_payout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/payouts/{id}/mark-sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a payout finance sent by hand (pending manual or failed). Audited. */
+        post: operations["admin_mark_payout_sent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/payouts/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a failed payout with the current provider and the member's current payout number. Audited. */
+        post: operations["admin_retry_payout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -605,7 +792,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find members by phone or name. Phones are masked. */
+        /** Find members by phone or name. Phones are masked except for admins and moderators. */
         get: operations["list_users"];
         put?: never;
         post?: never;
@@ -768,6 +955,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your cart, grouped by seller (one order each at checkout). */
+        get: operations["get_cart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cart/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an item (checks it is active and in stock). An accepted offer's price is applied. */
+        post: operations["add_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cart/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a line. */
+        delete: operations["remove_item"];
+        options?: never;
+        head?: never;
+        /** Change a line's quantity. */
+        patch: operations["update_item"];
+        trace?: never;
+    };
     "/v1/categories": {
         parameters: {
             query?: never;
@@ -779,6 +1018,26 @@ export interface paths {
         get: operations["list_categories"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy with Buyer Protection. Requires an `Idempotency-Key` header: repeating the request with the
+         *     same key returns the first result instead of buying again.
+         */
+        post: operations["checkout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -851,6 +1110,40 @@ export interface paths {
         put?: never;
         /** Mark a conversation as read (read receipt for the other side). */
         post: operations["mark_conversation_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/disputes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A dispute on one of your orders, with its messages. */
+        get: operations["get_dispute"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/disputes/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a message or evidence to an open dispute. The other party and the arbiters can read it. */
+        post: operations["add_message"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1122,6 +1415,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/payout-method": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where your payouts and refunds go (your account phone unless you set another MoMo number). */
+        get: operations["get_method"];
+        /** Change where payouts go. You get an SMS on your account phone about the change. */
+        put: operations["put_method"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your payouts and refunds, newest first (last 100). */
+        get: operations["my_payouts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/push-tokens": {
         parameters: {
             query?: never;
@@ -1235,6 +1563,151 @@ export interface paths {
         put?: never;
         /** Withdraw my offer (buyer). */
         post: operations["withdraw_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your orders, newest first. */
+        get: operations["list_orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of your orders (as buyer or seller). */
+        get: operations["get_order"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Before payment either side can cancel. After payment only the seller can (the buyer gets
+         *     everything back, protection fee included); a buyer with a problem opens a dispute.
+         */
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buyer: you have the item. Releases the money to the seller. */
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/delivered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Seller, delivery orders: you sent the item. The buyer has `orders.confirm_hours` to confirm or
+         *     dispute; after that the money is released to you.
+         */
+        post: operations["mark_delivered"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a dispute on a paid order (buyer or seller). The money stays held and the deadlines stop
+         *     until an arbiter decides.
+         */
+        post: operations["open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Seller: enter the buyer's pickup code at handover. Releases the money to you. */
+        post: operations["handover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The order's payment: the open one, or a new one if it was replaced (within the hold). */
+        post: operations["pay"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1533,6 +2006,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddToCart: {
+            /** Format: uuid */
+            item_id: string;
+            /**
+             * Format: int32
+             * @description Default 1.
+             */
+            quantity?: number | null;
+        };
         AdminCategory: {
             active: boolean;
             /** Format: int32 */
@@ -1549,6 +2031,10 @@ export interface components {
         };
         AdminCategoryList: {
             data: components["schemas"]["AdminCategory"][];
+        };
+        AdminDispute: {
+            dispute: components["schemas"]["Dispute"];
+            order: components["schemas"]["Order"];
         };
         AdminListing: {
             /** Format: int32 */
@@ -1588,7 +2074,25 @@ export interface components {
             staff_roles: string[];
             user: components["schemas"]["User"];
         };
+        AdminOrderDetail: {
+            /** @description Full numbers for admins and moderators. */
+            buyer_phone?: string | null;
+            buyer_phone_masked: string;
+            dispute?: components["schemas"]["Dispute"] | null;
+            events: components["schemas"]["OrderEvent"][];
+            ledger: components["schemas"]["LedgerEntry"][];
+            order: components["schemas"]["Order"];
+            payouts: components["schemas"]["AdminPayout"][];
+            seller_phone?: string | null;
+            seller_phone_masked: string;
+        };
+        AdminOrderList: {
+            data: components["schemas"]["Order"][];
+            next_cursor?: string | null;
+        };
         AdminPayment: {
+            /** @description Full payer number for admins; null otherwise. */
+            payer?: string | null;
             /** @description The number the payer says they paid from, masked. */
             payer_masked?: string | null;
             payment: components["schemas"]["Payment"];
@@ -1597,11 +2101,39 @@ export interface components {
             /** Format: uuid */
             user_id: string;
             user_name?: string | null;
+            /** @description Full account number for admins; null for finance (use reveal-phone). */
+            user_phone?: string | null;
             user_phone_masked: string;
         };
         AdminPaymentList: {
             data: components["schemas"]["AdminPayment"][];
             next_cursor?: string | null;
+        };
+        AdminPayout: components["schemas"]["Payout"] & {
+            /** Format: int32 */
+            attempts: number;
+            /** Format: uuid */
+            handled_by?: string | null;
+            /** @description Full number for staff who send payouts (finance, admin) and those who see phones. */
+            msisdn_full?: string | null;
+            msisdn_masked: string;
+            note?: string | null;
+            provider: string;
+            reason?: string | null;
+            /** Format: uuid */
+            user_id: string;
+            user_name?: string | null;
+        };
+        AdminPayoutList: {
+            data: components["schemas"]["AdminPayout"][];
+            next_cursor?: string | null;
+            /** Format: int64 */
+            to_handle_amount_rwf: number;
+            /**
+             * Format: int64
+             * @description Pending manual + failed payouts.
+             */
+            to_handle_count: number;
         };
         AdminReport: {
             /** Format: date-time */
@@ -1642,6 +2174,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name?: string | null;
+            /** @description Full number for admins and moderators; null for other staff (use reveal-phone). */
+            phone?: string | null;
             phone_masked: string;
             roles: string[];
             status: string;
@@ -1649,6 +2183,10 @@ export interface components {
         AdminUserList: {
             data: components["schemas"]["AdminUser"][];
             next_cursor?: string | null;
+        };
+        ArbiterMessage: {
+            /** @description Seen by both parties. */
+            body: string;
         };
         AuditEntry: {
             action: string;
@@ -1705,6 +2243,64 @@ export interface components {
             /** Format: uuid */
             item_id: string;
         };
+        CancelOrder: {
+            reason?: string | null;
+        };
+        Cart: {
+            /**
+             * Format: int64
+             * @description Number of lines.
+             */
+            count: number;
+            groups: components["schemas"]["CartGroup"][];
+            /** Format: int64 */
+            total_rwf: number;
+        };
+        /** @description One future order: the lines of one seller. */
+        CartGroup: {
+            lines: components["schemas"]["CartLine"][];
+            /**
+             * Format: int64
+             * @description Sum of the available lines.
+             */
+            price_rwf: number;
+            /** Format: int64 */
+            protection_fee_rwf: number;
+            seller: components["schemas"]["CartSeller"];
+            /** Format: int64 */
+            total_rwf: number;
+        };
+        CartLine: {
+            /** @description Can be checked out now (active, enough stock). */
+            available: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            item_id: string;
+            /** @description The listing's status (e.g. `reserved`, `sold`) when it isn't available. */
+            item_status: string;
+            /** Format: int64 */
+            listing_price_rwf: number;
+            /** Format: uuid */
+            offer_id?: string | null;
+            photo_url?: string | null;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            quantity_available: number;
+            title: string;
+            /**
+             * Format: int64
+             * @description The agreed price from an accepted offer, otherwise the listing price.
+             */
+            unit_price_rwf: number;
+        };
+        CartSeller: {
+            avatar_url?: string | null;
+            /** Format: uuid */
+            id: string;
+            name?: string | null;
+        };
         Category: {
             /** Format: int32 */
             id: number;
@@ -1716,6 +2312,32 @@ export interface components {
         };
         CategoryList: {
             data: components["schemas"]["Category"][];
+        };
+        Checkout: {
+            /** @description `pickup` (default) or `delivery`, per seller id. */
+            fulfillment?: {
+                [key: string]: string;
+            };
+            /** @description Lines to buy; default: the whole cart. */
+            line_ids?: string[] | null;
+        };
+        CheckoutFailure: {
+            /** Format: uuid */
+            item_id: string;
+            /**
+             * @description `just_sold` (someone else got it, or not enough stock left) or `unavailable` (no longer
+             *     listed, or one of you blocked the other).
+             */
+            reason: string;
+            title: string;
+        };
+        CheckoutResult: {
+            /** Format: uuid */
+            checkout_id: string;
+            /** @description Lines that couldn't be bought; they stay in the cart. */
+            failed: components["schemas"]["CheckoutFailure"][];
+            /** @description One per seller, each with its payment (pay within `expires_at`). */
+            orders: components["schemas"]["Order"][];
         };
         ConfirmPayment: {
             note?: string | null;
@@ -1729,6 +2351,8 @@ export interface components {
             accepted_offer?: components["schemas"]["Offer"] | null;
             /** @description Either side has blocked the other; sending is disabled. */
             blocked: boolean;
+            /** @description I have blocked the other member (so I can unblock from here). */
+            blocked_by_me: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: uuid */
@@ -1793,6 +2417,73 @@ export interface components {
             target_id: string;
             /** @description `item`, `user` or `message` (a message in one of my conversations). */
             target_type: string;
+        };
+        Dispute: {
+            /** Format: date-time */
+            created_at: string;
+            /** @description release, refund or split. */
+            decision?: string | null;
+            details: string;
+            /** Format: uuid */
+            id: string;
+            messages: components["schemas"]["DisputeMessage"][];
+            /** @description The arbiter's explanation, shown to both. */
+            note?: string | null;
+            /** Format: uuid */
+            opened_by: string;
+            /** Format: uuid */
+            order_id: string;
+            photos: string[];
+            /** @description not_received, not_as_described, damaged, no_show, other. */
+            reason: string;
+            /** Format: date-time */
+            resolved_at?: string | null;
+            /**
+             * Format: int32
+             * @description Seller's share of the item price in basis points (split).
+             */
+            seller_bps?: number | null;
+            /** @description open or resolved. */
+            status: string;
+        };
+        DisputeList: {
+            data: components["schemas"]["DisputeSummary"][];
+            /** Format: int64 */
+            open_count: number;
+        };
+        DisputeMessage: {
+            /** Format: uuid */
+            author_id: string;
+            author_name?: string | null;
+            /** @description buyer, seller, arbiter or support. */
+            author_role: string;
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            photos: string[];
+        };
+        DisputeSummary: {
+            /** Format: date-time */
+            created_at: string;
+            decision?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            messages: number;
+            /** @description buyer or seller. */
+            opened_by_role: string;
+            /** Format: uuid */
+            order_id: string;
+            reason: string;
+            status: string;
+            title: string;
+            /** Format: int64 */
+            total_rwf: number;
+        };
+        FailPayout: {
+            reason: string;
         };
         /** @description A saved listing, as a card. `available` is false once it is sold, expired or taken down. */
         FavoriteCard: {
@@ -1867,6 +2558,10 @@ export interface components {
             phone: string;
             /** @description moderator, support, arbiter, finance or admin. */
             role: string;
+        };
+        Handover: {
+            /** @description The buyer's 6-digit pickup code. */
+            code: string;
         };
         Health: {
             meilisearch: string;
@@ -1962,6 +2657,51 @@ export interface components {
             /** Format: double */
             lng: number;
         };
+        LedgerBalances: {
+            /**
+             * Format: int64
+             * @description Received through MoMo for orders.
+             */
+            collected_rwf: number;
+            /**
+             * Format: int64
+             * @description Buyer Protection money held for open orders.
+             */
+            held_in_escrow_rwf: number;
+            /**
+             * Format: int64
+             * @description collected − paid out − held − owed − revenue; anything but 0 is a bug.
+             */
+            imbalance_rwf: number;
+            /**
+             * Format: int64
+             * @description Owed to members (seller payouts and refunds not yet sent).
+             */
+            owed_to_members_rwf: number;
+            /**
+             * Format: int64
+             * @description Sent out through MoMo.
+             */
+            paid_out_rwf: number;
+            /**
+             * Format: int64
+             * @description Protection fees earned.
+             */
+            protection_revenue_rwf: number;
+        };
+        LedgerEntry: {
+            account: string;
+            /**
+             * Format: int64
+             * @description Debit positive, credit negative.
+             */
+            amount_rwf: number;
+            /** Format: date-time */
+            created_at: string;
+            memo: string;
+            /** Format: uuid */
+            txn_id: string;
+        };
         /** @description How a listing would be paid for if published now. */
         ListingQuote: {
             band: string;
@@ -1986,6 +2726,11 @@ export interface components {
         MakeOffer: {
             /** Format: int64 */
             amount_rwf: number;
+        };
+        MarkPayoutSent: {
+            note?: string | null;
+            /** @description MoMo transaction id of the transfer finance made. */
+            transaction_id: string;
         };
         MarkRead: {
             /** @description Mark these; omit to mark all as read. */
@@ -2035,6 +2780,10 @@ export interface components {
             position?: number | null;
             /** @description Lowercase; subcategories are `<parent>/<name>`. Can't be changed later. */
             slug: string;
+        };
+        NewDisputeMessage: {
+            body: string;
+            photos?: string[];
         };
         NewKeyword: {
             grp: string;
@@ -2088,8 +2837,152 @@ export interface components {
             conversation_id: string;
             offer: components["schemas"]["Offer"];
         };
+        OpenDispute: {
+            /** @description What happened (10–2000 characters). */
+            details: string;
+            photos?: string[];
+            /** @description not_received, not_as_described, damaged, no_show, other. */
+            reason: string;
+        };
         OptionalNote: {
             note?: string | null;
+        };
+        Order: {
+            actions: components["schemas"]["OrderActions"];
+            buyer: components["schemas"]["OrderParty"];
+            /** @description e.g. `payment_timeout`, `handover_deadline`, or the reason given. */
+            cancel_reason?: string | null;
+            /** Format: date-time */
+            cancelled_at?: string | null;
+            /** Format: uuid */
+            checkout_id: string;
+            /** Format: date-time */
+            completed_at?: string | null;
+            /** Format: date-time */
+            confirm_deadline?: string | null;
+            /**
+             * Format: uuid
+             * @description The chat about the first item, if any.
+             */
+            conversation_id?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            delivered_at?: string | null;
+            dispute?: components["schemas"]["OrderDispute"] | null;
+            /** @description funded, delivered, released, refunded, disputed or resolved, as settled. */
+            escrow_state?: string | null;
+            /**
+             * Format: date-time
+             * @description Unpaid orders: stock is held until then.
+             */
+            expires_at?: string | null;
+            /** @description pickup or delivery. */
+            fulfillment: string;
+            /** Format: date-time */
+            funded_at?: string | null;
+            /** Format: date-time */
+            handover_deadline?: string | null;
+            /**
+             * Format: date-time
+             * @description Seller: too many wrong codes; try again after this.
+             */
+            handover_locked_until?: string | null;
+            /** Format: uuid */
+            id: string;
+            items: components["schemas"]["OrderItem"][];
+            /** @description `buyer` or `seller`. */
+            my_role: string;
+            payment?: components["schemas"]["Payment"] | null;
+            /** @description Buyer only, once paid: show it to the seller at handover, never before. */
+            pickup_code?: string | null;
+            pickup_location?: components["schemas"]["PickupLocation"] | null;
+            /** Format: int64 */
+            price_rwf: number;
+            /** Format: int64 */
+            protection_fee_rwf: number;
+            seller: components["schemas"]["OrderParty"];
+            /** @description pending_payment, funded, delivered, completed, cancelled, refunded, disputed, resolved. */
+            status: string;
+            /** Format: int64 */
+            total_rwf: number;
+        };
+        /** @description What the viewer can do now. */
+        OrderActions: {
+            cancel: boolean;
+            /** @description Buyer: confirm you received it (releases the money). */
+            confirm: boolean;
+            dispute: boolean;
+            /** @description Seller: enter the buyer's pickup code. */
+            handover: boolean;
+            /** @description Seller, delivery orders: mark as delivered. */
+            mark_delivered: boolean;
+            pay: boolean;
+        };
+        OrderDispute: {
+            /** @description release, refund or split once resolved. */
+            decision?: string | null;
+            /** Format: uuid */
+            id: string;
+            reason: string;
+            /** Format: int32 */
+            seller_bps?: number | null;
+            /** @description open or resolved. */
+            status: string;
+        };
+        OrderEvent: {
+            /** Format: uuid */
+            actor_id?: string | null;
+            actor_name?: string | null;
+            /** Format: date-time */
+            at: string;
+            data: Record<string, never>;
+            /** Format: int64 */
+            id: number;
+            kind: string;
+        };
+        OrderItem: {
+            /** Format: uuid */
+            item_id: string;
+            /**
+             * Format: uuid
+             * @description Set when an accepted offer's price was used.
+             */
+            offer_id?: string | null;
+            photo_url?: string | null;
+            /** Format: int32 */
+            quantity: number;
+            title: string;
+            /** Format: int64 */
+            unit_price_rwf: number;
+        };
+        OrderList: {
+            data: components["schemas"]["Order"][];
+            next_cursor?: string | null;
+        };
+        OrderParty: {
+            avatar_url?: string | null;
+            /** Format: uuid */
+            id: string;
+            name?: string | null;
+        };
+        /** @description Order timings (SPEC §5.2). */
+        OrderTimes: {
+            /**
+             * Format: int64
+             * @description A delivered order is released after this many hours unless the buyer disputes.
+             */
+            confirm_hours: number;
+            /**
+             * Format: int64
+             * @description The seller hands over within this many hours of payment, or the buyer is refunded.
+             */
+            handover_hours: number;
+            /**
+             * Format: int64
+             * @description Stock is held this long for an unpaid order.
+             */
+            hold_minutes: number;
         };
         OtpRequest: {
             /** @description Rwandan mobile number, e.g. `+250788123456` or `0788123456`. */
@@ -2211,11 +3104,39 @@ export interface components {
             data: components["schemas"]["Payment"][];
             next_cursor?: string | null;
         };
+        Payout: {
+            /** Format: int64 */
+            amount_rwf: number;
+            /** Format: date-time */
+            created_at: string;
+            /** @description MoMo transaction id once sent. */
+            external_ref?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description `seller` (your sale) or `refund`. */
+            kind: string;
+            msisdn: string;
+            /** Format: uuid */
+            order_id?: string | null;
+            /** Format: date-time */
+            sent_at?: string | null;
+            /** @description pending, sending, sent or failed. */
+            status: string;
+        };
+        PayoutList: {
+            data: components["schemas"]["Payout"][];
+        };
+        PayoutMethod: {
+            /** @description True when no number was set and the account phone is used. */
+            is_account_phone?: boolean;
+            /** @description MTN MoMo number payouts and refunds go to. */
+            msisdn: string;
+        };
         /**
          * @description What a staff member may do. Viewing and acting are separate (rule 1).
          * @enum {string}
          */
-        Perm: "listings_view" | "listings_act" | "reports_handle" | "users_view" | "users_suspend" | "payments_view" | "payments_confirm" | "fees_view" | "fees_propose" | "fees_approve" | "content_config" | "sectors_config" | "search_health" | "audit_view" | "staff_manage";
+        Perm: "listings_view" | "listings_act" | "reports_handle" | "users_view" | "users_suspend" | "payments_view" | "payments_confirm" | "fees_view" | "fees_propose" | "fees_approve" | "content_config" | "sectors_config" | "search_health" | "audit_view" | "staff_manage" | "orders_view" | "disputes_view" | "disputes_chat" | "disputes_resolve" | "payouts_view" | "payouts_send";
         PhotoIn: {
             /** Format: int32 */
             height?: number | null;
@@ -2224,15 +3145,23 @@ export interface components {
             /** Format: int32 */
             width?: number | null;
         };
-        /** @description The fee configuration in force. */
+        PickupLocation: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+            sector: string;
+        };
         Pricing: {
             /** @description Sorted by `min_rwf`. */
             bands: components["schemas"]["Band"][];
             boost_options: components["schemas"]["BoostOption"][];
             free_quota: components["schemas"]["FreeQuota"];
+            orders: components["schemas"]["OrderTimes"];
             payment_expiry: components["schemas"]["PaymentExpiry"];
             /** Format: int32 */
             period_days: number;
+            protection: components["schemas"]["Protection"];
         };
         /** @description Problem details (RFC 7807) with a stable machine-readable `code`. */
         Problem: {
@@ -2245,11 +3174,21 @@ export interface components {
             band?: string | null;
             code: string;
             detail: string;
+            /**
+             * Format: date-time
+             * @description `wrong_code` (when it locks) and `code_locked`: when handover opens again.
+             */
+            locked_until?: string | null;
             /** Format: int64 */
             retry_after?: number | null;
             /** Format: int32 */
             status: number;
             title: string;
+            /**
+             * Format: int64
+             * @description `wrong_code`: pickup-code tries left before handover locks (0 = now locked).
+             */
+            tries_left?: number | null;
             type: string;
         };
         ProposeFeeChange: {
@@ -2258,6 +3197,26 @@ export interface components {
             reason: string;
             /** @description The full new value for the key (same shape as in `pricing`). */
             value: unknown;
+        };
+        /**
+         * @description The fee configuration in force.
+         *     Buyer Protection fee (SPEC §9): a percentage of the item price with a minimum and a cap.
+         */
+        Protection: {
+            /** Format: int64 */
+            cap_rwf: number;
+            /** Format: int64 */
+            min_rwf: number;
+            /**
+             * Format: int64
+             * @description Basis points of the item price (500 = 5%).
+             */
+            percent_bps: number;
+            /**
+             * Format: int64
+             * @description The apps pre-select protection above this order price.
+             */
+            recommend_over_rwf: number;
         };
         PublicUser: {
             /** Format: int64 */
@@ -2292,11 +3251,16 @@ export interface components {
             handled_note?: string | null;
             /** Format: uuid */
             id: string;
+            /** @description The payer as the source shows it, for admins and moderators; null otherwise. */
+            payer?: string | null;
             /** @description The payer as the source shows it, masked. */
             payer_masked?: string | null;
             /** Format: uuid */
             payment_id?: string | null;
-            /** @description The SMS text, or MTN's status body. */
+            /**
+             * @description The SMS text, or MTN's status body. Phone numbers in it are masked unless the staff
+             *     member sees phones.
+             */
             raw: string;
             /** Format: date-time */
             received_at: string;
@@ -2334,6 +3298,17 @@ export interface components {
         RequestToPay: {
             /** @description The MoMo number to charge; defaults to the account phone. */
             payer_phone?: string | null;
+        };
+        ResolveDispute: {
+            /** @description `release` (seller gets the price), `refund` (buyer gets everything, fee included) or `split`. */
+            decision: string;
+            /** @description Shown to both parties (min 10 characters). */
+            note: string;
+            /**
+             * Format: int32
+             * @description For `split`: the seller's share of the item price, 1–9999 basis points (5000 = half).
+             */
+            seller_bps?: number | null;
         };
         ResolveReceipt: {
             /** @description What was done, e.g. "Refunded to payer, MoMo txn 123". */
@@ -2432,6 +3407,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name?: string | null;
+            /** @description Full number for admins and moderators; null for other staff. */
+            phone?: string | null;
             /** @description Masked, e.g. `+250 78• ••• 456`. Reveal with `POST /v1/admin/users/{id}/reveal-phone`. */
             phone_masked: string;
             status: string;
@@ -2439,6 +3416,10 @@ export interface components {
         SendMessage: {
             /** @description 1–2000 characters. */
             body: string;
+        };
+        SetPayoutMethod: {
+            /** @description A Rwandan MTN number. Payouts already created keep the number they were created with. */
+            msisdn: string;
         };
         SetStock: {
             /** Format: int32 */
@@ -2491,6 +3472,10 @@ export interface components {
             token_type: string;
             user: components["schemas"]["User"];
         };
+        UpdateCartLine: {
+            /** Format: int32 */
+            quantity: number;
+        };
         UpdateCategory: {
             /** @description `false` hides it from posting and browsing; existing listings keep it. */
             active?: boolean | null;
@@ -2502,7 +3487,7 @@ export interface components {
         UploadRequest: {
             /** @description `image/jpeg`, `image/png` or `image/webp`. */
             content_type: string;
-            /** @description `avatar` or `item_photo`. */
+            /** @description `avatar`, `item_photo` or `evidence` (dispute photos). */
             purpose: string;
             /**
              * Format: int64
@@ -2719,6 +3704,132 @@ export interface operations {
             };
         };
     };
+    admin_list_disputes: {
+        parameters: {
+            query?: {
+                /** @description open (default) or resolved. */
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeList"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_get_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDispute"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_dispute_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArbiterMessage"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDispute"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_resolve_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveDispute"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDispute"];
+                };
+            };
+            /** @description dispute_resolved, own_order */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_fee_changes: {
         parameters: {
             query?: {
@@ -2862,6 +3973,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeesOverview"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_ledger_balances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerBalances"];
                 };
             };
             403: {
@@ -3074,6 +4212,69 @@ export interface operations {
             };
         };
     };
+    admin_list_orders: {
+        parameters: {
+            query?: {
+                /** @description One status, or `open` / `done`. */
+                status?: string | null;
+                /** @description Buyer or seller id. */
+                user_id?: string | null;
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderList"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_get_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     admin_list_payments: {
         parameters: {
             query?: {
@@ -3203,6 +4404,139 @@ export interface operations {
                     "application/json": components["schemas"]["AdminPayment"];
                 };
             };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_list_payouts: {
+        parameters: {
+            query?: {
+                /**
+                 * @description pending, sending, sent or failed; default: everything that needs finance (pending manual
+                 *     payouts and failed ones).
+                 */
+                status?: string | null;
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayoutList"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_fail_payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FailPayout"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayout"];
+                };
+            };
+            /** @description payout_not_pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_mark_payout_sent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkPayoutSent"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayout"];
+                };
+            };
+            /** @description payout_in_flight, transaction_id_used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_retry_payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayout"];
+                };
+            };
+            /** @description payout_not_failed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4131,6 +5465,119 @@ export interface operations {
             };
         };
     };
+    get_cart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
+    add_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddToCart"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+            /** @description own_item, blocked, not_available */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
+    update_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCartLine"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_categories: {
         parameters: {
             query?: never;
@@ -4146,6 +5593,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryList"];
+                };
+            };
+        };
+    };
+    checkout: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per checkout attempt (e.g. a UUID) */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Checkout"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutResult"];
+                };
+            };
+            /** @description idempotency_key_required */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description nothing_available (every line failed), cart_empty */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4302,6 +5793,69 @@ export interface operations {
                 content?: never;
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dispute"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDisputeMessage"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dispute"];
+                };
+            };
+            /** @description dispute_resolved */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4904,6 +6458,75 @@ export interface operations {
             };
         };
     };
+    get_method: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutMethod"];
+                };
+            };
+        };
+    };
+    put_method: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPayoutMethod"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutMethod"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_payouts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutList"];
+                };
+            };
+        };
+    };
     register_push_token: {
         parameters: {
             query?: never;
@@ -5081,6 +6704,279 @@ export interface operations {
                     "application/json": components["schemas"]["Offer"];
                 };
             };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_orders: {
+        parameters: {
+            query?: {
+                /** @description `buyer` (default: orders you placed) or `seller` (orders for your items). */
+                role?: string | null;
+                /** @description `open` (not finished), `done`, or one status. */
+                status?: string | null;
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelOrder"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            /** @description open_a_dispute, payment_under_review, not_cancellable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            /** @description order_not_funded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    mark_delivered: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            /** @description not_delivery, order_not_funded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenDispute"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dispute"];
+                };
+            };
+            /** @description not_disputable, dispute_exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    handover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Handover"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            /** @description wrong_code */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description order_not_funded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code_locked */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description order_not_payable */
             409: {
                 headers: {
                     [name: string]: unknown;

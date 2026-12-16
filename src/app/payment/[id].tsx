@@ -6,6 +6,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { ErrorView, LoadingView, Notice, PaymentStatusBadge } from '@/components/common';
+import { Countdown } from '@/components/order-bits';
 import { Button, Input, Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useUser } from '@/lib/auth';
@@ -15,6 +16,7 @@ import { formatDateTime, formatRwf } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import { listings, payments, ussdUrl } from '@/lib/listings';
+import { ordersApi } from '@/lib/orders';
 import type { ListingResult, Payment } from '@/lib/types';
 
 const POLL_MS = 3000;
@@ -91,6 +93,8 @@ export default function PaymentScreen() {
   const instructions = payment.instructions;
   const isMock = payment.provider === 'mock' || instructions.method === 'mock';
   const isItem = payment.ref_type === 'item';
+  /** Buyer Protection order (API-M2.md): the payment expires with the stock hold. */
+  const isOrder = payment.purpose === 'order_escrow';
   const isPrompt = instructions.request_to_pay || instructions.method === 'momo_openapi';
   const txRequired = instructions.needs_transaction_id;
   const txOptional = !txRequired && instructions.can_submit_transaction_id;
@@ -132,6 +136,13 @@ export default function PaymentScreen() {
   /** Rejected / expired / failed → open a new payment for the same thing. */
   const retry = () =>
     run('retry', async () => {
+      if (isOrder) {
+        // A new payment while the hold lasts; 409 order_not_payable once it's over.
+        const next = await ordersApi.pay(payment.ref_id);
+        if (next.id === payment.id) setPayment(next);
+        else router.replace({ pathname: '/payment/[id]', params: { id: next.id } });
+        return;
+      }
       let result: ListingResult;
       const days = Number(payment.details.days);
       switch (payment.purpose) {
@@ -157,6 +168,7 @@ export default function PaymentScreen() {
       else router.dismissTo({ pathname: '/listings/[id]', params: { id: payment.ref_id } });
     });
 
+  const openOrder = () => router.dismissTo({ pathname: '/orders/[id]', params: { id: payment.ref_id } });
   const openListing = () => router.dismissTo({ pathname: '/listings/[id]', params: { id: payment.ref_id } });
 
   return (
@@ -183,9 +195,15 @@ export default function PaymentScreen() {
 
       {payment.status === 'pending' ? (
         <>
-          <Label variant="muted">
-            {t('payment.expiresAt', { time: formatDateTime(payment.expires_at, locale) })}
-          </Label>
+          {isOrder ? (
+            <View style={styles.centerBox}>
+              <Countdown until={payment.expires_at} label={t('order.holdLeft')} expired={t('order.holdOver')} />
+            </View>
+          ) : (
+            <Label variant="muted">
+              {t('payment.expiresAt', { time: formatDateTime(payment.expires_at, locale) })}
+            </Label>
+          )}
 
           {isPrompt ? (
             <View style={styles.section}>
@@ -319,10 +337,17 @@ export default function PaymentScreen() {
 
       {actionError ? <Label variant="error">{actionError}</Label> : null}
 
-      {payment.status !== 'pending' && payment.status !== 'confirmed' && payment.status !== 'cancelled' && isItem ? (
+      {payment.status !== 'pending' && payment.status !== 'confirmed' && payment.status !== 'cancelled' && (isItem || isOrder) ? (
         <Button title={t('payment.tryAgain')} onPress={retry} loading={busy === 'retry'} />
       ) : null}
       {isItem ? <Button variant="secondary" title={t('payment.viewListing')} onPress={openListing} /> : null}
+      {isOrder ? (
+        <Button
+          variant={payment.status === 'confirmed' ? 'primary' : 'secondary'}
+          title={t('payment.viewOrder')}
+          onPress={openOrder}
+        />
+      ) : null}
     </ScrollView>
   );
 }
@@ -344,4 +369,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.sm },
   bold: { fontWeight: '600' },
   center: { textAlign: 'center' },
+  centerBox: { alignItems: 'center' },
 });

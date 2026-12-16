@@ -9,10 +9,12 @@ import { Button, Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useUser } from '@/lib/auth';
+import { useCart } from '@/lib/cart';
 import { conversations, offerIsOpen, offers } from '@/lib/chat';
 import { notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
+import { cartApi } from '@/lib/orders';
 import { useRealtime, useRealtimeEvent } from '@/lib/realtime';
 import type { Conversation, Message, Offer } from '@/lib/types';
 
@@ -49,6 +51,7 @@ export default function ChatScreen() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const cart = useCart();
   const focused = useRef(false);
 
   const markRead = useCallback(() => {
@@ -228,6 +231,21 @@ export default function ChatScreen() {
     agreedPrice == null &&
     !(conversation.pending_offer && offerIsOpen(conversation.pending_offer));
 
+  // Agreed price → Buyer Protection checkout (the API already put it in the cart; adding again is harmless).
+  const canBuy =
+    conversation.role === 'buyer' && agreedPrice != null && conversation.item.status === 'active' && !conversation.blocked;
+  const buyNow = async () => {
+    setBusy('buy');
+    try {
+      cart.set(await cartApi.add(conversation.item.id));
+      router.push('/cart');
+    } catch (e) {
+      notify(t('common.error'), errorMessage(t, e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const renderItem = ({ item: message }: { item: Message }) => {
     const mine = message.sender_id === me.id;
     if (message.kind === 'system') return <SystemLine message={message} />;
@@ -298,6 +316,8 @@ export default function ChatScreen() {
                 })
               }
             />
+          ) : canBuy ? (
+            <Button title={t('chat.buyNow')} onPress={buyNow} loading={busy === 'buy'} />
           ) : undefined
         }
       />

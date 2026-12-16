@@ -20,6 +20,10 @@ export class ApiError extends Error {
   /** `band_upgrade_required` only (may be missing on older API builds). */
   readonly band?: string;
   readonly amountRwf?: number;
+  /** `wrong_code` only. */
+  readonly triesLeft?: number;
+  /** `wrong_code` (when it locks) and `code_locked`. */
+  readonly lockedUntil?: string;
 
   constructor(status: number, problem: Problem) {
     super(problem.detail ?? problem.title ?? `Request failed (${status})`);
@@ -30,6 +34,8 @@ export class ApiError extends Error {
     this.retryAfter = problem.retry_after ?? undefined;
     this.band = problem.band ?? undefined;
     this.amountRwf = problem.amount_rwf ?? undefined;
+    this.triesLeft = problem.tries_left ?? undefined;
+    this.lockedUntil = problem.locked_until ?? undefined;
   }
 }
 
@@ -59,10 +65,15 @@ type Options = {
   body?: unknown;
   /** Send the bearer token and refresh on 401. Default true. */
   auth?: boolean;
+  /** Extra request headers (e.g. `Idempotency-Key`). */
+  headers?: Record<string, string>;
 };
 
-async function send(path: string, { method = 'GET', body, auth = true }: Options): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+async function send(
+  path: string,
+  { method = 'GET', body, auth = true, headers: extra }: Options
+): Promise<Response> {
+  const headers: Record<string, string> = { Accept: 'application/json', ...extra };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && session) headers.Authorization = `Bearer ${session.accessToken}`;
   try {

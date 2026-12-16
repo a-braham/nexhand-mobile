@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { NotificationBell } from '@/components/notification-bell';
+import { CartButton } from '@/components/order-bits';
 import { Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useBrowse } from '@/lib/browse';
@@ -47,6 +48,7 @@ export function SearchHeader({ placeholder, bell = false }: { placeholder: strin
           </View>
         ) : null}
       </Pressable>
+      {bell ? <CartButton boxed /> : null}
       {bell ? <NotificationBell boxed /> : null}
     </View>
   );

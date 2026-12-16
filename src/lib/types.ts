@@ -41,7 +41,7 @@ export type ListResponse<T> = { data: T[] };
 /** Cursor-paginated list (API-M1.md, "Pagination"). */
 export type Page<T> = { data: T[]; next_cursor?: string | null };
 
-export type UploadPurpose = 'avatar' | 'item_photo';
+export type UploadPurpose = 'avatar' | 'item_photo' | 'evidence';
 export type UploadContentType = 'image/jpeg' | 'image/png' | 'image/webp';
 export type UploadRequest = {
   purpose: UploadPurpose;
@@ -81,7 +81,7 @@ export type PatchItem = Omit<Schemas['PatchItem'], 'condition'> & { condition?: 
 export type ListingQuote = Omit<Schemas['ListingQuote'], 'covered_by'> & { covered_by: CoveredBy };
 
 export type PaymentStatus = 'pending' | 'confirmed' | 'failed' | 'expired' | 'rejected' | 'cancelled';
-export type PaymentPurpose = 'listing_fee' | 'renewal' | 'band_upgrade' | 'boost';
+export type PaymentPurpose = 'listing_fee' | 'renewal' | 'band_upgrade' | 'boost' | 'order_escrow';
 
 export type PaymentMethod = 'mock' | 'manual' | 'telerivet' | 'momo_openapi';
 
@@ -166,7 +166,19 @@ export type NotificationKind =
   | 'listing.expiring'
   | 'listing.expired'
   | 'listing.removed'
-  | 'listing.approved';
+  | 'listing.approved'
+  | 'order.paid'
+  | 'order.funded'
+  | 'order.delivered'
+  | 'order.completed'
+  | 'order.cancelled'
+  | 'order.refunded'
+  | 'order.late_payment'
+  | 'order.code_locked'
+  | 'dispute.opened'
+  | 'dispute.message'
+  | 'dispute.resolved'
+  | 'payout.sent';
 
 /** Fields depend on the kind (nexhand-api notifications.rs). */
 export type NotificationPayload = {
@@ -181,6 +193,16 @@ export type NotificationPayload = {
   sender_name?: string;
   preview?: string;
   active_until?: string;
+  // M2a (API-M2.md "Notifications")
+  order_id?: string;
+  dispute_id?: string;
+  payout_id?: string;
+  role?: 'buyer' | 'seller';
+  kind?: string;
+  decision?: string;
+  note?: string;
+  handover_deadline?: string;
+  confirm_deadline?: string;
 };
 
 export type AppNotification = Omit<Schemas['Notification'], 'kind' | 'payload'> & {
@@ -196,8 +218,78 @@ export type RealtimeEvent =
   | { type: 'offer.updated'; offer: Offer }
   | { type: 'notification.new'; notification: AppNotification }
   | { type: 'block.changed'; blocker_id: string; blocked_id: string; blocked: boolean }
+  /** Sent to both parties after member actions on an order (API-M2.md). */
+  | { type: 'order.updated'; order_id: string; status: OrderStatus }
   /** Client-side: the socket (re)connected, so anything may have been missed — refetch. */
   | { type: 'resync' };
+
+// --- Buyer Protection: cart, orders, disputes, payouts (M2a, API-M2.md) ---------------
+
+export type CartLine = Schemas['CartLine'];
+export type CartGroup = Schemas['CartGroup'];
+export type Cart = Schemas['Cart'];
+
+export type Fulfillment = 'pickup' | 'delivery';
+
+export type OrderStatus =
+  | 'pending_payment'
+  | 'funded'
+  | 'delivered'
+  | 'completed'
+  | 'cancelled'
+  | 'refunded'
+  | 'disputed'
+  | 'resolved';
+export const OPEN_ORDER_STATUSES: OrderStatus[] = ['pending_payment', 'funded', 'delivered', 'disputed'];
+
+export type OrderRole = 'buyer' | 'seller';
+export type OrderActions = Schemas['OrderActions'];
+export type OrderItem = Schemas['OrderItem'];
+export type OrderParty = Schemas['OrderParty'];
+export type PickupLocation = Schemas['PickupLocation'];
+
+export type DisputeReason = 'not_received' | 'not_as_described' | 'damaged' | 'no_show' | 'other';
+export const DISPUTE_REASONS: DisputeReason[] = ['not_received', 'not_as_described', 'damaged', 'no_show', 'other'];
+export type DisputeDecision = 'release' | 'refund' | 'split';
+
+export type OrderDispute = Omit<Schemas['OrderDispute'], 'status' | 'reason' | 'decision'> & {
+  status: 'open' | 'resolved';
+  reason: DisputeReason;
+  decision?: DisputeDecision | null;
+};
+
+export type Order = Omit<
+  Schemas['Order'],
+  'status' | 'fulfillment' | 'my_role' | 'payment' | 'dispute'
+> & {
+  status: OrderStatus;
+  fulfillment: Fulfillment;
+  my_role: OrderRole | 'staff';
+  payment?: Payment | null;
+  dispute?: OrderDispute | null;
+};
+
+export type CheckoutFailure = Omit<Schemas['CheckoutFailure'], 'reason'> & {
+  reason: 'just_sold' | 'unavailable' | (string & {});
+};
+export type CheckoutResult = { checkout_id: string; orders: Order[]; failed: CheckoutFailure[] };
+
+export type DisputeMessage = Omit<Schemas['DisputeMessage'], 'author_role'> & {
+  author_role: 'buyer' | 'seller' | 'arbiter';
+};
+export type Dispute = Omit<Schemas['Dispute'], 'status' | 'reason' | 'decision' | 'messages'> & {
+  status: 'open' | 'resolved';
+  reason: DisputeReason;
+  decision?: DisputeDecision | null;
+  messages: DisputeMessage[];
+};
+
+export type PayoutStatus = 'pending' | 'sending' | 'sent' | 'failed';
+export type Payout = Omit<Schemas['Payout'], 'kind' | 'status'> & {
+  kind: 'seller' | 'refund';
+  status: PayoutStatus;
+};
+export type PayoutMethod = Schemas['PayoutMethod'];
 
 /** RFC 7807 problem body returned on errors. */
 export type Problem = {
@@ -210,4 +302,8 @@ export type Problem = {
   /** `band_upgrade_required`: the band the new price needs and the fee difference. */
   band?: string | null;
   amount_rwf?: number | null;
+  /** `wrong_code`: pickup-code tries left (0 = handover just locked). */
+  tries_left?: number | null;
+  /** `wrong_code` (when it locks) and `code_locked`: when handover opens again (ISO). */
+  locked_until?: string | null;
 };

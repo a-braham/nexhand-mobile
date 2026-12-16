@@ -8,7 +8,7 @@ import { useRealtime } from '@/lib/realtime';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-/** Bottom navigation from SPEC.md §4 ("Orders & Chat" is the Messages tab until orders arrive in M2). */
+/** Bottom navigation from SPEC.md §4. Orders open from Profile and the Messages header (M2a). */
 const TABS: { name: string; title: MessageKey; icon: IconName }[] = [
   { name: 'index', title: 'tabs.discover', icon: 'search' },
   { name: 'map', title: 'tabs.map', icon: 'map-outline' },

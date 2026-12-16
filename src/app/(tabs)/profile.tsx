@@ -142,9 +142,12 @@ function MemberProfile() {
       </View>
 
       <View>
+        <ListRow icon="receipt-outline" title={t('orders.title')} onPress={() => router.push('/orders')} />
+        <ListRow icon="bag-handle-outline" title={t('cart.title')} onPress={() => router.push('/cart')} />
         <ListRow icon="pricetags-outline" title={t('profile.myListings')} onPress={() => router.push('/listings')} />
         <ListRow icon="heart-outline" title={t('profile.savedItems')} onPress={() => router.push('/saved')} />
         <ListRow icon="card-outline" title={t('profile.payments')} onPress={() => router.push('/payments')} />
+        <ListRow icon="cash-outline" title={t('payouts.title')} subtitle={t('payouts.rowHint')} onPress={() => router.push('/payouts')} />
         <ListRow
           icon="notifications-outline"
           title={t('notifications.title')}

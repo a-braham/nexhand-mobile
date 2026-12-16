@@ -8,6 +8,7 @@ import { Button, Centered, Label } from '@/components/ui';
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { BrowseProvider } from '@/lib/browse';
+import { CartProvider } from '@/lib/cart';
 import { FavoritesProvider } from '@/lib/favorites';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { registerForPush, usePushNavigation } from '@/lib/push';
@@ -63,6 +64,7 @@ function RootNavigator() {
       <Stack.Screen name="filters" options={{ ...sheet, title: t('filters.title') }} />
       <Stack.Screen name="prohibited" options={{ ...pushed, title: t('prohibited.title') }} />
       <Stack.Screen name="login" options={{ ...sheet, title: t('auth.title') }} />
+      <Stack.Screen name="protection" options={{ ...sheet, title: t('protection.title') }} />
       {/* Signed-in only. Every such route is listed here: routes left out would not be protected. */}
       <Stack.Protected guard={!!user} redirectTo="login">
         <Stack.Screen name="report" options={{ ...sheet, title: t('report.title') }} />
@@ -76,6 +78,15 @@ function RootNavigator() {
         <Stack.Screen name="payment/[id]" options={{ ...pushed, title: t('payment.title') }} />
         <Stack.Screen name="saved" options={{ ...pushed, title: t('profile.savedItems') }} />
         <Stack.Screen name="payments" options={{ ...pushed, title: t('profile.payments') }} />
+        {/* M2a: Buyer Protection */}
+        <Stack.Screen name="cart" options={{ ...pushed, title: t('cart.title') }} />
+        <Stack.Screen name="checkout/[id]" options={{ ...pushed, title: t('checkout.title') }} />
+        <Stack.Screen name="orders/index" options={{ ...pushed, title: t('orders.title') }} />
+        <Stack.Screen name="orders/[id]" options={{ ...pushed, title: t('order.title') }} />
+        <Stack.Screen name="handover" options={{ ...sheet, title: t('handover.title') }} />
+        <Stack.Screen name="dispute/new" options={{ ...sheet, title: t('dispute.openTitle') }} />
+        <Stack.Screen name="dispute/[id]" options={{ ...pushed, title: t('dispute.title') }} />
+        <Stack.Screen name="payouts" options={{ ...pushed, title: t('payouts.title') }} />
       </Stack.Protected>
     </Stack>
   );
@@ -83,7 +94,9 @@ function RootNavigator() {
   return (
     <BrowseProvider>
       <FavoritesProvider>
-        <RealtimeProvider>{stack}</RealtimeProvider>
+        <RealtimeProvider>
+          <CartProvider>{stack}</CartProvider>
+        </RealtimeProvider>
       </FavoritesProvider>
     </BrowseProvider>
   );

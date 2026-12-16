@@ -37,14 +37,16 @@ export function Label({
   variant = 'body',
   style,
   numberOfLines,
+  accessibilityLabel,
 }: {
   children: ReactNode;
   variant?: TextVariant;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  accessibilityLabel?: string;
 }) {
   return (
-    <Text style={[textStyles[variant], style]} numberOfLines={numberOfLines}>
+    <Text style={[textStyles[variant], style]} numberOfLines={numberOfLines} accessibilityLabel={accessibilityLabel}>
       {children}
     </Text>
   );

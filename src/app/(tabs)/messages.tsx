@@ -6,7 +6,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Vie
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { previewText } from '@/components/chat-bits';
-import { EmptyView, ErrorView } from '@/components/common';
+import { EmptyView, ErrorView, IconButton } from '@/components/common';
 import { LoginPrompt } from '@/components/login-prompt';
 import { CountBadge, NotificationBell } from '@/components/notification-bell';
 import { Label } from '@/components/ui';
@@ -154,7 +154,10 @@ function Inbox() {
     <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
         <Label variant="title">{t('tabs.messages')}</Label>
-        <NotificationBell />
+        <View style={styles.headerActions}>
+          <IconButton icon="receipt-outline" label={t('orders.title')} onPress={() => router.push('/orders')} />
+          <NotificationBell />
+        </View>
       </View>
       {body()}
     </SafeAreaView>
@@ -170,6 +173,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
   },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   loading: { marginTop: Spacing.xl },
   row: {
     flexDirection: 'row',

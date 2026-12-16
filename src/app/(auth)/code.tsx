@@ -47,7 +47,7 @@ export default function CodeScreen() {
     try {
       const res = await requestCode(phone);
       setResendIn(res.retry_after);
-      setDevCode(res.dev_code);
+      setDevCode(res.dev_code ?? undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common.error'));
     }

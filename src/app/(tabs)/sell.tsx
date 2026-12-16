@@ -1,6 +1,28 @@
-import { Placeholder } from '@/components/placeholder';
+import { router } from 'expo-router';
+import { useState } from 'react';
 
-/** Placeholder until M1+ (SPEC.md §4, §12). */
+import { ItemForm } from '@/components/item-form';
+import { Label, Screen } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
+import { listings } from '@/lib/listings';
+
+/** Sell: post an item (SPEC.md §5.1). Saves a draft, then the listing screen quotes the fee and publishes. */
 export default function SellScreen() {
-  return <Placeholder title="tabs.sell" body="placeholder.sell" icon="add-circle-outline" />;
+  const { t } = useI18n();
+  const [formKey, setFormKey] = useState(0);
+  return (
+    <Screen scroll>
+      <Label variant="title">{t('sell.heading')}</Label>
+      <Label variant="muted">{t('sell.intro')}</Label>
+      <ItemForm
+        key={formKey}
+        submitLabel={t('sell.saveDraft')}
+        onSubmit={async (values) => {
+          const item = await listings.create(values);
+          setFormKey((k) => k + 1);
+          router.push({ pathname: '/listings/[id]', params: { id: item.id } });
+        }}
+      />
+    </Screen>
+  );
 }

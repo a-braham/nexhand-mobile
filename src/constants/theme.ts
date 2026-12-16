@@ -1,4 +1,4 @@
-/** Nexhand colours and spacing. Light theme only for M0. */
+/** Nexhand colours and spacing. Light theme only. */
 export const Colors = {
   brand: '#0F766E',
   brandDark: '#115E59',
@@ -9,6 +9,12 @@ export const Colors = {
   surface: '#F1F5F9',
   border: '#E2E8F0',
   danger: '#B91C1C',
+  dangerSoft: '#FEE2E2',
+  warning: '#B45309',
+  warningSoft: '#FEF3C7',
+  info: '#1D4ED8',
+  infoSoft: '#DBEAFE',
+  overlay: 'rgba(15, 23, 42, 0.45)',
   white: '#FFFFFF',
 } as const;
 

@@ -15,6 +15,11 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly detail?: string;
+  /** Seconds until a retry makes sense (rate limits), when the API says so. */
+  readonly retryAfter?: number;
+  /** `band_upgrade_required` only (may be missing on older API builds). */
+  readonly band?: string;
+  readonly amountRwf?: number;
 
   constructor(status: number, problem: Problem) {
     super(problem.detail ?? problem.title ?? `Request failed (${status})`);
@@ -22,6 +27,9 @@ export class ApiError extends Error {
     this.status = status;
     this.code = problem.code ?? (status === 0 ? 'network_error' : 'internal');
     this.detail = problem.detail;
+    this.retryAfter = problem.retry_after ?? undefined;
+    this.band = problem.band ?? undefined;
+    this.amountRwf = problem.amount_rwf ?? undefined;
   }
 }
 
@@ -71,7 +79,12 @@ async function send(path: string, { method = 'GET', body, auth = true }: Options
 async function parse<T>(res: Response): Promise<T> {
   if (res.status === 204) return undefined as T;
   const text = await res.text();
-  const data: unknown = text ? JSON.parse(text) : undefined;
+  let data: unknown;
+  try {
+    data = text ? JSON.parse(text) : undefined;
+  } catch {
+    data = { title: text.slice(0, 200) };
+  }
   if (!res.ok) throw new ApiError(res.status, (data as Problem | undefined) ?? {});
   return data as T;
 }
@@ -129,4 +142,13 @@ export const api = {
     request<T>(path, { ...opts, method: 'POST', body }),
   patch: <T>(path: string, body?: unknown, opts?: Omit<Options, 'method' | 'body'>) =>
     request<T>(path, { ...opts, method: 'PATCH', body }),
+  put: <T>(path: string, body?: unknown, opts?: Omit<Options, 'method' | 'body'>) =>
+    request<T>(path, { ...opts, method: 'PUT', body }),
+  delete: <T>(path: string, opts?: Omit<Options, 'method' | 'body'>) =>
+    request<T>(path, { ...opts, method: 'DELETE' }),
 };
+
+/** True when `error` is an API problem with this `code`. */
+export function isApiError(error: unknown, code?: string): error is ApiError {
+  return error instanceof ApiError && (code === undefined || error.code === code);
+}

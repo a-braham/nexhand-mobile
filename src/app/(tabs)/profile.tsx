@@ -1,16 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ListRow } from '@/components/common';
 import { Button, Input, Label, Screen } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth, useUser } from '@/lib/auth';
 import { LOCALES, useI18n } from '@/lib/i18n';
 import { formatPhone } from '@/lib/phone';
 import type { Locale } from '@/lib/types';
-import { uploadImage } from '@/lib/upload';
+import { compressPhoto, uploadImage } from '@/lib/upload';
 
 export default function ProfileScreen() {
   const user = useUser();
@@ -68,7 +70,9 @@ export default function ProfileScreen() {
       const asset = result.assets[0];
       setUploading(true);
       try {
-        const url = await uploadImage(asset.uri, 'avatar', asset.mimeType);
+        // Square crop from the picker; 512 px JPEG keeps avatars well under the 5 MB limit.
+        const small = await compressPhoto(asset.uri, asset.width, asset.height, 512);
+        const url = await uploadImage(small.uri, 'avatar', 'image/jpeg');
         await updateMe({ avatar_url: url });
       } finally {
         setUploading(false);
@@ -97,6 +101,12 @@ export default function ProfileScreen() {
         />
         <Label variant="subtitle">{user.name || formatPhone(user.phone)}</Label>
         <Label variant="muted">{formatPhone(user.phone)}</Label>
+      </View>
+
+      <View>
+        <ListRow icon="pricetags-outline" title={t('profile.myListings')} onPress={() => router.push('/listings')} />
+        <ListRow icon="heart-outline" title={t('profile.savedItems')} onPress={() => router.push('/saved')} />
+        <ListRow icon="card-outline" title={t('profile.payments')} onPress={() => router.push('/payments')} />
       </View>
 
       <Label variant="label">{t('profile.name')}</Label>

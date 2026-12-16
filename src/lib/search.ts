@@ -1,7 +1,7 @@
 /**
- * Meilisearch client for public browsing (SPEC.md §7.5). Frontends query the
- * search index directly with a search-only key; Postgres is only hit (via the
- * API) at add-to-cart and checkout. Not used by any screen in M0.
+ * Meilisearch client for public browsing (SPEC.md §7.5, API-M1.md "Browsing").
+ * The feed, category pages, map and item/seller pages query the search index
+ * directly with a search-only key; nothing here calls the API.
  */
 import { Meilisearch } from 'meilisearch';
 
@@ -39,6 +39,7 @@ export type ItemDocument = {
   seller: {
     id: string;
     name: string;
+    avatar_url?: string | null;
     verified: boolean;
     rating: number | null;
     completed_sales: number;
@@ -51,4 +52,126 @@ export type ItemDocument = {
 
 export function itemsIndex() {
   return search.index<ItemDocument>(INDEXES.items);
+}
+
+// --- Filters → Meilisearch params ------------------------------------------------
+
+/**
+ * No "newest" sort on purpose: an explicit `created_at:desc` sort outranks the
+ * `boost_score` ranking rule, so boosted items would drop. The default (no sort)
+ * already orders by boost, then newest.
+ */
+export type SortKey = 'recommended' | 'price_asc' | 'price_desc' | 'nearest';
+
+export type NearMe = { lat: number; lng: number; radiusM: number };
+
+export type ItemFilters = {
+  /** Category slug ("home" or "home/appliances"). */
+  category?: string | null;
+  priceMin?: number | null;
+  priceMax?: number | null;
+  conditions?: ItemCondition[];
+  sector?: string | null;
+  negotiable?: boolean;
+  nearMe?: NearMe | null;
+  sort?: SortKey;
+};
+
+export const EMPTY_FILTERS: ItemFilters = { sort: 'recommended' };
+
+/** Quote a string for a Meilisearch filter expression. */
+export function quote(value: string): string {
+  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+export function buildFilter(filters: ItemFilters, extra: string[] = []): string[] {
+  const parts: string[] = [...extra];
+  if (filters.category) parts.push(`category = ${quote(filters.category)}`);
+  const min = filters.priceMin ?? null;
+  const max = filters.priceMax ?? null;
+  if (min !== null && max !== null) parts.push(`price_rwf ${min} TO ${max}`);
+  else if (min !== null) parts.push(`price_rwf >= ${min}`);
+  else if (max !== null) parts.push(`price_rwf <= ${max}`);
+  if (filters.conditions?.length) {
+    parts.push(`condition IN [${filters.conditions.map(quote).join(', ')}]`);
+  }
+  if (filters.sector) parts.push(`sector = ${quote(filters.sector)}`);
+  if (filters.negotiable) parts.push('negotiable = true');
+  if (filters.nearMe) {
+    const { lat, lng, radiusM } = filters.nearMe;
+    parts.push(`_geoRadius(${lat}, ${lng}, ${Math.round(radiusM)})`);
+  }
+  return parts;
+}
+
+export function buildSort(filters: ItemFilters): string[] | undefined {
+  switch (filters.sort) {
+    case 'price_asc':
+      return ['price_rwf:asc'];
+    case 'price_desc':
+      return ['price_rwf:desc'];
+    case 'nearest':
+      return filters.nearMe ? [`_geoPoint(${filters.nearMe.lat}, ${filters.nearMe.lng}):asc`] : undefined;
+    default:
+      // No explicit sort: the ranking rules put boosted first, then newest.
+      return undefined;
+  }
+}
+
+/** How many filters are set (for the filter button badge). Sort isn't counted. */
+export function countFilters(filters: ItemFilters): number {
+  let n = 0;
+  if (filters.priceMin != null || filters.priceMax != null) n++;
+  if (filters.conditions?.length) n++;
+  if (filters.sector) n++;
+  if (filters.negotiable) n++;
+  if (filters.nearMe) n++;
+  return n;
+}
+
+export type ItemPage = { hits: ItemDocument[]; total: number; offset: number };
+
+export async function searchItems({
+  q = '',
+  filters = EMPTY_FILTERS,
+  extraFilter = [],
+  offset = 0,
+  limit = 20,
+}: {
+  q?: string;
+  filters?: ItemFilters;
+  extraFilter?: string[];
+  offset?: number;
+  limit?: number;
+}): Promise<ItemPage> {
+  const res = await itemsIndex().search(q.trim(), {
+    filter: buildFilter(filters, extraFilter),
+    sort: buildSort(filters),
+    offset,
+    limit,
+  });
+  return { hits: res.hits, total: res.estimatedTotalHits ?? res.hits.length, offset };
+}
+
+/** Item page: `filter: id = "…"`, limit 1 (API-M1.md). `null` when it isn't public. */
+export async function getItemDocument(id: string): Promise<ItemDocument | null> {
+  const res = await itemsIndex().search('', { filter: [`id = ${quote(id)}`], limit: 1 });
+  return res.hits[0] ?? null;
+}
+
+export type BoundingBox = { north: number; south: number; east: number; west: number };
+
+/** Map viewport: `_geoBoundingBox([nLat, eLng], [sLat, wLng])`, up to 500 hits. */
+export async function searchItemsInBox(
+  box: BoundingBox,
+  q: string,
+  filters: ItemFilters
+): Promise<ItemDocument[]> {
+  const geo = `_geoBoundingBox([${box.north}, ${box.east}], [${box.south}, ${box.west}])`;
+  const res = await itemsIndex().search(q.trim(), {
+    filter: buildFilter({ ...filters, nearMe: null }, [geo]),
+    limit: 500,
+    attributesToRetrieve: ['id', 'title', 'price_rwf', '_geo', 'photos', 'sector', 'condition'],
+  });
+  return res.hits;
 }

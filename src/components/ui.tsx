@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type StyleProp,
   type TextInputProps,
   type TextStyle,
   View,
@@ -35,12 +36,18 @@ export function Label({
   children,
   variant = 'body',
   style,
+  numberOfLines,
 }: {
   children: ReactNode;
   variant?: TextVariant;
-  style?: TextStyle;
+  style?: StyleProp<TextStyle>;
+  numberOfLines?: number;
 }) {
-  return <Text style={[textStyles[variant], style]}>{children}</Text>;
+  return (
+    <Text style={[textStyles[variant], style]} numberOfLines={numberOfLines}>
+      {children}
+    </Text>
+  );
 }
 
 export function Button({
@@ -54,7 +61,7 @@ export function Button({
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
-  variant?: 'primary' | 'secondary' | 'link';
+  variant?: 'primary' | 'secondary' | 'link' | 'danger';
 }) {
   const inactive = disabled || loading;
   return (
@@ -118,12 +125,14 @@ const buttonStyles = StyleSheet.create({
   primary: { backgroundColor: Colors.brand },
   secondary: { backgroundColor: Colors.surface },
   link: { backgroundColor: 'transparent', minHeight: 36 },
+  danger: { backgroundColor: Colors.dangerSoft },
 });
 
 const buttonTextStyles = StyleSheet.create({
   primary: { color: Colors.white, fontSize: 16, fontWeight: '600' },
   secondary: { color: Colors.text, fontSize: 16, fontWeight: '600' },
   link: { color: Colors.brand, fontSize: 15, fontWeight: '500' },
+  danger: { color: Colors.danger, fontSize: 16, fontWeight: '600' },
 });
 
 const textStyles = StyleSheet.create({

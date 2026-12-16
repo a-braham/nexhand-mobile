@@ -42,7 +42,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Nexhand specifics
 
-This is the member app of Nexhand (Kigali secondhand marketplace). Product & architecture: `../nexhand-docs/SPEC.md`; the API surface this app builds against: `../nexhand-docs/API-M0.md` (authoritative OpenAPI: nexhand-api `GET /openapi.json`).
+This is the member app of Nexhand (Kigali secondhand marketplace). Product & architecture: `../nexhand-docs/SPEC.md`; the API surface this app builds against: `../nexhand-docs/API-M0.md` and `../nexhand-docs/API-M1.md` (authoritative OpenAPI: nexhand-api `GET /openapi.json`).
 
 - **Data access rule (SPEC §7.5):** public browsing (search, categories feed, map, item/event/storefront pages) reads **Meilisearch directly** via `src/lib/search.ts`. Everything behind login, add-to-cart and checkout go through the **API** via `src/lib/api.ts` (Postgres is the source of truth). Never write to Meilisearch from the app.
 - **Auth:** phone + SMS OTP. Tokens are stored by `src/lib/storage.ts` (expo-secure-store). Refresh tokens rotate — always go through `src/lib/api.ts`, which persists the new pair and de-duplicates concurrent refreshes. Never call `fetch` against the API directly.

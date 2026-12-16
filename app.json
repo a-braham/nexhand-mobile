@@ -44,6 +44,12 @@
           "cameraPermission": "Nexhand uses the camera so you can take photos of items you sell.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Nexhand uses your location to show items near you and to set where an item can be picked up. Only an approximate area is ever shown to others."
+        }
       ]
     ],
     "experiments": {

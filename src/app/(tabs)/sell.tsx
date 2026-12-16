@@ -2,14 +2,20 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { ItemForm } from '@/components/item-form';
+import { LoginPrompt } from '@/components/login-prompt';
 import { Label, Screen } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { listings } from '@/lib/listings';
 
 /** Sell: post an item (SPEC.md §5.1). Saves a draft, then the listing screen quotes the fee and publishes. */
 export default function SellScreen() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const [formKey, setFormKey] = useState(0);
+  if (!user) {
+    return <LoginPrompt icon="camera-outline" title={t('sell.heading')} body={t('auth.toSell')} />;
+  }
   return (
     <Screen scroll>
       <Label variant="title">{t('sell.heading')}</Label>

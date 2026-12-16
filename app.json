@@ -50,6 +50,12 @@
         {
           "locationWhenInUsePermission": "Nexhand uses your location to show items near you and to set where an item can be picked up. Only an approximate area is ever shown to others."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0F766E"
+        }
       ]
     ],
     "experiments": {

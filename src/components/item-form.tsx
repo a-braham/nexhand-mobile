@@ -1,12 +1,13 @@
 /**
  * Item form (Sell tab and "Edit listing"): camera-first photos, compressed to
- * ~1600 px JPEG before upload (SPEC.md §10), details, location + sector.
+ * ~1600 px JPEG before upload (SPEC.md §10), details, location. The sector is derived from
+ * the pin by the API (`GET /v1/sectors/locate` shows it before saving).
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { Chip, ChipRow, Notice } from '@/components/common';
@@ -14,12 +15,20 @@ import { LocationPicker } from '@/components/location-picker';
 import { Picker } from '@/components/picker';
 import { Button, Input, Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { categoryName, childrenOf, topLevel, useCategories, useSectors } from '@/lib/catalog';
+import { isApiError } from '@/lib/api';
+import { categoryName, childrenOf, locateSector, topLevel, useCategories } from '@/lib/catalog';
 import { errorMessage } from '@/lib/errors';
 import { formatRwf, parseRwf } from '@/lib/format';
 import { useI18n, type MessageKey } from '@/lib/i18n';
-import { currentPosition, isInKigali, LocationDeniedError } from '@/lib/location';
-import { ITEM_CONDITIONS, type CreateItem, type Item, type ItemCondition, type LatLng } from '@/lib/types';
+import { currentPosition, LocationDeniedError } from '@/lib/location';
+import {
+  ITEM_CONDITIONS,
+  type CreateItem,
+  type Item,
+  type ItemCondition,
+  type LatLng,
+  type Sector,
+} from '@/lib/types';
 import { uploadItemPhoto } from '@/lib/upload';
 
 export const MAX_PHOTOS = 10;
@@ -62,7 +71,6 @@ export function ItemForm({
 }) {
   const { t, locale } = useI18n();
   const categories = useCategories();
-  const sectors = useSectors();
   const editing = !!initial;
 
   const initialCategory = categories.data?.find((c) => c.id === initial?.category_id);
@@ -91,13 +99,40 @@ export function ItemForm({
   const [quantity, setQuantity] = useState('1');
   const [location, setLocation] = useState<LatLng | null>(initial?.location ?? null);
   const [locationVersion, setLocationVersion] = useState(0);
-  const [sectorId, setSectorId] = useState<number | null>(initial?.sector_id ?? null);
+  // The sector the pin is in, as the API will derive it; `outside` = not in Kigali.
+  const [located, setLocated] = useState<
+    | { state: 'idle' | 'locating' | 'error' | 'outside' }
+    | { state: 'found'; sector: Pick<Sector, 'name' | 'district'> }
+  >(initial ? { state: 'found', sector: { name: initial.sector, district: initial.district } } : { state: 'idle' });
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   // Uploads run one at a time so progress is meaningful on slow connections.
   const queue = useRef<Promise<void>>(Promise.resolve());
+
+  // Look up the sector whenever the pin moves (debounced; stale answers are dropped).
+  const lat = location?.lat;
+  const lng = location?.lng;
+  useEffect(() => {
+    if (lat == null || lng == null) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      setLocated({ state: 'locating' });
+      locateSector(lat, lng).then(
+        (sector) => {
+          if (!cancelled) setLocated({ state: 'found', sector });
+        },
+        (e: unknown) => {
+          if (!cancelled) setLocated({ state: isApiError(e, 'outside_service_area') ? 'outside' : 'error' });
+        }
+      );
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [lat, lng]);
 
   // Categories may load after the item: derive the parent lazily.
   const effectiveParent =
@@ -179,7 +214,6 @@ export function ItemForm({
     setLocating(true);
     try {
       const here = await currentPosition();
-      if (!isInKigali(here)) setError(t('sell.outsideKigali'));
       setLocation(here);
       setLocationVersion((v) => v + 1);
     } catch (e) {
@@ -206,8 +240,7 @@ export function ItemForm({
       problems.push(t('sell.err.quantity'));
     }
     if (!location) problems.push(t('sell.err.location'));
-    else if (!isInKigali(location)) problems.push(t('sell.outsideKigali'));
-    if (sectorId == null) problems.push(t('sell.err.sector'));
+    else if (located.state === 'outside') problems.push(t('sell.outsideKigali'));
     if (uploading) problems.push(t('sell.err.uploading'));
     if (problems.length) {
       setError(problems.join('\n'));
@@ -225,7 +258,6 @@ export function ItemForm({
         negotiable,
         quantity: editing ? undefined : quantityValue,
         location: location!,
-        sector_id: sectorId!,
         photos: photos
           .filter((p) => p.url)
           .map((p) => ({ url: p.url!, width: p.width ?? null, height: p.height ?? null })),
@@ -370,19 +402,7 @@ export function ItemForm({
         loading={locating}
       />
       <LocationPicker key={locationVersion} value={location} onChange={setLocation} />
-      {location ? (
-        <Label variant="muted">
-          {isInKigali(location) ? t('sell.locationSet') : t('sell.outsideKigali')}
-        </Label>
-      ) : null}
-      <Label variant="label">{t('sell.sector')}</Label>
-      <Picker
-        label={t('sell.sector')}
-        placeholder={t('sell.chooseSector')}
-        value={sectorId}
-        options={(sectors.data ?? []).map((s) => ({ value: s.id, label: s.name, group: s.district }))}
-        onChange={setSectorId}
-      />
+      {location ? <LocatedSector located={located} /> : null}
 
       {/* Prohibited items */}
       <Notice tone="warning">
@@ -398,6 +418,40 @@ export function ItemForm({
       {uploading ? <Label variant="muted">{t('sell.waitUploads')}</Label> : null}
     </View>
   );
+}
+
+function LocatedSector({
+  located,
+}: {
+  located: { state: 'idle' | 'locating' | 'error' | 'outside' } | { state: 'found'; sector: Pick<Sector, 'name' | 'district'> };
+}) {
+  const { t } = useI18n();
+  switch (located.state) {
+    case 'found':
+      return (
+        <View style={styles.sector} accessibilityLiveRegion="polite">
+          <Ionicons name="location" size={18} color={Colors.brand} />
+          <View style={styles.fill}>
+            <Label style={styles.bold}>
+              {t('sell.sectorFound', { sector: located.sector.name, district: located.sector.district })}
+            </Label>
+            <Label variant="muted">{t('sell.locationSet')}</Label>
+          </View>
+        </View>
+      );
+    case 'outside':
+      return (
+        <Notice tone="danger">
+          <Label>{t('sell.outsideKigali')}</Label>
+        </Notice>
+      );
+    case 'locating':
+      return <Label variant="muted">{t('sell.locatingSector')}</Label>;
+    case 'error':
+      return <Label variant="muted">{t('sell.sectorUnknown')}</Label>;
+    default:
+      return null;
+  }
 }
 
 function PhotoAction({
@@ -421,6 +475,14 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row', gap: Spacing.sm },
   bold: { fontWeight: '600' },
+  sector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    padding: Spacing.sm,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.brandSoft,
+  },
   link: { color: Colors.brand, fontWeight: '600' },
   multiline: { minHeight: 110, textAlignVertical: 'top', paddingTop: Spacing.sm },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

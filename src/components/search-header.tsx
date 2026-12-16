@@ -3,13 +3,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { NotificationBell } from '@/components/notification-bell';
 import { Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useBrowse } from '@/lib/browse';
 import { useI18n } from '@/lib/i18n';
 import { countFilters } from '@/lib/search';
 
-export function SearchHeader({ placeholder }: { placeholder: string }) {
+export function SearchHeader({ placeholder, bell = false }: { placeholder: string; bell?: boolean }) {
   const { t } = useI18n();
   const { q, setQ, filters } = useBrowse();
   const count = countFilters(filters);
@@ -46,6 +47,7 @@ export function SearchHeader({ placeholder }: { placeholder: string }) {
           </View>
         ) : null}
       </Pressable>
+      {bell ? <NotificationBell boxed /> : null}
     </View>
   );
 }

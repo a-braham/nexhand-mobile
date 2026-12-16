@@ -37,3 +37,19 @@ export function formatDateTime(iso: string | null | undefined, locale: Locale): 
   const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   return `${formatDate(iso, locale)} ${time}`;
 }
+
+/** "14:05" today, otherwise the date and time. */
+export function formatTime(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Short relative-ish stamp for lists: time today, otherwise the date. */
+export function formatStamp(iso: string | null | undefined, locale: Locale): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toDateString() === new Date().toDateString() ? formatTime(iso) : formatDate(iso, locale);
+}

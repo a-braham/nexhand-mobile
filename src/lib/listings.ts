@@ -55,6 +55,9 @@ export const payments = {
       transaction_id,
       payer_phone: payer_phone || undefined,
     }),
+  /** MoMo Open API: send a payment prompt to the payer's phone (defaults to the account phone). */
+  requestToPay: (id: string, payer_phone?: string) =>
+    api.post<Payment>(`/v1/payments/${enc(id)}/request-to-pay`, { payer_phone: payer_phone || undefined }),
   /** Dev only (PAYMENTS_PROVIDER=mock). */
   simulate: (id: string, outcome: 'confirm' | 'fail') =>
     api.post<Payment>(`/v1/payments/${enc(id)}/simulate`, { outcome }),

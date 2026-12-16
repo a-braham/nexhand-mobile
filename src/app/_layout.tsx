@@ -10,8 +10,13 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { BrowseProvider } from '@/lib/browse';
 import { FavoritesProvider } from '@/lib/favorites';
 import { I18nProvider, useI18n } from '@/lib/i18n';
+import { registerForPush, usePushNavigation } from '@/lib/push';
+import { RealtimeProvider } from '@/lib/realtime';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Deep links (e.g. a shared item) get the tabs underneath, so "back" works. */
+export const unstable_settings = { anchor: '(tabs)' };
 
 function RootNavigator() {
   const { ready, user, bootError, retryBoot } = useAuth();
@@ -20,6 +25,13 @@ function RootNavigator() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+
+  // Push: register this device after login; open the right screen when a push is tapped.
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) registerForPush();
+  }, [userId]);
+  usePushNavigation(!!userId);
 
   if (!ready) return null;
 
@@ -43,31 +55,36 @@ function RootNavigator() {
 
   const stack = (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.background } }}>
-      <Stack.Protected guard={!user}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-      {/* Every signed-in route is listed here: routes left out would not be protected. */}
-      <Stack.Protected guard={!!user}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="item/[id]" options={pushed} />
-        <Stack.Screen name="seller/[id]" options={{ ...pushed, title: t('seller.items') }} />
-        <Stack.Screen name="category/[id]" options={pushed} />
-        <Stack.Screen name="filters" options={{ ...sheet, title: t('filters.title') }} />
+      {/* Public: guests can browse everything here (SPEC §4); actions ask them to log in. */}
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="item/[id]" options={pushed} />
+      <Stack.Screen name="seller/[id]" options={{ ...pushed, title: t('seller.profile') }} />
+      <Stack.Screen name="category/[id]" options={pushed} />
+      <Stack.Screen name="filters" options={{ ...sheet, title: t('filters.title') }} />
+      <Stack.Screen name="prohibited" options={{ ...pushed, title: t('prohibited.title') }} />
+      <Stack.Screen name="login" options={{ ...sheet, title: t('auth.title') }} />
+      {/* Signed-in only. Every such route is listed here: routes left out would not be protected. */}
+      <Stack.Protected guard={!!user} redirectTo="login">
         <Stack.Screen name="report" options={{ ...sheet, title: t('report.title') }} />
+        <Stack.Screen name="offer" options={{ ...sheet, title: t('offer.title') }} />
+        <Stack.Screen name="chat/[id]" options={{ ...pushed, title: '' }} />
+        <Stack.Screen name="notifications" options={{ ...pushed, title: t('notifications.title') }} />
+        <Stack.Screen name="blocked" options={{ ...pushed, title: t('blocked.title') }} />
         <Stack.Screen name="listings/index" options={{ ...pushed, title: t('profile.myListings') }} />
         <Stack.Screen name="listings/[id]" options={{ ...pushed, title: t('listing.title') }} />
         <Stack.Screen name="listings/edit/[id]" options={{ ...pushed, title: t('edit.title') }} />
         <Stack.Screen name="payment/[id]" options={{ ...pushed, title: t('payment.title') }} />
         <Stack.Screen name="saved" options={{ ...pushed, title: t('profile.savedItems') }} />
         <Stack.Screen name="payments" options={{ ...pushed, title: t('profile.payments') }} />
-        <Stack.Screen name="prohibited" options={{ ...pushed, title: t('prohibited.title') }} />
       </Stack.Protected>
     </Stack>
   );
 
   return (
     <BrowseProvider>
-      <FavoritesProvider>{stack}</FavoritesProvider>
+      <FavoritesProvider>
+        <RealtimeProvider>{stack}</RealtimeProvider>
+      </FavoritesProvider>
     </BrowseProvider>
   );
 }

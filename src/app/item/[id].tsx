@@ -11,25 +11,29 @@ import { Badge, EmptyView, ErrorView, IconButton, LoadingView } from '@/componen
 import { PhotoCarousel } from '@/components/photo-carousel';
 import { Button, Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { useUser } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
 import { categoryName, useCategories } from '@/lib/catalog';
+import { conversations } from '@/lib/chat';
 import { notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
 import { useFavorites } from '@/lib/favorites';
 import { formatDate, formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import { useRequireLogin } from '@/lib/require-login';
 import { getItemDocument, type ItemDocument } from '@/lib/search';
 
 /** Public item page, read from Meilisearch (`filter: id = "…"`), API-M1.md "Browsing". */
 export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
-  const user = useUser();
+  const { user } = useAuth();
+  const requireLogin = useRequireLogin();
   const favorites = useFavorites();
   const categories = useCategories();
   const [item, setItem] = useState<ItemDocument | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -68,7 +72,7 @@ export default function ItemScreen() {
     );
   }
 
-  const mine = item.seller.id === user.id;
+  const mine = !!user && item.seller.id === user.id;
   const saved = favorites.isSaved(item.id);
   const leaf = item.category[item.category.length - 1];
   const category = categories.data?.find((c) => c.slug === leaf);
@@ -100,7 +104,30 @@ export default function ItemScreen() {
   };
 
   const report = () =>
-    router.push({ pathname: '/report', params: { targetType: 'item', targetId: item.id } });
+    requireLogin(() =>
+      router.push({ pathname: '/report', params: { targetType: 'item', targetId: item.id } })
+    );
+
+  const messageSeller = () =>
+    requireLogin(async () => {
+      setOpening(true);
+      try {
+        const conversation = await conversations.start(item.id);
+        router.push({ pathname: '/chat/[id]', params: { id: conversation.id } });
+      } catch (e) {
+        notify(t('common.error'), errorMessage(t, e));
+      } finally {
+        setOpening(false);
+      }
+    });
+
+  const makeOffer = () =>
+    requireLogin(() =>
+      router.push({
+        pathname: '/offer',
+        params: { itemId: item.id, price: String(item.price_rwf), title: item.title },
+      })
+    );
 
   return (
     <View style={styles.fill}>
@@ -115,7 +142,7 @@ export default function ItemScreen() {
                   icon={saved ? 'heart' : 'heart-outline'}
                   color={saved ? Colors.danger : Colors.text}
                   label={saved ? t('item.unsave') : t('item.save')}
-                  onPress={toggleSave}
+                  onPress={() => requireLogin(toggleSave)}
                   disabled={saving}
                 />
               ) : null}
@@ -205,10 +232,10 @@ export default function ItemScreen() {
           <Button title={t('item.manage')} onPress={() => router.push('/listings')} />
         ) : (
           <>
-            <Button title={t('item.chatSoon')} onPress={() => undefined} disabled />
-            <Label variant="muted" style={styles.center}>
-              {t('item.chatSoonHint')}
-            </Label>
+            <Button title={t('item.messageSeller')} onPress={messageSeller} loading={opening} />
+            {item.negotiable ? (
+              <Button variant="secondary" title={t('item.makeOffer')} onPress={makeOffer} />
+            ) : null}
           </>
         )}
       </View>
@@ -247,5 +274,4 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.border,
     backgroundColor: Colors.background,
   },
-  center: { textAlign: 'center', fontSize: 13 },
 });

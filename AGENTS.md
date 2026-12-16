@@ -49,4 +49,4 @@ This is the member app of Nexhand (Kigali secondhand marketplace). Product & arc
 - **Strings:** every user-visible string goes in `src/lib/i18n.tsx` (English + Kinyarwanda). Kinyarwanda strings need native-speaker review before launch.
 - **Money** is shown in RWF only; users never see USDC or anything on-chain.
 - **Privacy:** never display a seller's exact location or phone number unless the API returned it for that user.
-- **Layout:** routes in `src/app/` (`(auth)` group = logged out, `(tabs)` = logged in, gated with `Stack.Protected` in `src/app/_layout.tsx`); shared UI in `src/components/`; non-UI code in `src/lib/`.
+- **Layout:** routes in `src/app/`. Browsing routes are public (guests); signed-in routes are listed in `Stack.Protected … redirectTo="login"` in `src/app/_layout.tsx`, and actions on public screens go through `useRequireLogin` (`src/lib/require-login.ts`). Shared UI in `src/components/`; non-UI code in `src/lib/`.

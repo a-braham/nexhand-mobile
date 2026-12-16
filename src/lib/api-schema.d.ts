@@ -353,6 +353,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Money received, newest first; by default the unmatched ones finance must handle. */
+        get: operations["list_receipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/receipts/{id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply an unmatched receipt to a payment (finance). Confirms the payment with the receipt's
+         *     transaction id. The amounts must be equal.
+         */
+        post: operations["match_receipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/receipts/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close an unmatched receipt without a payment (refunded, not ours…). Audited. */
+        post: operations["resolve_receipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/reports": {
         parameters: {
             query?: never;
@@ -404,6 +458,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/search/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compare the index with Postgres now and queue fixes for any difference (admins). */
+        post: operations["reconcile_now"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/search/reindex": {
         parameters: {
             query?: never;
@@ -413,7 +484,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Re-sync every listing and the synonyms from Postgres (admins). */
+        /**
+         * Rebuild the items index from Postgres into a new index and swap it in; search keeps working
+         *     meanwhile (admins). Runs in the background.
+         */
         post: operations["reindex"];
         delete?: never;
         options?: never;
@@ -711,6 +785,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My conversations (as buyer or seller), most recent activity first. The cursor is the
+         *     `last_message_at` of the last row.
+         */
+        get: operations["list_conversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of my conversations. */
+        get: operations["get_conversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Messages, newest first; page back with `cursor`. */
+        get: operations["list_messages"];
+        put?: never;
+        /** Send a text message. */
+        post: operations["send_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a conversation as read (read receipt for the other side). */
+        post: operations["mark_conversation_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items": {
         parameters: {
             query?: never;
@@ -764,6 +910,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/items/{id}/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start (or reopen) a chat with the seller of an item. */
+        post: operations["start_conversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items/{id}/favorite": {
         parameters: {
             query?: never;
@@ -810,6 +973,26 @@ export interface paths {
         put?: never;
         /** Sold off-platform: take the listing down. */
         post: operations["mark_sold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/items/{id}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make an offer on a negotiable item (opens the chat if needed). One pending offer per buyer
+         *     and item; it expires after 48 hours.
+         */
+        post: operations["make_offer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -888,6 +1071,23 @@ export interface paths {
         patch: operations["patch_me"];
         trace?: never;
     };
+    "/v1/me/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Members I've blocked. */
+        get: operations["my_blocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/favorites": {
         parameters: {
             query?: never;
@@ -916,6 +1116,125 @@ export interface paths {
         get: operations["my_items"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/push-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register this device for push notifications (re-registering moves the token to this user). */
+        post: operations["register_push_token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/push-tokens/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unregister a device (on logout). */
+        delete: operations["remove_push_token"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My notifications, newest first, with the unread count. */
+        get: operations["list_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark notifications as read. */
+        post: operations["mark_notifications_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/offers/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept an offer (seller). The agreed price is used when the buyer checks out (M2). */
+        post: operations["accept_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/offers/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline an offer (seller). */
+        post: operations["decline_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/offers/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw my offer (buyer). */
+        post: operations["withdraw_offer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -956,6 +1275,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/payments/{id}/request-to-pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * MoMo Open API: send a payment prompt to the payer's phone. Poll `GET /v1/payments/{id}` (or
+         *     wait for `notification.new`) for the result.
+         */
+        post: operations["request_to_pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/payments/{id}/simulate": {
         parameters: {
             query?: never;
@@ -982,7 +1321,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Manual provider: tell us the MoMo transaction id after paying. Finance confirms it. */
+        /**
+         * Manual provider: tell us the MoMo transaction id after paying; finance confirms it.
+         *     Telerivet provider: optional; if the MoMo SMS already arrived, the payment is confirmed at once.
+         */
         post: operations["submit_transaction_id"];
         delete?: never;
         options?: never;
@@ -1041,6 +1383,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sectors/locate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sector a point is in (what a listing at that point will show). */
+        get: operations["locate_sector"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/uploads": {
         parameters: {
             query?: never;
@@ -1052,6 +1411,118 @@ export interface paths {
         put?: never;
         /** Get a presigned URL to upload one image. */
         post: operations["create_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A member's public profile (no phone number). Suspended or deleted members are 404. */
+        get: operations["public_user"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Block a member: neither of you can message the other. Your existing chats stay readable. */
+        post: operations["block_user"];
+        /** Unblock a member. */
+        delete: operations["unblock_user"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/momo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * MTN's callback (PUT or POST). Whatever it says, we only re-check that payment's attempts with
+         *     MTN. Always 200 so MTN doesn't retry forever.
+         */
+        put: operations["callback"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/telerivet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Telerivet forwards every SMS the merchant phone receives (`application/x-www-form-urlencoded`).
+         *     Only MoMo's sender is processed. Always 200 for a valid secret, so Telerivet doesn't retry.
+         */
+        post: operations["telerivet_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ws": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Realtime events (WebSocket). Server → client JSON text frames:
+         *     `message.new`, `conversation.read`, `offer.updated`, `notification.new`, `block.changed`.
+         */
+        get: operations["ws_connect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ws/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get a one-time ticket for the realtime WebSocket. */
+        post: operations["ws_ticket"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1138,6 +1609,13 @@ export interface components {
             details?: string | null;
             /** Format: uuid */
             id: string;
+            /**
+             * Format: uuid
+             * @description For a message: the conversation and the sender (the member being reported).
+             */
+            message_conversation_id?: string | null;
+            /** Format: uuid */
+            message_sender_id?: string | null;
             reason: string;
             /** Format: uuid */
             reporter_id: string;
@@ -1145,12 +1623,16 @@ export interface components {
             status: string;
             /** Format: uuid */
             target_id: string;
-            /** @description Item title or user name. */
+            /**
+             * @description Item title, user name, or the reported message's text (moderators see only reported
+             *     messages, never whole conversations).
+             */
             target_label?: string | null;
             target_type: string;
         };
         AdminReportList: {
             data: components["schemas"]["AdminReport"][];
+            next_cursor?: string | null;
         };
         AdminUser: {
             /** Format: int64 */
@@ -1166,6 +1648,7 @@ export interface components {
         };
         AdminUserList: {
             data: components["schemas"]["AdminUser"][];
+            next_cursor?: string | null;
         };
         AuditEntry: {
             action: string;
@@ -1204,6 +1687,9 @@ export interface components {
              */
             price_rwf: number;
         };
+        BlockList: {
+            data: components["schemas"]["UserLite"][];
+        };
         BoostOption: {
             /** Format: int32 */
             days: number;
@@ -1239,6 +1725,39 @@ export interface components {
              */
             transaction_id?: string | null;
         };
+        Conversation: {
+            accepted_offer?: components["schemas"]["Offer"] | null;
+            /** @description Either side has blocked the other; sending is disabled. */
+            blocked: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            item: components["schemas"]["ItemLite"];
+            last_message?: components["schemas"]["Message"] | null;
+            /** Format: date-time */
+            last_message_at: string;
+            other: components["schemas"]["UserLite"];
+            /**
+             * Format: date-time
+             * @description When the other side last read the conversation (read receipts).
+             */
+            other_last_read_at: string;
+            pending_offer?: components["schemas"]["Offer"] | null;
+            /** @description My side: `buyer` or `seller`. */
+            role: string;
+            /** Format: int64 */
+            unread: number;
+        };
+        ConversationList: {
+            data: components["schemas"]["Conversation"][];
+            next_cursor?: string | null;
+            /**
+             * Format: int64
+             * @description Unread messages across all my conversations.
+             */
+            unread_total: number;
+        };
         CreateItem: {
             /** Format: int32 */
             category_id: number;
@@ -1246,7 +1765,10 @@ export interface components {
             condition: string;
             /** @description Up to 4000 characters. */
             description?: string;
-            /** @description Exact point picked by the seller (Kigali only). Never shown publicly. */
+            /**
+             * @description Exact point picked by the seller (Kigali only). Never shown publicly. The sector is
+             *     derived from it (`GET /v1/sectors/locate` shows which one).
+             */
             location: components["schemas"]["LatLng"];
             negotiable?: boolean;
             /** Format: int64 */
@@ -1260,8 +1782,6 @@ export interface components {
              * @description Default 1 (most items are one-offs).
              */
             quantity?: number | null;
-            /** Format: int32 */
-            sector_id: number;
             /** @description 3–80 characters. */
             title: string;
         };
@@ -1271,7 +1791,7 @@ export interface components {
             reason: string;
             /** Format: uuid */
             target_id: string;
-            /** @description `item` or `user`. */
+            /** @description `item`, `user` or `message` (a message in one of my conversations). */
             target_type: string;
         };
         /** @description A saved listing, as a card. `available` is false once it is sold, expired or taken down. */
@@ -1369,6 +1889,7 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             description: string;
+            district: string;
             /** Format: uuid */
             id: string;
             /** @description Exact point — only ever shown to the seller. */
@@ -1395,7 +1916,11 @@ export interface components {
             /** Format: int32 */
             quantity_total: number;
             removed_reason?: string | null;
-            /** Format: int32 */
+            sector: string;
+            /**
+             * Format: int32
+             * @description Derived from `location` (SPEC §7.2).
+             */
             sector_id: number;
             /** Format: uuid */
             seller_id: string;
@@ -1408,6 +1933,16 @@ export interface components {
         ItemList: {
             data: components["schemas"]["Item"][];
             next_cursor?: string | null;
+        };
+        ItemLite: {
+            /** Format: uuid */
+            id: string;
+            negotiable: boolean;
+            photo_url?: string | null;
+            /** Format: int64 */
+            price_rwf: number;
+            status: string;
+            title: string;
         };
         Keyword: {
             /** Format: date-time */
@@ -1448,6 +1983,46 @@ export interface components {
             payment?: components["schemas"]["Payment"] | null;
             quote?: components["schemas"]["ListingQuote"] | null;
         };
+        MakeOffer: {
+            /** Format: int64 */
+            amount_rwf: number;
+        };
+        MarkRead: {
+            /** @description Mark these; omit to mark all as read. */
+            ids?: string[] | null;
+        };
+        MatchReceipt: {
+            note?: string | null;
+            /** Format: uuid */
+            payment_id: string;
+        };
+        Message: {
+            body: string;
+            /** Format: uuid */
+            conversation_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * @description System messages: `offer.accepted`, `offer.declined` or `offer.withdrawn` (localise from this,
+             *     not from `body`, which is English).
+             */
+            event?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description text, offer or system. */
+            kind: string;
+            offer?: components["schemas"]["Offer"] | null;
+            /**
+             * Format: uuid
+             * @description None for system messages.
+             */
+            sender_id?: string | null;
+        };
+        MessageList: {
+            /** @description Newest first. */
+            data: components["schemas"]["Message"][];
+            next_cursor?: string | null;
+        };
         NewCategory: {
             name_en: string;
             name_rw: string;
@@ -1465,6 +2040,53 @@ export interface components {
             grp: string;
             /** @description A word or phrase, matched as whole words (a trailing "s" also matches). */
             term: string;
+        };
+        Notification: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /**
+             * @description Depends on `kind`: ids (item_id, conversation_id, payment_id, offer_id) and display values
+             *     (title, amount_rwf, reason, sender_name, preview).
+             */
+            payload: unknown;
+            /** Format: date-time */
+            read_at?: string | null;
+        };
+        NotificationList: {
+            data: components["schemas"]["Notification"][];
+            next_cursor?: string | null;
+            /** Format: int64 */
+            unread: number;
+        };
+        Offer: {
+            /** Format: int64 */
+            amount_rwf: number;
+            /** Format: uuid */
+            buyer_id: string;
+            /** Format: uuid */
+            conversation_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            decided_at?: string | null;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            item_id: string;
+            /** Format: uuid */
+            seller_id: string;
+            /** @description pending, accepted, declined, withdrawn, expired. */
+            status: string;
+        };
+        OfferResult: {
+            /** Format: uuid */
+            conversation_id: string;
+            offer: components["schemas"]["Offer"];
         };
         OptionalNote: {
             note?: string | null;
@@ -1503,8 +2125,6 @@ export interface components {
              * @description Raising the price of a paid listing into a higher band needs `POST /items/{id}/band-upgrade`.
              */
             price_rwf?: number | null;
-            /** Format: int32 */
-            sector_id?: number | null;
             title?: string | null;
         };
         PatchMe: {
@@ -1539,6 +2159,11 @@ export interface components {
             reference_code: string;
             /** @description `pending`, `confirmed`, `failed`, `expired`, `rejected` or `cancelled`. */
             status: string;
+            /**
+             * @description Why it failed or is pending again. Codes from MTN for `momo_openapi` (e.g. `APPROVAL_REJECTED`,
+             *     `NOT_ENOUGH_FUNDS`, `PAYER_NOT_FOUND`, `EXPIRED`, `timed out`); finance's text for rejections;
+             *     `replaced` / `listing removed` for cancellations. Apps should map known codes to messages.
+             */
             status_reason?: string | null;
             /** Format: date-time */
             submitted_at?: string | null;
@@ -1568,13 +2193,18 @@ export interface components {
         PaymentInstructions: {
             /** Format: int64 */
             amount_rwf: number;
+            /** @description Telerivet: submitting the transaction id is optional but speeds up matching. */
+            can_submit_transaction_id: boolean;
+            /** @description MoMo Pay merchant code (manual, telerivet). */
             merchant_code?: string | null;
-            /** @description `mock` (dev only) or `manual`. */
+            /** @description `mock` (dev only), `manual`, `momo_openapi` or `telerivet`. */
             method: string;
             /** @description Manual: the payer must submit the MoMo transaction id after paying. */
             needs_transaction_id: boolean;
             reference_code: string;
-            /** @description USSD string to dial for MoMo Pay, e.g. `*182*8*1*000000#`. */
+            /** @description MoMo Open API: call `POST /v1/payments/{id}/request-to-pay`, then approve on the phone. */
+            request_to_pay: boolean;
+            /** @description USSD string to dial for MoMo Pay, e.g. `*182*8*1*000000#` (manual, telerivet). */
             ussd?: string | null;
         };
         PaymentList: {
@@ -1629,15 +2259,69 @@ export interface components {
             /** @description The full new value for the key (same shape as in `pricing`). */
             value: unknown;
         };
+        PublicUser: {
+            /** Format: int64 */
+            active_listings: number;
+            avatar_url?: string | null;
+            /** @description Only when signed in: whether I have blocked this member. */
+            blocked_by_me?: boolean | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            member_since: string;
+            name?: string | null;
+            verified: boolean;
+        };
+        PushToken: {
+            /** @description ios, android or web. */
+            platform: string;
+            /** @description Expo push token, e.g. `ExponentPushToken[…]`. */
+            token: string;
+        };
         Reason: {
             reason: string;
         };
+        Receipt: {
+            /** Format: int64 */
+            amount_rwf?: number | null;
+            /** Format: date-time */
+            handled_at?: string | null;
+            /** Format: uuid */
+            handled_by?: string | null;
+            /** @description Finance's note when matching or resolving. */
+            handled_note?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description The payer as the source shows it, masked. */
+            payer_masked?: string | null;
+            /** Format: uuid */
+            payment_id?: string | null;
+            /** @description The SMS text, or MTN's status body. */
+            raw: string;
+            /** Format: date-time */
+            received_at: string;
+            reference_code?: string | null;
+            /** @description `sms` (Telerivet) or `openapi`. */
+            source: string;
+            /** @description matched, unmatched, ignored or resolved. */
+            status: string;
+            /** @description Why it wasn't matched (kept after finance handles it). */
+            status_reason?: string | null;
+            transaction_id?: string | null;
+        };
+        ReceiptList: {
+            data: components["schemas"]["Receipt"][];
+            next_cursor?: string | null;
+            /** Format: int64 */
+            unmatched_amount_rwf: number;
+            /**
+             * Format: int64
+             * @description All unmatched receipts (for a badge), whatever the filter.
+             */
+            unmatched_count: number;
+        };
         RefreshRequest: {
             refresh_token: string;
-        };
-        ReindexQueued: {
-            /** Format: int64 */
-            items: number;
         };
         RejectPayment: {
             /** @description Shown to the payer, e.g. "No MoMo payment with this transaction id". */
@@ -1646,6 +2330,14 @@ export interface components {
         ReportCreated: {
             /** Format: uuid */
             id: string;
+        };
+        RequestToPay: {
+            /** @description The MoMo number to charge; defaults to the account phone. */
+            payer_phone?: string | null;
+        };
+        ResolveReceipt: {
+            /** @description What was done, e.g. "Refunded to payer, MoMo txn 123". */
+            note: string;
         };
         ResolveReport: {
             note?: string | null;
@@ -1658,6 +2350,13 @@ export interface components {
         };
         RevealedPhone: {
             phone: string;
+        };
+        RunStarted: {
+            /**
+             * Format: int64
+             * @description Follow it in `GET /v1/admin/search/health` (`runs`).
+             */
+            run_id: number;
         };
         SearchHealth: {
             /**
@@ -1685,11 +2384,45 @@ export interface components {
              * @description Outbox jobs not yet delivered.
              */
             outbox_pending: number;
+            /** @description Latest reconciliations and rebuilds, newest first. */
+            runs: components["schemas"]["SearchRun"][];
+        };
+        SearchRun: {
+            /** Format: int64 */
+            db_count?: number | null;
+            error?: string | null;
+            /**
+             * Format: int64
+             * @description Reconcile: in the index but not public in Postgres.
+             */
+            extra?: number | null;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            index_count?: number | null;
+            /** @description reconcile or rebuild. */
+            kind: string;
+            /**
+             * Format: int64
+             * @description Reconcile: public in Postgres but missing from the index.
+             */
+            missing?: number | null;
+            /** Format: date-time */
+            started_at: string;
         };
         Sector: {
             district: string;
             /** Format: int32 */
             id: number;
+            /**
+             * Format: double
+             * @description A point inside the sector, for centring a map on it.
+             */
+            lat: number;
+            /** Format: double */
+            lng: number;
             name: string;
         };
         SectorList: {
@@ -1702,6 +2435,10 @@ export interface components {
             /** @description Masked, e.g. `+250 78• ••• 456`. Reveal with `POST /v1/admin/users/{id}/reveal-phone`. */
             phone_masked: string;
             status: string;
+        };
+        SendMessage: {
+            /** @description 1–2000 characters. */
+            body: string;
         };
         SetStock: {
             /** Format: int32 */
@@ -1736,6 +2473,14 @@ export interface components {
         };
         SynonymList: {
             data: components["schemas"]["SynonymGroup"][];
+        };
+        /** @description The fields of Telerivet's webhook we use (it sends more). */
+        TelerivetHook: {
+            content?: string | null;
+            event?: string | null;
+            from_number?: string | null;
+            id: string;
+            secret: string;
         };
         TokenResponse: {
             access_token: string;
@@ -1791,6 +2536,18 @@ export interface components {
             roles: string[];
             /** @description `active` or `suspended`. */
             status: string;
+        };
+        UserLite: {
+            avatar_url?: string | null;
+            /** Format: uuid */
+            id: string;
+            name?: string | null;
+        };
+        WsTicket: {
+            /** Format: int64 */
+            expires_in: number;
+            /** @description Pass as `?ticket=` to `GET /v1/ws` within `expires_in` seconds. Single use. */
+            ticket: string;
         };
     };
     responses: never;
@@ -2328,6 +3085,11 @@ export interface operations {
                 status?: string | null;
                 /** @description Reference code (`NX-…`) or MoMo transaction id. */
                 q?: string | null;
+                /** @description Exact amount (e.g. to find the payment behind an unmatched SMS). */
+                amount_rwf?: number | null;
+                /** @description 3+ trailing digits of the payer's or account phone number. */
+                phone_suffix?: string | null;
+                provider?: string | null;
                 cursor?: string | null;
                 limit?: number | null;
             };
@@ -2536,11 +3298,115 @@ export interface operations {
             };
         };
     };
+    list_receipts: {
+        parameters: {
+            query?: {
+                /** @description Default `unmatched`. */
+                status?: string | null;
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptList"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    match_receipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchReceipt"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receipt"];
+                };
+            };
+            /** @description receipt_not_unmatched, amount_mismatch, payment_not_pending, transaction_id_used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resolve_receipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveReceipt"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receipt"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_reports: {
         parameters: {
             query?: {
                 /** @description open (default), actioned or dismissed. */
                 status?: string | null;
+                /** @description item, user or message. */
+                target_type?: string | null;
+                cursor?: string | null;
+                /** @description 1–200, default 50. */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -2632,6 +3498,33 @@ export interface operations {
             };
         };
     };
+    reconcile_now: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchRun"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     reindex: {
         parameters: {
             query?: never;
@@ -2646,10 +3539,19 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReindexQueued"];
+                    "application/json": components["schemas"]["RunStarted"];
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description already_running */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2884,9 +3786,12 @@ export interface operations {
     list_users: {
         parameters: {
             query?: {
-                /** @description Full phone number (exact) or part of a name. */
+                /** @description A phone number, 4+ digits of one, or part of a name. */
                 q?: string | null;
                 status?: string | null;
+                cursor?: string | null;
+                /** @description 1–100, default 50. */
+                limit?: number | null;
             };
             header?: never;
             path?: never;
@@ -3245,6 +4150,167 @@ export interface operations {
             };
         };
     };
+    list_conversations: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationList"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_messages: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageList"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    send_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessage"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description blocked */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description rate_limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    mark_conversation_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     create_item: {
         parameters: {
             query?: never;
@@ -3407,6 +4473,53 @@ export interface operations {
             };
         };
     };
+    start_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+            /** @description blocked */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description own_item */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     add_favorite: {
         parameters: {
             query?: never;
@@ -3501,6 +4614,48 @@ export interface operations {
                     "application/json": components["schemas"]["Item"];
                 };
             };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    make_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MakeOffer"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description not_negotiable, offer_pending, own_item */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3678,6 +4833,25 @@ export interface operations {
             };
         };
     };
+    my_blocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockList"];
+                };
+            };
+        };
+    };
     my_favorites: {
         parameters: {
             query?: never;
@@ -3721,6 +4895,193 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    register_push_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushToken"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_push_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_notifications: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationList"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    mark_notifications_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkRead"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accept_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+            /** @description offer_not_pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    decline_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    withdraw_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3782,6 +5143,49 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    request_to_pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestToPay"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description prompt_pending, payment_not_pending, not_request_to_pay */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description provider_unavailable */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3936,6 +5340,37 @@ export interface operations {
             };
         };
     };
+    locate_sector: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sector"];
+                };
+            };
+            /** @description outside_service_area */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     create_upload: {
         parameters: {
             query?: never;
@@ -3963,6 +5398,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    public_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicUser"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    block_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unblock_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    callback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    telerivet_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["TelerivetHook"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ws_connect: {
+        parameters: {
+            query: {
+                ticket: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Switching to WebSocket */
+            101: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ws_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WsTicket"];
                 };
             };
             401: {

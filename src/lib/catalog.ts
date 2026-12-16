@@ -75,6 +75,11 @@ function useCached<T>(source: ReturnType<typeof cached<T>>): Loaded<T> {
   return { data, error, reload };
 }
 
+/** The sector a point is in (what the listing will show); `400 outside_service_area` outside Kigali. */
+export function locateSector(lat: number, lng: number): Promise<Sector> {
+  return api.get<Sector>(`/v1/sectors/locate?lat=${lat}&lng=${lng}`, { auth: false });
+}
+
 export const useCategories = () => useCached(categories);
 export const useSectors = () => useCached(sectors);
 export const usePricing = () => useCached(pricing);

@@ -8,23 +8,38 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ErrorView, LoadingView, Notice, PaymentStatusBadge } from '@/components/common';
 import { Button, Input, Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useUser } from '@/lib/auth';
 import { notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatRwf } from '@/lib/format';
-import { useI18n } from '@/lib/i18n';
+import { formatPhone } from '@/lib/phone';
+import { useI18n, type MessageKey } from '@/lib/i18n';
 import { listings, payments, ussdUrl } from '@/lib/listings';
 import type { ListingResult, Payment } from '@/lib/types';
 
 const POLL_MS = 3000;
 
+/** MoMo Open API `status_reason` codes → message keys; anything else gets a generic message. */
+const PROMPT_REASONS: Record<string, MessageKey> = {
+  APPROVAL_REJECTED: 'payment.prompt.reason.APPROVAL_REJECTED',
+  NOT_ENOUGH_FUNDS: 'payment.prompt.reason.NOT_ENOUGH_FUNDS',
+  PAYER_NOT_FOUND: 'payment.prompt.reason.PAYER_NOT_FOUND',
+  EXPIRED: 'payment.prompt.reason.EXPIRED',
+  'timed out': 'payment.prompt.reason.timeout',
+};
+
 /**
- * Pay a fee (API-M1.md, "Pricing and payments"): show the instructions, dial the
- * USSD, submit the MoMo transaction id (manual) or simulate (mock, dev only),
- * and poll `GET /v1/payments/{id}` until it's settled.
+ * Pay a fee: show the instructions for the provider and poll `GET /v1/payments/{id}`
+ * until it's settled.
+ * - `manual`: dial the USSD, then submit the MoMo transaction id (required).
+ * - `telerivet`: dial the USSD; the transaction id is optional (speeds up matching).
+ * - `momo_openapi`: send a payment prompt to a phone (`request-to-pay`), approve it there.
+ * - `mock` (dev only): simulate the outcome.
  */
 export default function PaymentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
+  const me = useUser();
   const [payment, setPayment] = useState<Payment | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [txId, setTxId] = useState('');
@@ -32,6 +47,8 @@ export default function PaymentScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [focused, setFocused] = useState(true);
+  const [promptPhone, setPromptPhone] = useState(() => formatPhone(me.phone));
+
 
   const load = useCallback(async () => {
     try {
@@ -74,6 +91,18 @@ export default function PaymentScreen() {
   const instructions = payment.instructions;
   const isMock = payment.provider === 'mock' || instructions.method === 'mock';
   const isItem = payment.ref_type === 'item';
+  const isPrompt = instructions.request_to_pay || instructions.method === 'momo_openapi';
+  const txRequired = instructions.needs_transaction_id;
+  const txOptional = !txRequired && instructions.can_submit_transaction_id;
+  // Cleared by the API when a new prompt is sent.
+  const promptReason = isPrompt && payment.status === 'pending' ? payment.status_reason : null;
+
+  const sendPrompt = () =>
+    run('prompt', async () => {
+      const typed = promptPhone.trim();
+      const phone = typed && typed !== formatPhone(me.phone) ? typed : undefined;
+      setPayment(await payments.requestToPay(payment.id, phone));
+    });
 
   const submitTx = () =>
     run('tx', async () => {
@@ -158,7 +187,39 @@ export default function PaymentScreen() {
             {t('payment.expiresAt', { time: formatDateTime(payment.expires_at, locale) })}
           </Label>
 
-          {!isMock ? (
+          {isPrompt ? (
+            <View style={styles.section}>
+              <Label variant="subtitle">{t('payment.prompt.title')}</Label>
+              <Label variant="muted">{t('payment.prompt.hint', { amount: formatRwf(payment.amount_rwf) })}</Label>
+              <Input
+                value={promptPhone}
+                onChangeText={setPromptPhone}
+                placeholder={t('payment.prompt.phone')}
+                keyboardType="phone-pad"
+                accessibilityLabel={t('payment.prompt.phone')}
+              />
+              <Button
+                title={payment.submitted_at ? t('payment.prompt.again') : t('payment.prompt.send')}
+                onPress={sendPrompt}
+                loading={busy === 'prompt'}
+              />
+              {payment.submitted_at && !promptReason ? (
+                <Notice tone="info">
+                  <Label style={styles.bold}>{t('payment.prompt.sentTitle')}</Label>
+                  <Label>{t('payment.prompt.sentBody', { amount: formatRwf(payment.amount_rwf) })}</Label>
+                </Notice>
+              ) : null}
+              {promptReason ? (
+                <Notice tone="danger">
+                  <Label style={styles.bold}>{t('payment.prompt.notApproved')}</Label>
+                  <Label>{t(PROMPT_REASONS[promptReason] ?? 'payment.prompt.reason.other')}</Label>
+                  <Label>{t('payment.prompt.tryAgainHint')}</Label>
+                </Notice>
+              ) : null}
+            </View>
+          ) : null}
+
+          {!isMock && !isPrompt ? (
             <View style={styles.section}>
               <Label variant="subtitle">{t('payment.howTo')}</Label>
               <Label>{t('payment.step1', { ussd: instructions.ussd ?? '—' })}</Label>
@@ -179,10 +240,10 @@ export default function PaymentScreen() {
             </View>
           ) : null}
 
-          {instructions.needs_transaction_id && !payment.submitted_at ? (
+          {(txRequired || txOptional) && !isPrompt && !payment.external_ref ? (
             <View style={styles.section}>
-              <Label variant="subtitle">{t('payment.txTitle')}</Label>
-              <Label variant="muted">{t('payment.txHint')}</Label>
+              <Label variant="subtitle">{txOptional ? t('payment.txTitleOptional') : t('payment.txTitle')}</Label>
+              <Label variant="muted">{txOptional ? t('payment.txHintOptional') : t('payment.txHint')}</Label>
               <Input
                 value={txId}
                 onChangeText={setTxId}
@@ -201,7 +262,11 @@ export default function PaymentScreen() {
             </View>
           ) : null}
 
-          {payment.submitted_at ? (
+          {txOptional && !payment.external_ref ? (
+            <Label variant="muted">{t('payment.autoConfirm')}</Label>
+          ) : null}
+
+          {payment.external_ref && !isPrompt ? (
             <Notice tone="info">
               <Label style={styles.bold}>{t('payment.submittedTitle')}</Label>
               <Label>{t('payment.submittedBody', { tx: payment.external_ref ?? '' })}</Label>

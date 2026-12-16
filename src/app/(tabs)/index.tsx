@@ -38,7 +38,7 @@ export default function DiscoverScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <SearchHeader placeholder={t('discover.searchPlaceholder')} />
+      <SearchHeader placeholder={t('discover.searchPlaceholder')} bell />
       <ItemFeed q={q} filters={filters} header={header} onClearFilters={resetFilters} />
     </SafeAreaView>
   );

@@ -8,3 +8,6 @@ export const API_URL = trim(process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost
 
 export const MEILI_HOST = trim(process.env.EXPO_PUBLIC_MEILI_HOST ?? 'http://localhost:7700');
 export const MEILI_SEARCH_KEY = process.env.EXPO_PUBLIC_MEILI_SEARCH_KEY ?? '';
+
+/** Realtime WebSocket base, derived from the API URL (http → ws, https → wss). */
+export const WS_URL = API_URL.replace(/^http/, 'ws');

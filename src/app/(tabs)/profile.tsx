@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ListRow } from '@/components/common';
+import { LoginPrompt } from '@/components/login-prompt';
 import { Button, Input, Label, Screen } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth, useUser } from '@/lib/auth';
@@ -15,6 +16,43 @@ import type { Locale } from '@/lib/types';
 import { compressPhoto, uploadImage } from '@/lib/upload';
 
 export default function ProfileScreen() {
+  const { user } = useAuth();
+  return user ? <MemberProfile /> : <GuestProfile />;
+}
+
+function LanguagePicker({ value, onChange }: { value: Locale; onChange: (locale: Locale) => void }) {
+  return (
+    <View style={styles.segment}>
+      {LOCALES.map((option) => {
+        const selected = value === option.value;
+        return (
+          <Pressable
+            key={option.value}
+            onPress={() => onChange(option.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            style={[styles.segmentItem, selected && styles.segmentSelected]}>
+            <Label style={selected ? styles.segmentTextSelected : undefined}>{option.label}</Label>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function GuestProfile() {
+  const { t, locale, setLocale } = useI18n();
+  return (
+    <LoginPrompt icon="person-circle-outline" title={t('tabs.profile')} body={t('auth.toProfile')}>
+      <View style={styles.guestLanguage}>
+        <Label variant="label">{t('profile.language')}</Label>
+        <LanguagePicker value={locale} onChange={setLocale} />
+      </View>
+    </LoginPrompt>
+  );
+}
+
+function MemberProfile() {
   const user = useUser();
   const { updateMe, logOut } = useAuth();
   const { t, setLocale } = useI18n();
@@ -107,6 +145,12 @@ export default function ProfileScreen() {
         <ListRow icon="pricetags-outline" title={t('profile.myListings')} onPress={() => router.push('/listings')} />
         <ListRow icon="heart-outline" title={t('profile.savedItems')} onPress={() => router.push('/saved')} />
         <ListRow icon="card-outline" title={t('profile.payments')} onPress={() => router.push('/payments')} />
+        <ListRow
+          icon="notifications-outline"
+          title={t('notifications.title')}
+          onPress={() => router.push('/notifications')}
+        />
+        <ListRow icon="ban-outline" title={t('blocked.title')} onPress={() => router.push('/blocked')} />
       </View>
 
       <Label variant="label">{t('profile.name')}</Label>
@@ -129,21 +173,7 @@ export default function ProfileScreen() {
       />
 
       <Label variant="label">{t('profile.language')}</Label>
-      <View style={styles.segment}>
-        {LOCALES.map((option) => {
-          const selected = user.locale === option.value;
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => changeLocale(option.value)}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              style={[styles.segmentItem, selected && styles.segmentSelected]}>
-              <Label style={selected ? styles.segmentTextSelected : undefined}>{option.label}</Label>
-            </Pressable>
-          );
-        })}
-      </View>
+      <LanguagePicker value={user.locale} onChange={changeLocale} />
 
       {error ? <Label variant="error">{error}</Label> : null}
 
@@ -176,4 +206,5 @@ const styles = StyleSheet.create({
   segmentSelected: { backgroundColor: Colors.brand },
   segmentTextSelected: { color: Colors.white, fontWeight: '600' },
   spacer: { height: Spacing.lg },
+  guestLanguage: { alignSelf: 'stretch', gap: Spacing.sm, marginTop: Spacing.lg },
 });

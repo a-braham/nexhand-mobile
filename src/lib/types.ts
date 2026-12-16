@@ -83,8 +83,10 @@ export type ListingQuote = Omit<Schemas['ListingQuote'], 'covered_by'> & { cover
 export type PaymentStatus = 'pending' | 'confirmed' | 'failed' | 'expired' | 'rejected' | 'cancelled';
 export type PaymentPurpose = 'listing_fee' | 'renewal' | 'band_upgrade' | 'boost';
 
+export type PaymentMethod = 'mock' | 'manual' | 'telerivet' | 'momo_openapi';
+
 export type PaymentInstructions = Omit<Schemas['PaymentInstructions'], 'method'> & {
-  method: 'mock' | 'manual' | (string & {});
+  method: PaymentMethod | (string & {});
 };
 
 export type Payment = Omit<Schemas['Payment'], 'status' | 'purpose' | 'instructions' | 'details'> & {
@@ -120,7 +122,82 @@ export const REPORT_REASONS: ReportReason[] = [
   'offensive',
   'other',
 ];
-export type ReportTarget = 'item' | 'user';
+export type ReportTarget = 'item' | 'user' | 'message';
+
+// --- Chat, offers, notifications (M1b) ---------------------------------------------
+
+export type OfferStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'expired';
+export type Offer = Omit<Schemas['Offer'], 'status'> & { status: OfferStatus };
+
+export type MessageKind = 'text' | 'offer' | 'system';
+/** System messages: what happened (localise from this; `body` is English). */
+export type MessageEvent = 'offer.accepted' | 'offer.declined' | 'offer.withdrawn';
+export type Message = Omit<Schemas['Message'], 'kind' | 'offer' | 'event'> & {
+  kind: MessageKind;
+  offer?: Offer | null;
+  event?: MessageEvent | (string & {}) | null;
+};
+
+export type ItemLite = Schemas['ItemLite'];
+export type UserLite = Schemas['UserLite'];
+
+export type Conversation = Omit<
+  Schemas['Conversation'],
+  'role' | 'last_message' | 'pending_offer' | 'accepted_offer'
+> & {
+  role: 'buyer' | 'seller';
+  last_message?: Message | null;
+  pending_offer?: Offer | null;
+  /** The latest accepted offer: the agreed price. */
+  accepted_offer?: Offer | null;
+};
+export type ConversationList = Page<Conversation> & { unread_total: number };
+export type OfferResult = { offer: Offer; conversation_id: string };
+
+export type PublicUser = Schemas['PublicUser'];
+
+export type NotificationKind =
+  | 'message.new'
+  | 'offer.received'
+  | 'offer.accepted'
+  | 'offer.declined'
+  | 'payment.confirmed'
+  | 'payment.rejected'
+  | 'listing.expiring'
+  | 'listing.expired'
+  | 'listing.removed'
+  | 'listing.approved';
+
+/** Fields depend on the kind (nexhand-api notifications.rs). */
+export type NotificationPayload = {
+  item_id?: string;
+  conversation_id?: string;
+  payment_id?: string;
+  offer_id?: string;
+  purpose?: string;
+  title?: string;
+  amount_rwf?: number;
+  reason?: string;
+  sender_name?: string;
+  preview?: string;
+  active_until?: string;
+};
+
+export type AppNotification = Omit<Schemas['Notification'], 'kind' | 'payload'> & {
+  kind: NotificationKind | (string & {});
+  payload: NotificationPayload;
+};
+export type NotificationList = Page<AppNotification> & { unread: number };
+
+/** Server → client WebSocket frames (nexhand-api realtime.rs). */
+export type RealtimeEvent =
+  | { type: 'message.new'; conversation_id: string; message: Message }
+  | { type: 'conversation.read'; conversation_id: string; reader_id: string; read_at: string }
+  | { type: 'offer.updated'; offer: Offer }
+  | { type: 'notification.new'; notification: AppNotification }
+  | { type: 'block.changed'; blocker_id: string; blocked_id: string; blocked: boolean }
+  /** Client-side: the socket (re)connected, so anything may have been missed — refetch. */
+  | { type: 'resync' };
 
 /** RFC 7807 problem body returned on errors. */
 export type Problem = {

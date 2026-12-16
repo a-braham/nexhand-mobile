@@ -1,11 +1,12 @@
 /**
  * Who is logged in. Tokens live in secure storage; the user is fetched from
- * GET /v1/me on start. The tabs are only reachable when `user` is set.
+ * GET /v1/me on start. Guests (`user` null) can browse; actions ask them to log in.
  */
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { api, ApiError, currentSession, restoreSession, setSession } from './api';
 import { useI18n } from './i18n';
+import { unregisterPush } from './push';
 import { readSession } from './storage';
 import type { OtpRequestResponse, TokenResponse, UpdateMe, User } from './types';
 
@@ -95,6 +96,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logOut: async () => {
         const session = currentSession();
         if (session) {
+          // While the session is still valid: stop pushes to this device.
+          await unregisterPush();
           // Best effort: the local session is cleared even if this fails.
           await api
             .post('/v1/auth/logout', { refresh_token: session.refreshToken }, { auth: false })
@@ -120,7 +123,7 @@ export function useAuth() {
   return context;
 }
 
-/** The logged-in user; only use inside the signed-in part of the app. */
+/** The logged-in user; only use in screens that are protected (signed-in only). */
 export function useUser(): User {
   const { user } = useAuth();
   if (!user) throw new Error('No user');

@@ -73,6 +73,23 @@ export interface paths {
         patch: operations["update_category"];
         trace?: never;
     };
+    "/v1/admin/chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** On-chain escrow health. */
+        get: operations["admin_chain_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/disputes": {
         parameters: {
             query?: never;
@@ -2313,6 +2330,71 @@ export interface components {
         CategoryList: {
             data: components["schemas"]["Category"][];
         };
+        ChainAccount: {
+            address: string;
+            /**
+             * Format: int64
+             * @description SOL balance in lamports (fee payer and rent).
+             */
+            lamports?: number | null;
+            url: string;
+            /**
+             * Format: int64
+             * @description USDC balance (6 decimals) of a token account.
+             */
+            usdc_micro?: number | null;
+        };
+        ChainMismatch: {
+            chain_state?: string | null;
+            /** Format: date-time */
+            last_synced_at?: string | null;
+            mismatch: string;
+            /** Format: uuid */
+            order_id: string;
+            /** @description State in the books. */
+            state: string;
+        };
+        ChainStatus: {
+            arbiter?: components["schemas"]["ChainAccount"] | null;
+            cluster: string;
+            /** @description New orders are escrowed on Solana (`SETTLEMENT_BACKEND=solana`). */
+            enabled: boolean;
+            /** @description Set when the cluster couldn't be read. */
+            error?: string | null;
+            /** Format: int64 */
+            failed_transactions_24h: number;
+            fee_vault?: components["schemas"]["ChainAccount"] | null;
+            mismatches: components["schemas"]["ChainMismatch"][];
+            /**
+             * Format: int64
+             * @description Escrows on-chain that aren't closed yet.
+             */
+            open_escrows: number;
+            /** @description The program refuses new escrows (refunds and expiry still work). */
+            paused?: boolean | null;
+            /**
+             * Format: int64
+             * @description Sent but not confirmed yet.
+             */
+            pending_transactions: number;
+            program_id?: string | null;
+            program_url?: string | null;
+            relayer?: components["schemas"]["ChainAccount"] | null;
+            /** Format: double */
+            rwf_per_usdc?: number | null;
+            treasury?: components["schemas"]["ChainAccount"] | null;
+            usdc_mint?: string | null;
+        };
+        ChainTx: {
+            /** @description fund, mark_delivered, open_dispute, release, refund, resolve or close. */
+            action: string;
+            /** Format: date-time */
+            created_at: string;
+            signature: string;
+            /** @description sent, confirmed or failed. */
+            status: string;
+            url: string;
+        };
         Checkout: {
             /** @description `pickup` (default) or `delivery`, per seller id. */
             fulfillment?: {
@@ -2854,6 +2936,7 @@ export interface components {
             cancel_reason?: string | null;
             /** Format: date-time */
             cancelled_at?: string | null;
+            chain?: components["schemas"]["OrderChain"] | null;
             /** Format: uuid */
             checkout_id: string;
             /** Format: date-time */
@@ -2902,6 +2985,8 @@ export interface components {
             /** Format: int64 */
             protection_fee_rwf: number;
             seller: components["schemas"]["OrderParty"];
+            /** @description Where the money is held: `ledger` (platform MoMo account) or `solana` (escrow program). */
+            settlement_backend: string;
             /** @description pending_payment, funded, delivered, completed, cancelled, refunded, disputed, resolved. */
             status: string;
             /** Format: int64 */
@@ -2918,6 +3003,27 @@ export interface components {
             /** @description Seller, delivery orders: mark as delivered. */
             mark_delivered: boolean;
             pay: boolean;
+        };
+        /**
+         * @description The order as its buyer or seller sees it; 404 for anyone else (staff use [`load_for_staff`]).
+         *     An order's escrow on Solana (SPEC §6), for members and staff to verify.
+         */
+        OrderChain: {
+            /** @description `devnet`, `localnet` or `mainnet-beta`. */
+            cluster: string;
+            /** @description The escrow account (PDA of the order id), once funded. */
+            escrow_address?: string | null;
+            escrow_url?: string | null;
+            /** Format: int64 */
+            fee_usdc_micro?: number | null;
+            /**
+             * Format: int64
+             * @description Amounts held in USDC (6 decimals) and the ramp rate used, fixed when funded.
+             */
+            price_usdc_micro?: number | null;
+            /** Format: double */
+            rwf_per_usdc?: number | null;
+            transactions: components["schemas"]["ChainTx"][];
         };
         OrderDispute: {
             /** @description release, refund or split once resolved. */
@@ -3695,6 +3801,33 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_chain_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainStatus"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -698,6 +698,28 @@ const en = {
   'error.dispute_resolved': 'This dispute has been decided.',
   'error.units_in_orders': 'Some of this stock is in open orders.',
   'error.open_orders': 'This listing has open orders.',
+
+  // --- M2b: escrow on Solana ------------------------------------------------------
+  'chain.title': 'Protected on Solana',
+  'chain.explain': 'Your payment is locked in a public smart contract. Nobody, including Nexhand, can send it anywhere except to the seller on handover or back to the buyer.',
+  'chain.price': 'Price held',
+  'chain.fee': 'Protection fee held',
+  'chain.rate': 'Rate: {rate} RWF per USDC, fixed when paid',
+  'chain.notFunded': 'The money is locked on-chain once the payment is confirmed.',
+  'chain.viewEscrow': 'View escrow',
+  'chain.transactions': 'Transactions',
+  'chain.testNetwork': 'Test network ({cluster}): links work only for this test setup.',
+  'chain.openFailed': 'Couldn’t open the link',
+  'chain.action.fund': 'Money locked',
+  'chain.action.mark_delivered': 'Marked as delivered',
+  'chain.action.open_dispute': 'Dispute opened',
+  'chain.action.release': 'Released to the seller',
+  'chain.action.refund': 'Refunded to the buyer',
+  'chain.action.resolve': 'Dispute decided',
+  'chain.action.close': 'Escrow closed',
+  'chain.status.sent': 'Pending',
+  'chain.status.confirmed': 'Confirmed',
+  'chain.status.failed': 'Failed',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1392,6 +1414,28 @@ const rw: Record<MessageKey, string> = {
   'error.dispute_resolved': 'Iki kirego cyamaze gufatwaho icyemezo.',
   'error.units_in_orders': 'Bimwe muri ibi biri mu byatumijwe bikomeje.',
   'error.open_orders': 'Iri tangazo rifite ibyatumijwe bikomeje.',
+
+  // --- M2b (Kinyarwanda: first draft, needs native review) ---------------------------
+  'chain.title': 'Birinzwe kuri Solana',
+  'chain.explain': 'Amafaranga yishyuwe afungiwe mu masezerano y’ikoranabuhanga (smart contract) agaragara kuri bose. Nta muntu, na Nexhand, ushobora kuyohereza ahandi uretse ku mugurisha igihe igicuruzwa gitanzwe cyangwa kuyasubiza umuguzi.',
+  'chain.price': 'Igiciro kibitswe',
+  'chain.fee': 'Ikiguzi cyo kurinda kibitswe',
+  'chain.rate': 'Igipimo: {rate} RWF kuri USDC, cyashyizweho igihe cyishyurwaga',
+  'chain.notFunded': 'Amafaranga afungirwa kuri Solana kwishyura nibimara kwemezwa.',
+  'chain.viewEscrow': 'Reba aho abitswe',
+  'chain.transactions': 'Ibikorwa',
+  'chain.testNetwork': 'Urusobe rw’igerageza ({cluster}): imiyoboro ikora gusa kuri iri gerageza.',
+  'chain.openFailed': 'Ntibyashobotse gufungura umuyoboro',
+  'chain.action.fund': 'Amafaranga yafungiwe',
+  'chain.action.mark_delivered': 'Byemejwe ko byagejejwe',
+  'chain.action.open_dispute': 'Ikirego cyafunguwe',
+  'chain.action.release': 'Byahawe umugurisha',
+  'chain.action.refund': 'Byasubijwe umuguzi',
+  'chain.action.resolve': 'Ikirego cyafashweho icyemezo',
+  'chain.action.close': 'Ububiko bwafunzwe',
+  'chain.status.sent': 'Bitegereje',
+  'chain.status.confirmed': 'Byemejwe',
+  'chain.status.failed': 'Byanze',
 };
 
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { en, rw };

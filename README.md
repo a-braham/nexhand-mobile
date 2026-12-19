@@ -80,8 +80,18 @@ buttons from the order's `actions` only; the app doesn't re-derive the rules.
 | **Chat:** with an agreed price, the buyer gets **Buy now with protection** (adds the item, opens the cart at the agreed price) | `chat/[id].tsx` |
 | **Notifications:** `order.*` → order, `dispute.*` → dispute, `payout.sent` → payouts, `payment.rejected` for an order → order (in-app list and push taps); texts localized from `kind` + `payload` (`role: seller` variants for completed / refunded) | `lib/notification-links.ts`, `notifications.tsx` |
 
+### M2b: escrow on Solana
+
+When the API runs with `SETTLEMENT_BACKEND=solana`, new orders are escrowed by the `nexhand_escrow` program
+(API-M2.md, "M2b"). Members still pay and get paid in RWF; nothing in the flows changes. On an order with
+`settlement_backend: solana`, the order screen (buyer and seller) has a collapsed **Protected on Solana** section:
+the short explanation, the amounts held in USDC (2 decimals) and the RWF/USDC rate, **View escrow** (explorer link)
+and the escrow's transactions (action, status, short signature; tap opens the explorer). Ledger orders look as
+before. Links use `cluster=custom` against a local validator and only open on the machine running it
+(`components/chain-escrow.tsx`).
+
 Not done: keeping the screen awake while the pickup code is shown (would need `expo-keep-awake`), QR display/scan
-of the code (SPEC §10), the “View on-chain record” link (M2b).
+of the code (SPEC §10).
 
 ## Run it
 
@@ -192,7 +202,7 @@ src/
 - Quantity can only be set when creating; afterwards it's changed with the stock action (`PATCH /v1/items/{id}`
   ignores `quantity`).
 - Android Google Maps key not configured for dev/store builds (see above).
-- Kinyarwanda strings for M1a, M1b and M2a are a first draft and need native-speaker review.
+- Kinyarwanda strings for M1a, M1b, M2a and M2b are a first draft and need native-speaker review.
 
 The native `ios/` and `android/` folders are generated (Continuous Native Generation) — configure native
 behaviour in `app.json`. Bundle id / package: `rw.nexhand.app` (placeholder until the brand/domain is final).

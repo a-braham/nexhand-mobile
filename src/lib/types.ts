@@ -258,15 +258,26 @@ export type OrderDispute = Omit<Schemas['OrderDispute'], 'status' | 'reason' | '
   decision?: DisputeDecision | null;
 };
 
+// M2b: escrow on Solana (API-M2.md "M2b").
+export type ChainAction = 'fund' | 'mark_delivered' | 'open_dispute' | 'release' | 'refund' | 'resolve' | 'close';
+export type ChainTx = Omit<Schemas['ChainTx'], 'action' | 'status'> & {
+  action: ChainAction | (string & {});
+  status: 'sent' | 'confirmed' | 'failed' | (string & {});
+};
+export type OrderChain = Omit<Schemas['OrderChain'], 'transactions'> & { transactions: ChainTx[] };
+export type SettlementBackend = 'ledger' | 'solana';
+
 export type Order = Omit<
   Schemas['Order'],
-  'status' | 'fulfillment' | 'my_role' | 'payment' | 'dispute'
+  'status' | 'fulfillment' | 'my_role' | 'payment' | 'dispute' | 'settlement_backend' | 'chain'
 > & {
   status: OrderStatus;
   fulfillment: Fulfillment;
   my_role: OrderRole | 'staff';
   payment?: Payment | null;
   dispute?: OrderDispute | null;
+  settlement_backend: SettlementBackend | (string & {});
+  chain?: OrderChain | null;
 };
 
 export type CheckoutFailure = Omit<Schemas['CheckoutFailure'], 'reason'> & {

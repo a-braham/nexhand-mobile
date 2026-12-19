@@ -5,6 +5,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ChainEscrow } from '@/components/chain-escrow';
 import { ErrorView, ListRow, LoadingView, Notice } from '@/components/common';
 import { cancelReason, Countdown, decisionText, OrderStatusBadge } from '@/components/order-bits';
 import { Button, Label } from '@/components/ui';
@@ -309,6 +310,8 @@ export default function OrderScreen() {
           </Label>
         ) : null}
       </View>
+
+      {order.settlement_backend === 'solana' && order.chain ? <ChainEscrow chain={order.chain} /> : null}
 
       {order.conversation_id ? (
         <ListRow

@@ -19,7 +19,8 @@ type Target =
   | { pathname: '/dispute/[id]'; params: { id: string } }
   | { pathname: '/yard-sale/[id]'; params: { id: string } }
   | { pathname: '/my-yard-sales/[id]'; params: { id: string } }
-  | '/payouts';
+  | '/payouts'
+  | '/yard-sales';
 
 /** Yard sale kinds that only the host gets: they open the host view. */
 const HOST_EVENT_KINDS = new Set(['event.published', 'event.in_review', 'event.ended']);
@@ -31,7 +32,9 @@ const HOST_EVENT_KINDS = new Set(['event.published', 'event.in_review', 'event.e
  */
 export function notificationTarget(kind: string, payload: NotificationPayload): Target | null {
   if (kind.startsWith('event.') && payload.event_id) {
-    // `event.removed` goes to the host and RSVP'd members (`role`).
+    // `event.removed` goes to the host and RSVP'd members (`role`); a removed sale 404s for members,
+    // so they go to the list.
+    if (kind === 'event.removed' && payload.role !== 'host') return '/yard-sales';
     const host = HOST_EVENT_KINDS.has(kind) || (kind === 'event.removed' && payload.role === 'host');
     return host
       ? { pathname: '/my-yard-sales/[id]', params: { id: payload.event_id } }

@@ -3,10 +3,11 @@ import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ChainEscrow } from '@/components/chain-escrow';
 import { ErrorView, ListRow, LoadingView, Notice } from '@/components/common';
+import { ScheduleLines } from '@/components/event-bits';
 import { cancelReason, Countdown, decisionText, OrderStatusBadge } from '@/components/order-bits';
 import { Button, Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -15,16 +16,10 @@ import { confirm, notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatRwf } from '@/lib/format';
 import { useI18n, type MessageKey } from '@/lib/i18n';
+import { mapsUrl } from '@/lib/location';
 import { ordersApi } from '@/lib/orders';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Order } from '@/lib/types';
-
-/** Exact pickup point in the phone's maps app (Apple Maps on iOS, Google Maps elsewhere). */
-function mapsUrl(lat: number, lng: number): string {
-  return Platform.OS === 'ios'
-    ? `https://maps.apple.com/?ll=${lat},${lng}&q=${lat},${lng}`
-    : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
-}
 
 /**
  * One order, driven by `actions` (what I can do now; API-M2.md): pay, pickup code and
@@ -132,9 +127,19 @@ export default function OrderScreen() {
     const loc = order.pickup_location;
     if (!loc) return;
     try {
-      await Linking.openURL(mapsUrl(loc.lat, loc.lng));
+      await Linking.openURL(mapsUrl(loc));
     } catch {
       notify(t('order.pickupPlace'), `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`);
+    }
+  };
+
+  const openEventMaps = async () => {
+    const ev = order.event;
+    if (!ev?.address) return;
+    try {
+      await Linking.openURL(mapsUrl(ev.location, ev.address));
+    } catch {
+      notify(t('order.yardSalePickup'), ev.address);
     }
   };
 
@@ -195,6 +200,30 @@ export default function OrderScreen() {
             })}
           </Label>
         </Notice>
+      ) : null}
+
+      {/* Yard sale order (M3): picked up at the sale; the address once funded */}
+      {order.event ? (
+        <View style={styles.eventBox}>
+          <Label variant="label">{t('order.yardSalePickup')}</Label>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push({ pathname: '/yard-sale/[id]', params: { id: order.event!.id } })}
+            style={styles.eventTitle}>
+            <Ionicons name="storefront-outline" size={18} color={Colors.brand} />
+            <Label style={[styles.bold, styles.fill]}>{order.event.title}</Label>
+            <Ionicons name="chevron-forward" size={16} color={Colors.textSecondary} />
+          </Pressable>
+          <ScheduleLines schedule={order.event.schedule} muted />
+          {order.event.address ? (
+            <>
+              <Label style={styles.bold}>{order.event.address}</Label>
+              <Button variant="secondary" title={t('order.openMaps')} onPress={openEventMaps} />
+            </>
+          ) : (
+            <Label variant="muted">{t('order.yardSaleAddressLater')}</Label>
+          )}
+        </View>
       ) : null}
 
       {/* Buyer: pickup code and place */}
@@ -311,7 +340,7 @@ export default function OrderScreen() {
         ) : null}
       </View>
 
-      {order.settlement_backend === 'solana' && order.chain ? <ChainEscrow chain={order.chain} /> : null}
+      {order.settlement_backend === 'solana' && order.chain ? <ChainEscrow chain={order.chain} status={order.status} /> : null}
 
       {order.conversation_id ? (
         <ListRow
@@ -384,6 +413,8 @@ const styles = StyleSheet.create({
   sums: { gap: 2 },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between' },
   timeline: { gap: Spacing.sm },
+  eventBox: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
+  eventTitle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   timelineRow: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-start' },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.brand, marginTop: 6 },
   dotDanger: { backgroundColor: Colors.danger },

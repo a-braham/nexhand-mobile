@@ -12,7 +12,7 @@ import { useI18n } from '@/lib/i18n';
 
 export const AREA_RADIUS_M = 400;
 
-export function AreaMap({ lat, lng }: { lat: number; lng: number }) {
+export function AreaMap({ lat, lng }: { lat: number; lng: number; radiusM?: number }) {
   const { t } = useI18n();
   const url = `https://www.openstreetmap.org/?mlat=${lat.toFixed(3)}&mlon=${lng.toFixed(3)}#map=15/${lat.toFixed(3)}/${lng.toFixed(3)}`;
   return (

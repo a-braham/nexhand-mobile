@@ -12,7 +12,7 @@ import { useI18n } from '@/lib/i18n';
 import { reports } from '@/lib/listings';
 import { REPORT_REASONS, type ReportReason, type ReportTarget } from '@/lib/types';
 
-/** Report sheet for an item, a member or a chat message (`POST /v1/reports`); `409 already_reported`. */
+/** Report sheet for an item, a member, a chat message or a yard sale (`POST /v1/reports`); `409 already_reported`. */
 export default function ReportScreen() {
   const { targetType, targetId } = useLocalSearchParams<{ targetType: ReportTarget; targetId: string }>();
   const { t } = useI18n();
@@ -28,7 +28,7 @@ export default function ReportScreen() {
     setError(null);
     try {
       await reports.create({
-        target_type: targetType === 'user' || targetType === 'message' ? targetType : 'item',
+        target_type: targetType === 'user' || targetType === 'message' || targetType === 'event' ? targetType : 'item',
         target_id: targetId,
         reason,
         details: details.trim() || undefined,
@@ -56,7 +56,7 @@ export default function ReportScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Label variant="muted">{targetType === 'message' ? t('report.messageHint') : t('report.hint')}</Label>
+      <Label variant="muted">{targetType === 'message' ? t('report.messageHint') : targetType === 'event' ? t('report.eventHint') : t('report.hint')}</Label>
       {REPORT_REASONS.map((r) => (
         <Pressable
           key={r}

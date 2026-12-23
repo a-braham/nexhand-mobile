@@ -4,6 +4,7 @@
  */
 import { router } from 'expo-router';
 
+import { formatKigaliTime } from './events';
 import { formatRwf } from './format';
 import type { MessageKey } from './i18n';
 import type { NotificationPayload } from './types';
@@ -16,13 +17,26 @@ type Target =
   | { pathname: '/listings/[id]'; params: { id: string } }
   | { pathname: '/orders/[id]'; params: { id: string } }
   | { pathname: '/dispute/[id]'; params: { id: string } }
+  | { pathname: '/yard-sale/[id]'; params: { id: string } }
+  | { pathname: '/my-yard-sales/[id]'; params: { id: string } }
   | '/payouts';
+
+/** Yard sale kinds that only the host gets: they open the host view. */
+const HOST_EVENT_KINDS = new Set(['event.published', 'event.in_review', 'event.ended']);
 
 /**
  * message.new / offer.* → thread; payment.* → payment; listing.* → my listing;
- * order.* → order; dispute.* → dispute; payout.sent → payouts.
+ * order.* → order; dispute.* → dispute; payout.sent → payouts; event.* → the yard sale
+ * (host kinds → the host view).
  */
 export function notificationTarget(kind: string, payload: NotificationPayload): Target | null {
+  if (kind.startsWith('event.') && payload.event_id) {
+    // `event.removed` goes to the host and RSVP'd members; only the host's copy has the reason.
+    const host = HOST_EVENT_KINDS.has(kind) || (kind === 'event.removed' && !!payload.reason);
+    return host
+      ? { pathname: '/my-yard-sales/[id]', params: { id: payload.event_id } }
+      : { pathname: '/yard-sale/[id]', params: { id: payload.event_id } };
+  }
   if (kind.startsWith('dispute.') && payload.dispute_id) {
     return { pathname: '/dispute/[id]', params: { id: payload.dispute_id } };
   }
@@ -76,6 +90,14 @@ const KNOWN = new Set([
   'dispute.message',
   'dispute.resolved',
   'payout.sent',
+  'event.published',
+  'event.in_review',
+  'event.open',
+  'event.starting',
+  'event.changed',
+  'event.cancelled',
+  'event.ended',
+  'event.removed',
 ]);
 
 /** Kinds whose text depends on who receives them (`payload.role`). */
@@ -92,10 +114,19 @@ export function notificationText(t: T, kind: string, p: NotificationPayload): { 
     amount: p.amount_rwf != null ? formatRwf(p.amount_rwf) : '',
     reason: p.reason ?? '',
     note: p.note ?? '',
+    time: p.starts_at ? formatKigaliTime(p.starts_at) : '',
+    sold: p.sold ?? 0,
+    leftovers: p.leftovers ?? 0,
   };
   const base = BY_ROLE.has(kind) && p.role === 'seller' ? `notif.${kind}.seller` : `notif.${kind}`;
-  // payout.sent has `title` (the order's item) on newer notifications only.
-  const bodyKey = kind === 'payout.sent' && p.title ? `${base}.bodyTitle` : `${base}.body`;
+  // payout.sent has `title` (the order's item) on newer notifications only; event.cancelled and
+  // event.removed have a reason only sometimes (removed: the host's copy).
+  const bodyKey =
+    kind === 'payout.sent' && p.title
+      ? `${base}.bodyTitle`
+      : (kind === 'event.cancelled' || kind === 'event.removed') && p.reason
+        ? `${base}.bodyReason`
+        : `${base}.body`;
   return {
     title: t(`${base}.title` as MessageKey),
     body: t(bodyKey as MessageKey, vars),

@@ -41,7 +41,7 @@ export type ListResponse<T> = { data: T[] };
 /** Cursor-paginated list (API-M1.md, "Pagination"). */
 export type Page<T> = { data: T[]; next_cursor?: string | null };
 
-export type UploadPurpose = 'avatar' | 'item_photo' | 'evidence';
+export type UploadPurpose = 'avatar' | 'item_photo' | 'evidence' | 'event_cover';
 export type UploadContentType = 'image/jpeg' | 'image/png' | 'image/webp';
 export type UploadRequest = {
   purpose: UploadPurpose;
@@ -65,14 +65,15 @@ export type ItemStatus =
   | 'archived'
   | 'removed';
 
-export type CoveredBy = 'fee' | 'free_band' | 'free_quota';
+export type CoveredBy = 'fee' | 'free_band' | 'free_quota' | 'yard_sale_pass' | 'leftover_grace';
 
 export type LatLng = Schemas['LatLng'];
 export type PhotoIn = Schemas['PhotoIn'];
 
-export type Item = Omit<Schemas['Item'], 'status' | 'condition'> & {
+export type Item = Omit<Schemas['Item'], 'status' | 'condition' | 'covered_by'> & {
   status: ItemStatus;
   condition: ItemCondition;
+  covered_by?: CoveredBy | (string & {}) | null;
 };
 
 export type CreateItem = Omit<Schemas['CreateItem'], 'condition'> & { condition: ItemCondition };
@@ -81,7 +82,13 @@ export type PatchItem = Omit<Schemas['PatchItem'], 'condition'> & { condition?: 
 export type ListingQuote = Omit<Schemas['ListingQuote'], 'covered_by'> & { covered_by: CoveredBy };
 
 export type PaymentStatus = 'pending' | 'confirmed' | 'failed' | 'expired' | 'rejected' | 'cancelled';
-export type PaymentPurpose = 'listing_fee' | 'renewal' | 'band_upgrade' | 'boost' | 'order_escrow';
+export type PaymentPurpose =
+  | 'listing_fee'
+  | 'renewal'
+  | 'band_upgrade'
+  | 'boost'
+  | 'order_escrow'
+  | 'yard_sale_pass';
 
 export type PaymentMethod = 'mock' | 'manual' | 'telerivet' | 'momo_openapi';
 
@@ -122,7 +129,7 @@ export const REPORT_REASONS: ReportReason[] = [
   'offensive',
   'other',
 ];
-export type ReportTarget = 'item' | 'user' | 'message';
+export type ReportTarget = 'item' | 'user' | 'message' | 'event';
 
 // --- Chat, offers, notifications (M1b) ---------------------------------------------
 
@@ -178,7 +185,15 @@ export type NotificationKind =
   | 'dispute.opened'
   | 'dispute.message'
   | 'dispute.resolved'
-  | 'payout.sent';
+  | 'payout.sent'
+  | 'event.published'
+  | 'event.in_review'
+  | 'event.open'
+  | 'event.starting'
+  | 'event.changed'
+  | 'event.cancelled'
+  | 'event.ended'
+  | 'event.removed';
 
 /** Fields depend on the kind (nexhand-api notifications.rs). */
 export type NotificationPayload = {
@@ -203,6 +218,11 @@ export type NotificationPayload = {
   note?: string;
   handover_deadline?: string;
   confirm_deadline?: string;
+  // M3 (API-M3.md "Notifications")
+  event_id?: string;
+  starts_at?: string;
+  sold?: number;
+  leftovers?: number;
 };
 
 export type AppNotification = Omit<Schemas['Notification'], 'kind' | 'payload'> & {
@@ -220,6 +240,8 @@ export type RealtimeEvent =
   | { type: 'block.changed'; blocker_id: string; blocked_id: string; blocked: boolean }
   /** Sent to both parties after member actions on an order (API-M2.md). */
   | { type: 'order.updated'; order_id: string; status: OrderStatus }
+  /** To the host and RSVP'd members when a yard sale changes (API-M3.md). */
+  | { type: 'event.updated'; event_id: string; status: EventStatus; open_now: boolean }
   /** Client-side: the socket (re)connected, so anything may have been missed — refetch. */
   | { type: 'resync' };
 
@@ -259,7 +281,16 @@ export type OrderDispute = Omit<Schemas['OrderDispute'], 'status' | 'reason' | '
 };
 
 // M2b: escrow on Solana (API-M2.md "M2b").
-export type ChainAction = 'fund' | 'mark_delivered' | 'open_dispute' | 'release' | 'refund' | 'resolve' | 'close';
+export type ChainAction =
+  | 'fund'
+  | 'mark_delivered'
+  | 'open_dispute'
+  | 'release'
+  | 'refund'
+  | 'resolve'
+  | 'close'
+  /** M3 leftover: USDC left in a payee's wallet after `expire`, moved to the ramp. */
+  | 'sweep';
 export type ChainTx = Omit<Schemas['ChainTx'], 'action' | 'status'> & {
   action: ChainAction | (string & {});
   status: 'sent' | 'confirmed' | 'failed' | (string & {});
@@ -301,6 +332,54 @@ export type Payout = Omit<Schemas['Payout'], 'kind' | 'status'> & {
   status: PayoutStatus;
 };
 export type PayoutMethod = Schemas['PayoutMethod'];
+
+// --- Yard sales (M3, API-M3.md) ----------------------------------------------------------
+
+export type EventType = 'yard_sale';
+export type EventStatus =
+  | 'draft'
+  | 'in_review'
+  | 'pending_payment'
+  | 'published'
+  | 'ended'
+  | 'cancelled'
+  | 'removed';
+/** `GET /v1/me/events?status=`: a status, or `current` (draft, in_review, pending_payment, published). */
+export type EventListFilter = EventStatus | 'current';
+export const CURRENT_EVENT_STATUSES: EventStatus[] = ['draft', 'in_review', 'pending_payment', 'published'];
+/** Why the viewer sees the exact address. */
+export type AddressVisible = 'host' | 'rsvp' | 'order' | 'staff';
+
+/** One opening window of a yard sale (ISO 8601, UTC). Named to avoid the auth `Session`. */
+export type EventSession = Schemas['Session'];
+export type EventHost = Schemas['EventHost'];
+
+/** The API's `Event` (named so it doesn't shadow the DOM `Event`). */
+export type SaleEvent = Omit<Schemas['Event'], 'type' | 'status' | 'address_visible'> & {
+  type: EventType | (string & {});
+  status: EventStatus;
+  address_visible?: AddressVisible | null;
+};
+
+export type CreateEvent = Omit<Schemas['CreateEvent'], 'type'> & { type: EventType };
+export type PatchEvent = Schemas['PatchEvent'];
+
+export type AttachFailureReason = 'not_found' | 'not_attachable' | 'at_other_event' | 'limit';
+export type AttachFailure = Omit<Schemas['AttachFailure'], 'reason'> & {
+  reason: AttachFailureReason | (string & {});
+};
+export type AttachResult = { event: SaleEvent; attached: string[]; failed: AttachFailure[] };
+
+export type EventQuote = Schemas['EventQuote'];
+export type EventPublishResult = { event: SaleEvent; payment?: Payment | null; quote: EventQuote };
+
+export type YardSalePricing = Schemas['YardSale'];
+export type YardSaleSuggestion = Schemas['YardSaleSuggestion'];
+
+/** What an item (API) shows about its yard sale. */
+export type ItemEvent = Schemas['ItemEvent'];
+/** Where a yard sale order is picked up; the address only once funded. */
+export type OrderYardSale = Schemas['OrderYardSale'];
 
 /** RFC 7807 problem body returned on errors. */
 export type Problem = {

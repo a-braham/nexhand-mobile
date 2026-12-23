@@ -1,6 +1,7 @@
 /**
  * "Protected on Solana" (API-M2.md "M2b"): proof that an order's money sits in the escrow
- * program — amounts in USDC, the rate, the escrow account and its transactions. Collapsed by default;
+ * program — where the money is now (locked, released, refunded, split, held in a dispute), amounts in
+ * USDC, the rate, the escrow account and its transactions. Collapsed by default;
  * shown only for orders with `settlement_backend: solana`.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -14,7 +15,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { notify } from '@/lib/dialog';
 import { formatDateTime } from '@/lib/format';
 import { isMessageKey, useI18n } from '@/lib/i18n';
-import type { ChainTx, OrderChain } from '@/lib/types';
+import type { ChainTx, OrderChain, OrderStatus } from '@/lib/types';
 
 /** USDC with 6 decimals → "20.00 USDC". */
 export function formatUsdc(micro: number): string {
@@ -26,11 +27,44 @@ export function shortSignature(signature: string): string {
   return signature.length > 12 ? `${signature.slice(0, 4)}…${signature.slice(-4)}` : signature;
 }
 
+/** Where the escrowed money is now (API-M3.md "App wording"). */
+export type EscrowState = 'unfunded' | 'locked' | 'released' | 'refunded' | 'resolved' | 'disputed';
+
+/**
+ * `OrderChain` has no escrow state field, so it is derived: a confirmed settling transaction
+ * (release / refund / resolve) wins; otherwise the order status says where the money is.
+ */
+export function escrowState(chain: OrderChain, status: OrderStatus): EscrowState {
+  const settled = (action: string) => chain.transactions.some((tx) => tx.action === action && tx.status === 'confirmed');
+  if (settled('resolve')) return 'resolved';
+  if (settled('refund')) return 'refunded';
+  if (settled('release')) return 'released';
+  switch (status) {
+    case 'funded':
+    case 'delivered':
+      return 'locked';
+    case 'disputed':
+      return 'disputed';
+    case 'completed':
+      return 'released';
+    case 'refunded':
+      return 'refunded';
+    case 'resolved':
+      return 'resolved';
+    case 'cancelled':
+      // Cancelled after payment means the buyer was refunded; before payment nothing was locked.
+      return chain.price_usdc_micro != null ? 'refunded' : 'unfunded';
+    default:
+      return 'unfunded';
+  }
+}
+
 const TX_TONE: Record<string, 'brand' | 'warning' | 'danger'> = { confirmed: 'brand', sent: 'warning', failed: 'danger' };
 
-export function ChainEscrow({ chain }: { chain: OrderChain }) {
+export function ChainEscrow({ chain, status }: { chain: OrderChain; status: OrderStatus }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
+  const state = escrowState(chain, status);
 
   const openUrl = async (url: string) => {
     try {
@@ -63,6 +97,7 @@ export function ChainEscrow({ chain }: { chain: OrderChain }) {
       </Pressable>
       {open ? (
         <View style={styles.body}>
+          {state !== 'unfunded' ? <Label style={styles.bold}>{t(`chain.state.${state}`)}</Label> : null}
           <Label style={styles.small}>{t('chain.explain')}</Label>
           {chain.price_usdc_micro != null ? (
             <View style={styles.amounts}>

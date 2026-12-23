@@ -175,3 +175,68 @@ export async function searchItemsInBox(
   });
   return res.hits;
 }
+
+// --- Yard sales (API-M3.md "Search") -------------------------------------------------------
+
+/**
+ * Document in the `events` index: published yard sales that haven't ended. `_geo` is the
+ * public point (~400 m from the address): draw it as a circle, never a precise pin.
+ */
+export type EventDocument = {
+  id: string;
+  type: EventType;
+  title: string;
+  description: string;
+  cover: { url: string } | null;
+  _geo: { lat: number; lng: number };
+  radius_m: number;
+  sector: string;
+  district: string;
+  /** Unix seconds. */
+  starts_at: number;
+  ends_at: number;
+  schedule: { starts_at: number; ends_at: number }[];
+  open_now: boolean;
+  item_count: number;
+  preview_photos: string[];
+  host: { id: string; name: string; avatar_url?: string | null; verified: boolean };
+  venue: unknown | null;
+};
+
+export function eventsIndex() {
+  return search.index<EventDocument>(INDEXES.events);
+}
+
+export type EventPage = { hits: EventDocument[]; total: number; offset: number };
+
+/** Yard sales still to come or running (`ends_at > now`), soonest first. */
+export async function searchEvents({
+  q = '',
+  openNow = false,
+  nearMe = null,
+  offset = 0,
+  limit = 20,
+}: {
+  q?: string;
+  openNow?: boolean;
+  nearMe?: NearMe | null;
+  offset?: number;
+  limit?: number;
+}): Promise<EventPage> {
+  const now = Math.floor(Date.now() / 1000);
+  const filter = [`type = "yard_sale"`, `ends_at > ${now}`];
+  if (openNow) filter.push('open_now = true');
+  if (nearMe) filter.push(`_geoRadius(${nearMe.lat}, ${nearMe.lng}, ${Math.round(nearMe.radiusM)})`);
+  const res = await eventsIndex().search(q.trim(), {
+    filter,
+    sort: ['starts_at:asc'],
+    offset,
+    limit,
+  });
+  return { hits: res.hits, total: res.estimatedTotalHits ?? res.hits.length, offset };
+}
+
+/** Items at one yard sale (`event.id = "…"`), for the yard sale page. */
+export function eventItemsFilter(eventId: string): string[] {
+  return [`event.id = ${quote(eventId)}`];
+}

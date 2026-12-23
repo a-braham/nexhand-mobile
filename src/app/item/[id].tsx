@@ -8,6 +8,7 @@ import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-
 
 import { AreaMap } from '@/components/area-map';
 import { Badge, EmptyView, ErrorView, IconButton, LoadingView } from '@/components/common';
+import { YardSaleBadge } from '@/components/event-bits';
 import { CartButton } from '@/components/order-bits';
 import { PhotoCarousel } from '@/components/photo-carousel';
 import { Button, Label } from '@/components/ui';
@@ -195,6 +196,18 @@ export default function ItemScreen() {
             {item.negotiable ? <Badge label={t('item.negotiable')} tone="brand" /> : null}
           </View>
           <Label variant="title">{item.title}</Label>
+          {item.event ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: '/yard-sale/[id]', params: { id: item.event!.id } })}
+              style={({ pressed }) => [styles.event, pressed && styles.pressed]}>
+              <YardSaleBadge event={item.event} />
+              <Label style={styles.eventTitle} numberOfLines={1}>
+                {item.event.title}
+              </Label>
+              <Ionicons name="chevron-forward" size={16} color={Colors.textSecondary} />
+            </Pressable>
+          ) : null}
           <View style={styles.priceRow}>
             <Label style={styles.price}>{formatRwf(item.price_rwf)}</Label>
             {item.original_price_rwf ? (
@@ -318,6 +331,15 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44, borderRadius: 22 },
   avatarEmpty: { backgroundColor: Colors.background, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
+  event: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    padding: Spacing.sm,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.warningSoft,
+  },
+  eventTitle: { flex: 1, fontWeight: '600' },
   protection: { fontSize: 13, textAlign: 'center' },
   footer: {
     padding: Spacing.md,

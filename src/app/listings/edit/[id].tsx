@@ -51,8 +51,10 @@ export default function EditListingScreen() {
   if (!item) return error ? <ErrorView message={error} onRetry={load} /> : <LoadingView />;
 
   const save = async (values: ItemFormValues) => {
-    const { quantity: _ignored, ...patch } = values;
+    const { quantity: _ignored, location, ...fields } = values;
     void _ignored;
+    // At a yard sale the location follows the sale: sending it would be `409 at_event`.
+    const patch = item.event_id ? fields : { ...fields, location };
     try {
       await listings.update(item.id, patch);
       router.back();
@@ -87,7 +89,7 @@ export default function EditListingScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <ItemForm initial={item} submitLabel={t('edit.save')} onSubmit={save} />
+      <ItemForm initial={item} submitLabel={t('edit.save')} locationLocked={!!item.event_id} onSubmit={save} />
     </ScrollView>
   );
 }

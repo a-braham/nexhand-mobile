@@ -1,0 +1,280 @@
+/** Yard sale pieces (M3): status badge, schedule lines, cards and rows, the item badge, the bundle prompt. */
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Badge } from '@/components/common';
+import { Button, Label } from '@/components/ui';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAuth } from '@/lib/auth';
+import {
+  dismissSuggestion,
+  eventsApi,
+  formatKigaliDay,
+  formatSession,
+  isSuggestionDismissed,
+  kigaliWeekday,
+} from '@/lib/events';
+import { useI18n } from '@/lib/i18n';
+import type { EventDocument } from '@/lib/search';
+import type { EventStatus, SaleEvent, YardSaleSuggestion } from '@/lib/types';
+
+type Tone = 'neutral' | 'brand' | 'warning' | 'danger' | 'info';
+
+const EVENT_TONE: Record<EventStatus, Tone> = {
+  draft: 'neutral',
+  in_review: 'info',
+  pending_payment: 'warning',
+  published: 'brand',
+  ended: 'neutral',
+  cancelled: 'neutral',
+  removed: 'danger',
+};
+
+export function EventStatusBadge({ status }: { status: EventStatus }) {
+  const { t } = useI18n();
+  return <Badge label={t(`eventStatus.${status}`)} tone={EVENT_TONE[status] ?? 'neutral'} />;
+}
+
+/** "Open now" (the host switched it on) beats "Happening now" (a session is running). */
+export function LiveBadge({ openNow, sessionNow }: { openNow: boolean; sessionNow?: boolean }) {
+  const { t } = useI18n();
+  if (openNow) return <Badge label={t('yardSale.openNow')} tone="brand" />;
+  if (sessionNow) return <Badge label={t('yardSale.happeningNow')} tone="info" />;
+  return null;
+}
+
+/** One line per session, in Kigali time. */
+export function ScheduleLines({
+  schedule,
+  muted = false,
+}: {
+  schedule: { starts_at: string | number; ends_at: string | number }[];
+  muted?: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <View style={styles.schedule}>
+      {schedule.map((session, index) => (
+        <View key={`${session.starts_at}-${index}`} style={styles.scheduleRow}>
+          <Ionicons name="calendar-outline" size={16} color={muted ? Colors.textSecondary : Colors.brand} />
+          <Label variant={muted ? 'muted' : 'body'} style={styles.fill}>
+            {formatSession(t, session)}
+          </Label>
+        </View>
+      ))}
+      <Label variant="muted" style={styles.small}>
+        {t('yardSale.kigaliTime')}
+      </Label>
+    </View>
+  );
+}
+
+/** "At a yard sale · Sat", on item cards and the item page. Tapping it opens the sale. */
+export function YardSaleBadge({
+  event,
+  pressable = false,
+}: {
+  event: { id: string; starts_at: string | number };
+  pressable?: boolean;
+}) {
+  const { t } = useI18n();
+  const label = t('yardSale.itemBadge', { day: kigaliWeekday(t, event.starts_at) });
+  const body = (
+    <View style={styles.itemBadge}>
+      <Ionicons name="storefront-outline" size={12} color={Colors.warning} />
+      <Label style={styles.itemBadgeText} numberOfLines={1}>
+        {label}
+      </Label>
+    </View>
+  );
+  if (!pressable) return body;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      onPress={() => router.push({ pathname: '/yard-sale/[id]', params: { id: event.id } })}
+      hitSlop={4}>
+      {body}
+    </Pressable>
+  );
+}
+
+/** Discovery card for a yard sale from Meilisearch. */
+export function EventCard({ event }: { event: EventDocument }) {
+  const { t } = useI18n();
+  const photos = event.cover?.url ? [event.cover.url] : event.preview_photos.slice(0, 1);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={event.title}
+      onPress={() => router.push({ pathname: '/yard-sale/[id]', params: { id: event.id } })}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      {photos[0] ? (
+        <Image source={{ uri: photos[0] }} style={styles.cover} contentFit="cover" transition={150} />
+      ) : (
+        <View style={[styles.cover, styles.noCover]}>
+          <Ionicons name="storefront-outline" size={32} color={Colors.textSecondary} />
+        </View>
+      )}
+      <View style={styles.cardBody}>
+        <View style={styles.badges}>
+          {event.open_now ? <Badge label={t('yardSale.openNow')} tone="brand" /> : null}
+          <Badge label={t('yardSale.itemCount', { count: event.item_count })} />
+        </View>
+        <Label style={styles.cardTitle} numberOfLines={2}>
+          {event.title}
+        </Label>
+        <Label variant="muted" numberOfLines={1}>
+          {event.sector}, {event.district}
+        </Label>
+        {event.schedule.slice(0, 3).map((s, i) => (
+          <Label key={i} style={styles.small} numberOfLines={1}>
+            {formatSession(t, s)}
+          </Label>
+        ))}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Row for an API event (My yard sales, My RSVPs). */
+export function EventRow({ event, onPress }: { event: SaleEvent; onPress: () => void }) {
+  const { t } = useI18n();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      {event.cover_url ? (
+        <Image source={{ uri: event.cover_url }} style={styles.thumb} contentFit="cover" />
+      ) : (
+        <View style={[styles.thumb, styles.noCover]}>
+          <Ionicons name="storefront-outline" size={22} color={Colors.textSecondary} />
+        </View>
+      )}
+      <View style={styles.fill}>
+        <Label numberOfLines={1} style={styles.bold}>
+          {event.title}
+        </Label>
+        <Label variant="muted" numberOfLines={1}>
+          {formatKigaliDay(t, event.starts_at)} · {event.sector}
+        </Label>
+        <View style={styles.badges}>
+          <EventStatusBadge status={event.status} />
+          <LiveBadge openNow={event.open_now} sessionNow={event.session_now} />
+        </View>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+    </Pressable>
+  );
+}
+
+/**
+ * Bundle prompt (SPEC §2): "Selling more? Turn these into a Weekend Yard Sale". Shown in the
+ * selling area when `GET /v1/me/yard-sale-suggestion` says so and it wasn't dismissed here.
+ */
+export function YardSaleSuggestionCard() {
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const [suggestion, setSuggestion] = useState<YardSaleSuggestion | null>(null);
+  const userId = user?.id;
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const next = await eventsApi.suggestion();
+        if (!next.suggest || (await isSuggestionDismissed(next.item_ids))) return;
+        if (!cancelled) setSuggestion(next);
+      } catch {
+        // optional
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  if (!suggestion) return null;
+
+  const dismiss = () => {
+    dismissSuggestion(suggestion.item_ids);
+    setSuggestion(null);
+  };
+
+  return (
+    <View style={styles.suggestion}>
+      <View style={styles.suggestionHead}>
+        <Ionicons name="storefront" size={20} color={Colors.brandDark} />
+        <Label style={[styles.bold, styles.fill]}>{t('yardSale.suggest.title')}</Label>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={dismiss} hitSlop={8}>
+          <Ionicons name="close" size={20} color={Colors.textSecondary} />
+        </Pressable>
+      </View>
+      <Label>
+        {suggestion.sector
+          ? t('yardSale.suggest.bodySector', { count: suggestion.item_ids.length, sector: suggestion.sector })
+          : t('yardSale.suggest.body', { count: suggestion.item_ids.length })}
+      </Label>
+      <Button
+        title={t('yardSale.suggest.start')}
+        onPress={() =>
+          router.push({ pathname: '/my-yard-sales/new', params: { items: suggestion.item_ids.join(',') } })
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  small: { fontSize: 13 },
+  bold: { fontWeight: '600' },
+  pressed: { opacity: 0.7 },
+  schedule: { gap: Spacing.xs },
+  scheduleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  itemBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 2,
+    backgroundColor: Colors.warningSoft,
+    maxWidth: '100%',
+  },
+  itemBadgeText: { fontSize: 12, fontWeight: '600', color: Colors.warning, flexShrink: 1 },
+  card: {
+    backgroundColor: Colors.background,
+    borderRadius: Radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.border,
+    overflow: 'hidden',
+  },
+  cover: { width: '100%', aspectRatio: 2, backgroundColor: Colors.surface },
+  noCover: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
+  cardBody: { padding: Spacing.md, gap: 4 },
+  cardTitle: { fontSize: 17, fontWeight: '700' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.border,
+  },
+  thumb: { width: 64, height: 64, borderRadius: Radius.sm },
+  suggestion: {
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.brandSoft,
+  },
+  suggestionHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+});

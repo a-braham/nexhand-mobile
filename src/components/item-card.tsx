@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/common';
+import { YardSaleBadge } from '@/components/event-bits';
 import { Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { formatRwf } from '@/lib/format';
@@ -43,6 +44,7 @@ export function ItemCard({ item }: { item: ItemDocument }) {
           {item.sector} · {t(`condition.${item.condition}`)}
         </Label>
         {item.negotiable ? <Label style={styles.negotiable}>{t('item.negotiable')}</Label> : null}
+        {item.event ? <YardSaleBadge event={item.event} /> : null}
       </View>
     </Pressable>
   );

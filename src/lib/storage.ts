@@ -38,3 +38,31 @@ export async function writeSession(session: Session | null): Promise<void> {
   if (session) await SecureStore.setItemAsync(KEY, JSON.stringify(session));
   else await SecureStore.deleteItemAsync(KEY);
 }
+
+/**
+ * Small device-only preferences (e.g. a dismissed yard sale suggestion). Same backends as the
+ * session; keys must be alphanumeric, ".", "-" or "_".
+ */
+export async function readDeviceValue(key: string): Promise<string | null> {
+  try {
+    return Platform.OS === 'web'
+      ? (globalThis.localStorage?.getItem(key) ?? null)
+      : await SecureStore.getItemAsync(key);
+  } catch {
+    return null;
+  }
+}
+
+export async function writeDeviceValue(key: string, value: string | null): Promise<void> {
+  try {
+    if (Platform.OS === 'web') {
+      if (value === null) globalThis.localStorage?.removeItem(key);
+      else globalThis.localStorage?.setItem(key, value);
+      return;
+    }
+    if (value === null) await SecureStore.deleteItemAsync(key);
+    else await SecureStore.setItemAsync(key, value);
+  } catch {
+    // best effort
+  }
+}

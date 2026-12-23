@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { YardSaleSuggestionCard } from '@/components/event-bits';
 import { ItemForm } from '@/components/item-form';
 import { LoginPrompt } from '@/components/login-prompt';
-import { Label, Screen } from '@/components/ui';
+import { Button, Label, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { listings } from '@/lib/listings';
@@ -20,6 +21,8 @@ export default function SellScreen() {
     <Screen scroll>
       <Label variant="title">{t('sell.heading')}</Label>
       <Label variant="muted">{t('sell.intro')}</Label>
+      <YardSaleSuggestionCard />
+      <Button variant="link" title={t('sell.hostYardSale')} onPress={() => router.push('/my-yard-sales')} />
       <ItemForm
         key={formKey}
         submitLabel={t('sell.saveDraft')}

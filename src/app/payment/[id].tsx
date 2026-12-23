@@ -15,6 +15,7 @@ import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatRwf } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { useI18n, type MessageKey } from '@/lib/i18n';
+import { eventsApi } from '@/lib/events';
 import { listings, payments, ussdUrl } from '@/lib/listings';
 import { ordersApi } from '@/lib/orders';
 import type { ListingResult, Payment } from '@/lib/types';
@@ -95,6 +96,8 @@ export default function PaymentScreen() {
   const isItem = payment.ref_type === 'item';
   /** Buyer Protection order (API-M2.md): the payment expires with the stock hold. */
   const isOrder = payment.purpose === 'order_escrow';
+  /** Yard Sale Pass (API-M3.md): publishing the sale again returns the open payment or a new one. */
+  const isEvent = payment.purpose === 'yard_sale_pass' || payment.ref_type === 'event';
   const isPrompt = instructions.request_to_pay || instructions.method === 'momo_openapi';
   const txRequired = instructions.needs_transaction_id;
   const txOptional = !txRequired && instructions.can_submit_transaction_id;
@@ -143,6 +146,17 @@ export default function PaymentScreen() {
         else router.replace({ pathname: '/payment/[id]', params: { id: next.id } });
         return;
       }
+      if (isEvent) {
+        const published = await eventsApi.publish(payment.ref_id);
+        if (published.payment && published.payment.id !== payment.id) {
+          router.replace({ pathname: '/payment/[id]', params: { id: published.payment.id } });
+        } else if (published.payment) {
+          setPayment(published.payment);
+        } else {
+          router.dismissTo({ pathname: '/my-yard-sales/[id]', params: { id: payment.ref_id } });
+        }
+        return;
+      }
       let result: ListingResult;
       const days = Number(payment.details.days);
       switch (payment.purpose) {
@@ -169,6 +183,7 @@ export default function PaymentScreen() {
     });
 
   const openOrder = () => router.dismissTo({ pathname: '/orders/[id]', params: { id: payment.ref_id } });
+  const openEvent = () => router.dismissTo({ pathname: '/my-yard-sales/[id]', params: { id: payment.ref_id } });
   const openListing = () => router.dismissTo({ pathname: '/listings/[id]', params: { id: payment.ref_id } });
 
   return (
@@ -337,10 +352,17 @@ export default function PaymentScreen() {
 
       {actionError ? <Label variant="error">{actionError}</Label> : null}
 
-      {payment.status !== 'pending' && payment.status !== 'confirmed' && payment.status !== 'cancelled' && (isItem || isOrder) ? (
+      {payment.status !== 'pending' && payment.status !== 'confirmed' && payment.status !== 'cancelled' && (isItem || isOrder || isEvent) ? (
         <Button title={t('payment.tryAgain')} onPress={retry} loading={busy === 'retry'} />
       ) : null}
       {isItem ? <Button variant="secondary" title={t('payment.viewListing')} onPress={openListing} /> : null}
+      {isEvent ? (
+        <Button
+          variant={payment.status === 'confirmed' ? 'primary' : 'secondary'}
+          title={t('payment.viewYardSale')}
+          onPress={openEvent}
+        />
+      ) : null}
       {isOrder ? (
         <Button
           variant={payment.status === 'confirmed' ? 'primary' : 'secondary'}

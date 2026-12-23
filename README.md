@@ -5,7 +5,7 @@ The Nexhand member app (iOS / Android) — Expo SDK 58, React Native, Expo Route
 - Product & architecture: [`../nexhand-docs/SPEC.md`](../nexhand-docs/SPEC.md)
 - API contracts: [`../nexhand-docs/API-M0.md`](../nexhand-docs/API-M0.md),
   [`../nexhand-docs/API-M1.md`](../nexhand-docs/API-M1.md) (M1a), [`../nexhand-docs/API-M2.md`](../nexhand-docs/API-M2.md)
-  (M2a, Buyer Protection); M1b endpoints are in nexhand-api's `openapi.json` (authoritative) and the handler docs in
+  (M2a, Buyer Protection), [`../nexhand-docs/API-M3.md`](../nexhand-docs/API-M3.md) (M3, yard sales); M1b endpoints are in nexhand-api's `openapi.json` (authoritative) and the handler docs in
   `chat.rs`, `notifications.rs`, `realtime.rs`, `momo.rs`
 
 ## What's in M0
@@ -93,6 +93,28 @@ before. Links use `cluster=custom` against a local validator and only open on th
 Not done: keeping the screen awake while the pickup code is shown (would need `expo-keep-awake`), QR display/scan
 of the code (SPEC §10).
 
+## What's in M3 (yard sales)
+
+A yard sale is an event hosted by one member at a private address over 1–3 days; one Yard Sale Pass covers every
+item at it ([API-M3.md](../nexhand-docs/API-M3.md)). Discovery reads the Meilisearch `events` index; the sale page
+reads `GET /v1/events/{id}` (login optional) because the address, `rsvped` and the live flags depend on the viewer.
+
+| Area | Where |
+|---|---|
+| **Yard sales list** (public): `events` index, `ends_at > now`, sorted by `starts_at`; **Open now** chip; **Within 5 km** chip (`_geoRadius`, starts from the browse “near me” location when it's set). Entry: the **Yard sales** chip first on Discover; empty RSVPs link here | `yard-sales.tsx`, `components/event-bits.tsx` (`EventCard`) |
+| **Yard sale page** (public, deep link `nexhand://yard-sale/<id>`, Share): cover, title, “Open now” (`open_now`) / “Happening now” (`session_now`), schedule in Kigali time (UTC+2), host → profile, RSVP count, approximate area (circle of `area_radius_m` around `location_public`), the exact address with **Open map** and why it's visible (`address_visible`) when the API returns it, description, **Report** (`target_type: event`), and the items at the sale (Meili `items`, `event.id = "…"`). **RSVP** / **Cancel RSVP** (guests get the login modal; `own_event`, `rsvp_closed`, `blocked` shown). Host sees **Manage** instead. Refreshes on realtime `event.updated` | `yard-sale/[id].tsx` |
+| **Item badge**: “At a yard sale · Sat” on item cards and on the item page (tap → the sale), from the item document's `event` | `components/item-card.tsx`, `item/[id].tsx` |
+| **Host: create / edit**: title, description, cover (camera / library, compressed, upload purpose `event_cover`), address, pin (GPS or map; sector shown from `sectors/locate`), schedule editor (1–3 days: date + opens / closes in Kigali time; a close time at or before the open time means past midnight; local checks for length, order, `max_days`; the API's `schedule_invalid` detail is shown). Edit sends only changed fields; once a published sale has started the place and schedule are locked | `my-yard-sales/new.tsx`, `my-yard-sales/edit/[id].tsx`, `components/event-form.tsx`, `components/schedule-editor.tsx` |
+| **Host view**: status with what to do next (draft checklist and the pass fee from `GET /v1/pricing` → `yard_sale`, in review, awaiting payment, ended with leftover grace, cancelled with reason, removed with reason), **Publish** → payment screen (`yard_sale_pass`) or live at once when the fee is 0; `profile_incomplete`, `cover_required`, `items_required`, `schedule_invalid`, `in_review`, `not_publishable` shown with a shortcut to fix them; **Open now** switch (`not_open_hours`); items with **Remove** (warns that a pass-covered item goes back to draft); **Cancel** with a reason; **Delete** for draft / in review / awaiting payment | `my-yard-sales/[id].tsx` |
+| **Attach items** (sheet): my draft / active / expired items (`GET /v1/me/items?status=`), multi-select, items at another sale disabled; `AttachResult.failed` listed per item with the reason | `my-yard-sales/attach.tsx` |
+| **Lists**: Profile → **My yard sales** (`GET /v1/me/events?status=current|ended|cancelled|removed`, cursor) and **My RSVPs** (`GET /v1/me/rsvps`) | `my-yard-sales/index.tsx`, `rsvps.tsx` |
+| **Bundle prompt**: `GET /v1/me/yard-sale-suggestion` → dismissible card on Sell and My yard sales; “Start a yard sale” opens the form with those items, which are attached right after creating (failures listed). Dismissal is kept on the device for that set of items | `components/event-bits.tsx`, `lib/storage.ts` |
+| **Item rules**: an item at a sale shows where it is on My listings → listing (and pass / leftover coverage); its edit form hides the location (`409 at_event`); `409 event_not_published` on publish is explained with a link to the sale | `listings/[id].tsx`, `listings/edit/[id].tsx`, `components/item-form.tsx` |
+| **Orders**: `Order.event` → “Pick up at the yard sale” with the schedule, and the address + Open map once funded (“shown once paid” before) | `orders/[id].tsx` |
+| **Payment screen**: `yard_sale_pass` → “View yard sale”; Try again re-publishes the sale (same open payment or a new one) | `payment/[id].tsx` |
+| **Notifications**: `event.published` / `in_review` / `ended` (host) → host view; `open` / `starting` / `changed` / `cancelled` → the sale page; `removed` → host view when the payload has the reason (the host's copy), else the sale page. Push taps behave the same | `lib/notification-links.ts` |
+| **M2b wording**: “Protected on Solana” says where the money is now: locked (funded / delivered), released to the seller, refunded to the buyer, split by the arbiter's decision, held while the dispute is decided. `OrderChain` has no state field, so the app derives it from confirmed `release` / `refund` / `resolve` transactions, then the order status. Transaction action `sweep` → “Sent to the ramp” | `components/chain-escrow.tsx` |
+
 ## Run it
 
 1. Start the backend: in nexhand-api run `make up` (Docker services) and `make run` (API on :8080).
@@ -159,10 +181,15 @@ src/
     cart checkout/[id] orders/index orders/[id] handover            # signed in (M2a)
     dispute/new dispute/[id] payouts
     protection                                                      # public: how Buyer Protection works
+    yard-sales yard-sale/[id]                                       # public (M3)
+    my-yard-sales/index my-yard-sales/[id] my-yard-sales/new        # signed in (M3)
+    my-yard-sales/edit/[id] my-yard-sales/attach rsvps
   components/           # ui, common (states, chips, badges), item-card, item-feed, item-form, picker,
                         # search-header, chat-bits, login-prompt, notification-bell,
                         # order-bits (cart icon, order rows, countdown), evidence-photos,
-                        # area-map / items-map / location-picker (+ .web.tsx)
+                        # area-map / items-map / location-picker (+ .web.tsx),
+                        # event-bits (status, schedule, cards, item badge, bundle prompt),
+                        # event-form, schedule-editor
   constants/theme.ts
   lib/
     api.ts              # typed client, refresh-and-retry
@@ -180,6 +207,7 @@ src/
     listings.ts         # items, payments (incl. request-to-pay), pricing, favorites, reports (API)
     catalog.ts          # cached categories / sectors / pricing, locateSector
     orders.ts           # cart, checkout (Idempotency-Key), orders, disputes, payouts (API, M2a)
+    events.ts           # yard sales: host endpoints, RSVPs, suggestion; Kigali-time schedule helpers (M3)
     cart.tsx            # CartProvider / useCart (header count)
     clock.ts            # useNow for countdowns
     browse.tsx          # shared search text + filters
@@ -202,7 +230,12 @@ src/
 - Quantity can only be set when creating; afterwards it's changed with the stock action (`PATCH /v1/items/{id}`
   ignores `quantity`).
 - Android Google Maps key not configured for dev/store builds (see above).
-- Kinyarwanda strings for M1a, M1b, M2a and M2b are a first draft and need native-speaker review.
+- Kinyarwanda strings for M1a, M1b, M2a, M2b and M3 are a first draft and need native-speaker review (including
+  the short weekday / month names used for yard sale dates).
+- Yard sales: the schedule editor uses typed dates and times (no native date picker dependency); there are no
+  yard sale pins on the Map tab yet, and no “this weekend” filter; “past” yard sales are listed per status
+  (ended / cancelled / removed) because `GET /v1/me/events` takes a single status.
+- Typed routes: after adding routes, `.expo/types/router.d.ts` is regenerated by `npx expo start`.
 
 The native `ios/` and `android/` folders are generated (Continuous Native Generation) — configure native
 behaviour in `app.json`. Bundle id / package: `rw.nexhand.app` (placeholder until the brand/domain is final).

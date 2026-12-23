@@ -164,7 +164,25 @@ export default function ListingScreen() {
         </Notice>
       ) : null}
 
-      {fee ? (
+      {item.event ? (
+        <Notice tone="info">
+          <Label style={styles.bold}>{t('listing.atYardSale', { title: item.event.title })}</Label>
+          <Label>{t('listing.atYardSaleHint')}</Label>
+          <Button
+            variant="link"
+            title={t('listing.openYardSale')}
+            onPress={() => router.push({ pathname: '/my-yard-sales/[id]', params: { id: item.event!.id } })}
+          />
+        </Notice>
+      ) : null}
+      {item.covered_by === 'yard_sale_pass' && status === 'active' ? (
+        <Label variant="muted">{t('listing.coveredByPass')}</Label>
+      ) : null}
+      {item.covered_by === 'leftover_grace' && status === 'active' ? (
+        <Label variant="muted">{t('listing.leftoverGrace')}</Label>
+      ) : null}
+
+      {fee && !item.event ? (
         <Notice tone="info">
           <Label style={styles.bold}>{status === 'expired' ? t('listing.renewalQuote') : t('listing.quote')}</Label>
           <Label>{fee}</Label>
@@ -176,6 +194,13 @@ export default function ListingScreen() {
           <Label>{actionError.message}</Label>
           {actionError.code === 'profile_incomplete' ? (
             <Button variant="link" title={t('listing.goToProfile')} onPress={() => router.navigate('/profile')} />
+          ) : null}
+          {actionError.code === 'event_not_published' && item.event_id ? (
+            <Button
+              variant="link"
+              title={t('listing.openYardSale')}
+              onPress={() => router.push({ pathname: '/my-yard-sales/[id]', params: { id: item.event_id! } })}
+            />
           ) : null}
           {actionError.code === 'photos_required' ? (
             <Button

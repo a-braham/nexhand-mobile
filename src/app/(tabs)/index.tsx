@@ -23,6 +23,7 @@ export default function DiscoverScreen() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chips}
         keyboardShouldPersistTaps="handled">
+        <Chip icon="storefront-outline" label={t('yardSales.title')} selected onPress={() => router.push('/yard-sales')} />
         {topLevel(categories.data ?? []).map((category) => (
           <Chip
             key={category.id}

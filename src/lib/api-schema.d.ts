@@ -158,6 +158,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All events, newest first. */
+        get: operations["list_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One event with everything staff need: address, host, items, pass payments, reports. */
+        get: operations["admin_get_event"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/events/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear a yard sale held for review: back to draft (the host publishes), or back to published if it
+         *     was already live.
+         */
+        post: operations["approve_event"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/events/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a yard sale down. Its items leave it (pass-covered ones back to draft); open reports are
+         *     marked actioned; the host and RSVP'd members are told. No refund.
+         */
+        post: operations["remove_event"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/fee-changes": {
         parameters: {
             query?: never;
@@ -1167,6 +1241,148 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a yard sale (draft). Nothing is public until it is published and the pass is paid. */
+        post: operations["create_event"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A yard sale. Login is optional; the address is only included for the host, RSVP'd members, buyers
+         *     with a funded order at the sale, and staff.
+         */
+        get: operations["get_yard_sale"];
+        put?: never;
+        post?: never;
+        /** Delete a yard sale that was never published (its items stay, detached). */
+        delete: operations["delete_event"];
+        options?: never;
+        head?: never;
+        /** Edit a yard sale (see the rules per status in API-M3.md). */
+        patch: operations["patch_event"];
+        trace?: never;
+    };
+    "/v1/events/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a published yard sale (the pass is not refunded). Its items become leftovers. */
+        post: operations["cancel_yard_sale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach my items. At a published yard sale, drafts and expired items go live right away (pass-covered). */
+        post: operations["attach_items"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take an item out of a yard sale. At a published sale a pass-covered item goes back to draft. */
+        delete: operations["detach_item"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Switch "Open now" on (from 1 h before a session until it ends) or off. */
+        post: operations["set_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a yard sale: pay the Yard Sale Pass (or go live now if it is free). */
+        post: operations["publish_yard_sale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/rsvp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** RSVP to a yard sale: the response includes the address. */
+        post: operations["rsvp"];
+        /** Cancel my RSVP (the address is hidden again). */
+        delete: operations["unrsvp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items": {
         parameters: {
             query?: never;
@@ -1398,6 +1614,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My yard sales, newest first. */
+        get: operations["my_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/favorites": {
         parameters: {
             query?: never;
@@ -1496,6 +1729,40 @@ export interface paths {
         post?: never;
         /** Unregister a device (on logout). */
         delete: operations["remove_push_token"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/rsvps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Yard sales I RSVP'd: upcoming and running, plus those that ended or were cancelled in the last 7 days. */
+        get: operations["my_rsvps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/yard-sale-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bundle prompt (SPEC §2): suggest a yard sale to sellers with ≥ 3 recent active items in one sector. */
+        get: operations["suggestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2053,6 +2320,64 @@ export interface components {
             dispute: components["schemas"]["Dispute"];
             order: components["schemas"]["Order"];
         };
+        AdminEvent: {
+            /** @description With the address and exact point. */
+            event: components["schemas"]["Event"];
+            host: components["schemas"]["SellerSummary"];
+            /** @description Items at the sale, or that were (leftovers). */
+            items: components["schemas"]["AdminEventItem"][];
+            payments: components["schemas"]["Payment"][];
+            reports: components["schemas"]["AdminEventReport"][];
+            review_reason?: string | null;
+        };
+        AdminEventItem: {
+            covered_by?: string | null;
+            /** Format: uuid */
+            id: string;
+            photo_url?: string | null;
+            /** Format: int64 */
+            price_rwf: number;
+            /** @description `attached` (at the sale now) or `leftover` (left it when it ended, was cancelled or removed). */
+            relation: string;
+            status: string;
+            title: string;
+        };
+        AdminEventList: {
+            data: components["schemas"]["AdminEventRow"][];
+            next_cursor?: string | null;
+        };
+        AdminEventReport: {
+            /** Format: date-time */
+            created_at: string;
+            details?: string | null;
+            /** Format: uuid */
+            id: string;
+            reason: string;
+            status: string;
+        };
+        AdminEventRow: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            host: components["schemas"]["SellerSummary"];
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            item_count: number;
+            /** Format: int64 */
+            open_reports: number;
+            /** @description Prohibited terms that held it for review. */
+            review_reason?: string | null;
+            /** Format: int64 */
+            rsvp_count: number;
+            sector: string;
+            /** Format: date-time */
+            starts_at: string;
+            status: string;
+            title: string;
+            type: string;
+        };
         AdminListing: {
             /** Format: int32 */
             category_id: number;
@@ -2205,6 +2530,20 @@ export interface components {
             /** @description Seen by both parties. */
             body: string;
         };
+        AttachFailure: {
+            /** Format: uuid */
+            item_id: string;
+            /** @description not_found, not_attachable, at_other_event or limit. */
+            reason: string;
+        };
+        AttachItems: {
+            item_ids: string[];
+        };
+        AttachResult: {
+            attached: string[];
+            event: components["schemas"]["Event"];
+            failed: components["schemas"]["AttachFailure"][];
+        };
         AuditEntry: {
             action: string;
             /** Format: uuid */
@@ -2259,6 +2598,9 @@ export interface components {
             days: number;
             /** Format: uuid */
             item_id: string;
+        };
+        CancelEvent: {
+            reason?: string | null;
         };
         CancelOrder: {
             reason?: string | null;
@@ -2386,7 +2728,10 @@ export interface components {
             usdc_mint?: string | null;
         };
         ChainTx: {
-            /** @description fund, mark_delivered, open_dispute, release, refund, resolve or close. */
+            /**
+             * @description fund, mark_delivered, open_dispute, release, refund, resolve, sweep (USDC left in a payee's wallet
+             *     after a permissionless `expire`, sent to the ramp) or close.
+             */
             action: string;
             /** Format: date-time */
             created_at: string;
@@ -2464,6 +2809,24 @@ export interface components {
              */
             unread_total: number;
         };
+        CreateEvent: {
+            /** @description Shown only to the host, RSVP'd members, buyers with funded orders and staff. */
+            address: string;
+            /** @description A `public_url` from `POST /v1/uploads` (purpose `event_cover`); needed to publish. */
+            cover_url?: string | null;
+            /** @description Up to 2000 characters. */
+            description?: string;
+            /** @description Items to attach right away (same rules as `POST /events/{id}/items`). */
+            item_ids?: string[];
+            /** @description Exact point (Kigali). Public pages get a point ~400 m away. */
+            location: components["schemas"]["LatLng"];
+            /** @description 1–3 sessions (see the yard sale rules). */
+            schedule: components["schemas"]["Session"][];
+            /** @description 3–80 characters. */
+            title: string;
+            /** @description `yard_sale`. */
+            type: string;
+        };
         CreateItem: {
             /** Format: int32 */
             category_id: number;
@@ -2497,7 +2860,7 @@ export interface components {
             reason: string;
             /** Format: uuid */
             target_id: string;
-            /** @description `item`, `user` or `message` (a message in one of my conversations). */
+            /** @description `item`, `user`, `message` (a message in one of my conversations) or `event`. */
             target_type: string;
         };
         Dispute: {
@@ -2563,6 +2926,86 @@ export interface components {
             title: string;
             /** Format: int64 */
             total_rwf: number;
+        };
+        Event: {
+            /** @description Only for the host, RSVP'd members, buyers with a funded order at the sale, and staff. */
+            address?: string | null;
+            /** @description Why the address is shown: host, rsvp, order or staff. */
+            address_visible?: string | null;
+            /** Format: int32 */
+            area_radius_m: number;
+            cancel_reason?: string | null;
+            /** Format: date-time */
+            cancelled_at?: string | null;
+            cover_url?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            district: string;
+            /** Format: date-time */
+            ended_at?: string | null;
+            /** Format: date-time */
+            ends_at: string;
+            host: components["schemas"]["EventHost"];
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description Active items at the sale.
+             */
+            item_count: number;
+            location?: components["schemas"]["LatLng"] | null;
+            /** @description About 400 m from the real address; draw it as a circle of `area_radius_m`. */
+            location_public: components["schemas"]["LatLng"];
+            open_now: boolean;
+            /**
+             * Format: uuid
+             * @description Host only.
+             */
+            pending_payment_id?: string | null;
+            /** Format: date-time */
+            published_at?: string | null;
+            /** @description Host only. */
+            removed_reason?: string | null;
+            /** Format: int64 */
+            rsvp_count: number;
+            /** @description The viewer RSVP'd. */
+            rsvped: boolean;
+            schedule: components["schemas"]["Session"][];
+            sector: string;
+            /** Format: int32 */
+            sector_id: number;
+            /** @description A session is running right now. */
+            session_now: boolean;
+            /** Format: date-time */
+            starts_at: string;
+            /** @description draft, in_review, pending_payment, published, ended, cancelled, removed. */
+            status: string;
+            title: string;
+            /** @description `yard_sale` (pop-ups and markets later). */
+            type: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        EventHost: {
+            avatar_url?: string | null;
+            /** Format: uuid */
+            id: string;
+            name?: string | null;
+            verified: boolean;
+        };
+        EventList: {
+            data: components["schemas"]["Event"][];
+            next_cursor?: string | null;
+        };
+        EventPublishResult: {
+            event: components["schemas"]["Event"];
+            payment?: components["schemas"]["Payment"] | null;
+            quote: components["schemas"]["EventQuote"];
+        };
+        EventQuote: {
+            /** Format: int64 */
+            fee_rwf: number;
         };
         FailPayout: {
             reason: string;
@@ -2661,12 +3104,18 @@ export interface components {
             /** Format: int32 */
             category_id: number;
             condition: string;
-            /** @description fee, free_band, free_quota (later: yard_sale_pass, table_booking, leftover_grace). */
+            /** @description fee, free_band, free_quota, yard_sale_pass or leftover_grace (later: table_booking). */
             covered_by?: string | null;
             /** Format: date-time */
             created_at: string;
             description: string;
             district: string;
+            event?: components["schemas"]["ItemEvent"] | null;
+            /**
+             * Format: uuid
+             * @description The yard sale the item is at.
+             */
+            event_id?: string | null;
             /** Format: uuid */
             id: string;
             /** @description Exact point — only ever shown to the seller. */
@@ -2674,6 +3123,11 @@ export interface components {
             /** @description The jittered point shown publicly (~150–400 m away). */
             location_public: components["schemas"]["LatLng"];
             negotiable: boolean;
+            /**
+             * Format: uuid
+             * @description The yard sale it was at (leftovers).
+             */
+            origin_event_id?: string | null;
             /** Format: int64 */
             original_price_rwf?: number | null;
             /** @description Band paid for in the current period. */
@@ -2706,6 +3160,17 @@ export interface components {
             title: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @description What an item shows about its yard sale. */
+        ItemEvent: {
+            /** Format: date-time */
+            ends_at: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            starts_at: string;
+            status: string;
+            title: string;
         };
         ItemList: {
             data: components["schemas"]["Item"][];
@@ -2955,6 +3420,7 @@ export interface components {
             dispute?: components["schemas"]["OrderDispute"] | null;
             /** @description funded, delivered, released, refunded, disputed or resolved, as settled. */
             escrow_state?: string | null;
+            event?: components["schemas"]["OrderYardSale"] | null;
             /**
              * Format: date-time
              * @description Unpaid orders: stock is held until then.
@@ -3090,6 +3556,15 @@ export interface components {
              */
             hold_minutes: number;
         };
+        /** @description Where a yard sale order is picked up. The address only once the order is funded. */
+        OrderYardSale: {
+            address?: string | null;
+            /** Format: uuid */
+            id: string;
+            location?: components["schemas"]["LatLng"] | null;
+            schedule: components["schemas"]["Session"][];
+            title: string;
+        };
         OtpRequest: {
             /** @description Rwandan mobile number, e.g. `+250788123456` or `0788123456`. */
             phone: string;
@@ -3106,6 +3581,14 @@ export interface components {
         OtpVerify: {
             code: string;
             phone: string;
+        };
+        PatchEvent: {
+            address?: string | null;
+            cover_url?: string | null;
+            description?: string | null;
+            location?: components["schemas"]["LatLng"] | null;
+            schedule?: components["schemas"]["Session"][] | null;
+            title?: string | null;
         };
         /** @description Unknown fields are rejected (quantity changes go through `PATCH /items/{id}/stock`). */
         PatchItem: {
@@ -3268,6 +3751,7 @@ export interface components {
             /** Format: int32 */
             period_days: number;
             protection: components["schemas"]["Protection"];
+            yard_sale: components["schemas"]["YardSale"];
         };
         /** @description Problem details (RFC 7807) with a stable machine-readable `code`. */
         Problem: {
@@ -3432,6 +3916,9 @@ export interface components {
         RevealedPhone: {
             phone: string;
         };
+        RsvpList: {
+            data: components["schemas"]["Event"][];
+        };
         RunStarted: {
             /**
              * Format: int64
@@ -3522,6 +4009,15 @@ export interface components {
         SendMessage: {
             /** @description 1–2000 characters. */
             body: string;
+        };
+        Session: {
+            /** Format: date-time */
+            ends_at: string;
+            /** Format: date-time */
+            starts_at: string;
+        };
+        SetOpen: {
+            open: boolean;
         };
         SetPayoutMethod: {
             /** @description A Rwandan MTN number. Payouts already created keep the number they were created with. */
@@ -3639,6 +4135,33 @@ export interface components {
             expires_in: number;
             /** @description Pass as `?ticket=` to `GET /v1/ws` within `expires_in` seconds. Single use. */
             ticket: string;
+        };
+        /** @description Yard sales (SPEC §5.4, §9): one flat pass covers every item at the sale. */
+        YardSale: {
+            /**
+             * Format: int32
+             * @description Unsold pass-covered items stay listed for free this long after the sale.
+             */
+            leftover_grace_days: number;
+            /**
+             * Format: int64
+             * @description Sessions fall within this many calendar days (Kigali) of the first.
+             */
+            max_days: number;
+            /** Format: int64 */
+            max_items: number;
+            /** Format: int64 */
+            pass_fee_rwf: number;
+            /**
+             * Format: int64
+             * @description The first session starts at most this far ahead.
+             */
+            publish_ahead_days: number;
+        };
+        YardSaleSuggestion: {
+            item_ids: string[];
+            sector?: string | null;
+            suggest: boolean;
         };
     };
     responses: never;
@@ -3953,6 +4476,146 @@ export interface operations {
                 };
             };
             /** @description dispute_resolved, own_order */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_events: {
+        parameters: {
+            query?: {
+                /** @description Status filter; `in_review` is the review queue. */
+                status?: string | null;
+                /** @description `yard_sale` (pop-ups and markets later). */
+                type?: string | null;
+                /** @description Title search (case-insensitive substring). */
+                q?: string | null;
+                host_id?: string | null;
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEventList"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_get_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEvent"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    approve_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionalNote"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEvent"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEvent"];
+                };
+            };
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4869,7 +5532,7 @@ export interface operations {
             query?: {
                 /** @description open (default), actioned or dismissed. */
                 status?: string | null;
-                /** @description item, user or message. */
+                /** @description item, user, message or event. */
                 target_type?: string | null;
                 cursor?: string | null;
                 /** @description 1–200, default 50. */
@@ -5998,6 +6661,365 @@ export interface operations {
             };
         };
     };
+    create_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEvent"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_yard_sale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description not_deletable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patch_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchEvent"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description not_editable, already_started */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description schedule_invalid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancel_yard_sale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelEvent"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description not_cancellable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    attach_items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachItems"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachResult"];
+                };
+            };
+            /** @description not_editable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    detach_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    set_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetOpen"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description not_open_hours, not_published */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    publish_yard_sale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPublishResult"];
+                };
+            };
+            /** @description in_review, not_publishable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description profile_incomplete, cover_required, items_required, schedule_invalid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rsvp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description own_event, rsvp_closed, blocked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unrsvp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     create_item: {
         parameters: {
             query?: never;
@@ -6539,6 +7561,31 @@ export interface operations {
             };
         };
     };
+    my_events: {
+        parameters: {
+            query?: {
+                /** @description A status, or `current` (draft, in_review, pending_payment, published). */
+                status?: string | null;
+                cursor?: string | null;
+                /** @description 1–50, default 20. */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventList"];
+                };
+            };
+        };
+    };
     my_favorites: {
         parameters: {
             query?: never;
@@ -6563,6 +7610,8 @@ export interface operations {
             query?: {
                 /** @description Filter by status. */
                 status?: string | null;
+                /** @description Only the items at this yard sale. */
+                event_id?: string | null;
                 cursor?: string | null;
                 /** @description 1–100, default 20. */
                 limit?: number | null;
@@ -6705,6 +7754,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    my_rsvps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RsvpList"];
+                };
+            };
+        };
+    };
+    suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YardSaleSuggestion"];
+                };
             };
         };
     };

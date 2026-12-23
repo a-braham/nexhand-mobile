@@ -63,10 +63,13 @@ const nextKey = () => `p${Date.now()}-${slotSeq++}`;
 export function ItemForm({
   initial,
   submitLabel,
+  locationLocked = false,
   onSubmit,
 }: {
   initial?: Item;
   submitLabel: string;
+  /** At a yard sale the item's location follows the sale (`409 at_event` on change). */
+  locationLocked?: boolean;
   onSubmit: (values: ItemFormValues) => Promise<void>;
 }) {
   const { t, locale } = useI18n();
@@ -394,15 +397,23 @@ export function ItemForm({
 
       {/* Location */}
       <Label variant="label">{t('sell.location')}</Label>
-      <Label variant="muted">{t('sell.locationHint')}</Label>
-      <Button
-        variant="secondary"
-        title={locating ? t('location.locating') : t('sell.useMyLocation')}
-        onPress={useMyLocation}
-        loading={locating}
-      />
-      <LocationPicker key={locationVersion} value={location} onChange={setLocation} />
-      {location ? <LocatedSector located={located} /> : null}
+      {locationLocked ? (
+        <Notice tone="info">
+          <Label>{t('error.at_event')}</Label>
+        </Notice>
+      ) : (
+        <>
+          <Label variant="muted">{t('sell.locationHint')}</Label>
+          <Button
+            variant="secondary"
+            title={locating ? t('location.locating') : t('sell.useMyLocation')}
+            onPress={useMyLocation}
+            loading={locating}
+          />
+          <LocationPicker key={locationVersion} value={location} onChange={setLocation} />
+          {location ? <LocatedSector located={located} /> : null}
+        </>
+      )}
 
       {/* Prohibited items */}
       <Notice tone="warning">

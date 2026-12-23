@@ -1,5 +1,6 @@
 /** Device location (expo-location) and the Kigali service area. */
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 
 import type { LatLng } from './types';
 
@@ -33,4 +34,16 @@ export async function currentPosition(): Promise<LatLng> {
   if (!permission.granted) throw new LocationDeniedError();
   const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
   return { lat: position.coords.latitude, lng: position.coords.longitude };
+}
+
+/** An exact point (or, without one, an address) in the phone's maps app: Apple Maps on iOS, Google Maps elsewhere. */
+export function mapsUrl(point: LatLng | null | undefined, address?: string | null): string {
+  if (point) {
+    const { lat, lng } = point;
+    return Platform.OS === 'ios'
+      ? `https://maps.apple.com/?ll=${lat},${lng}&q=${lat},${lng}`
+      : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  }
+  const q = encodeURIComponent(`${address ?? ''}, Kigali`);
+  return Platform.OS === 'ios' ? `https://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`;
 }

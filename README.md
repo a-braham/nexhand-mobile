@@ -6,7 +6,8 @@ The Nexhand member app (iOS / Android) — Expo SDK 58, React Native, Expo Route
 - API contracts: [`../nexhand-docs/API-M0.md`](../nexhand-docs/API-M0.md),
   [`../nexhand-docs/API-M1.md`](../nexhand-docs/API-M1.md) (M1a), [`../nexhand-docs/API-M2.md`](../nexhand-docs/API-M2.md)
   (M2a, Buyer Protection), [`../nexhand-docs/API-M3.md`](../nexhand-docs/API-M3.md) (M3, yard sales),
-  [`../nexhand-docs/API-M4.md`](../nexhand-docs/API-M4.md) (M4, pop-ups and organizers); M1b endpoints are in nexhand-api's `openapi.json` (authoritative) and the handler docs in
+  [`../nexhand-docs/API-M4.md`](../nexhand-docs/API-M4.md) (M4, pop-ups and organizers),
+  [`../nexhand-docs/API-M5.md`](../nexhand-docs/API-M5.md) (M5, markets and storefronts); M1b endpoints are in nexhand-api's `openapi.json` (authoritative) and the handler docs in
   `chat.rs`, `notifications.rs`, `realtime.rs`, `momo.rs`
 
 ## What's in M0
@@ -138,6 +139,31 @@ Creating and editing pop-ups, venues and table types stays on the **web console*
 | **Listings and orders:** an item at a pop-up (`Item.event.type`) says “At your table: <pop-up>” and opens the pop-up; a pre-order at a pop-up (`Order.event.type`) reads “Pick up at the seller's table at the pop-up”, with the venue address and Open map, and links to the pop-up | `listings/[id].tsx`, `orders/[id].tsx` |
 | **Payouts:** kinds `organizer` (table fees) and `deposit` (no-show deposit); rows open the booking (`booking_id`) or the organizer view (`event_id`) | `payouts.tsx` |
 
+## What's in M5 (markets and storefronts)
+
+A market is an organizer's recurring market at a public venue where vendors rent a stall by the month
+([API-M5.md](../nexhand-docs/API-M5.md)). It is an `Event` with `type: "market"` and a weekly `recurrence`; stalls
+are monthly subscriptions paid ahead with the existing payment screen. Verified sellers and stall holders get a
+storefront that members can follow. Creating a market and editing its rule, venue and stall types stays on the web
+console, like M4.
+
+| Area | Where |
+|---|---|
+| **Discovery:** the events list has a **Markets** chip (`?type=market`; Discover has a **Markets** chip too). Market cards show the venue, vendor count, stalls left, “Stalls from … a month”, the rule in words and the next day (`recurrence`, `next_day`, `vendor_count` from the `events` index). Items at a market carry “At <market>” | `yard-sales.tsx`, `components/event-bits.tsx` |
+| **Market page** (public, deep link `nexhand://market/<id>`, Share): cover, the weekly rule in plain words (“Every Saturday, 07:00–16:00, until 21 Feb”; every N weeks; “from …” before the first day), next day, the coming days with cancelled ones (`recurrence.skip`) marked “No market”, venue with address, Open map and pin, organizer, description, **stall types** (monthly fee, left of total), your stall (`my_stall`), **vendors** (→ their storefront, or profile when they have none), RSVP, Report, items at the market. Yard sale / pop-up routes redirect markets here. Refreshes on `event.updated` / `stall.updated` | `market/[id].tsx`, `components/market-bits.tsx`, `lib/markets.ts` |
+| **Take a stall:** confirm sheet (first month, the hold from `GET /v1/pricing` → `market.hold_minutes`, approval mode, monthly renewal and grace, cancel rules) → `POST /v1/events/{id}/stalls` → the payment screen (`stall_subscription`: hold countdown for the first month, “View stall”, **Try again** → `POST /v1/stalls/{id}/pay` for the first month or `/renew` for later ones) or straight to the stall when it's free. `own_event`, `stalls_closed`, `sold_out`, `already_subscribed`, `blocked`, `profile_incomplete` are translated | `market/[id].tsx`, `payment/[id].tsx` |
+| **My stalls** (Profile): current / past (`GET /v1/me/stalls`), cursor, refetch on `stall.updated` | `stalls/index.tsx` |
+| **Stall (vendor):** status and what it means; hold countdown + **Pay**; approval deadline; **paid through** and grace (“kept until …”); the **next month** (`renewal`: dates, amount, pay by) → `POST /v1/stalls/{id}/renew` → payment (or the open renewal payment); **months** (`periods` with their states: held, settled, refunded); **items at the stall** (attach: the M3 picker with `stallId` → `POST /v1/stalls/{id}/items`, `failed` reasons listed; remove warns that a stall-covered item goes back to draft); **cancel** with the consequence spelled out (pending: everything back; active: stays until `paid_through`, a month paid ahead refunded, the current one not; grace: ends now) and **Keep my stall** (`resume`) while `cancel_at_period_end`; ended / cancelled / rejected with who and why (`unpaid`, `market_ended` in words) | `stalls/[id].tsx`, `my-yard-sales/attach.tsx` |
+| **Stall (organizer):** the vendor, approve, **reject with a reason** (full refund), **end with a reason** (every unsettled month refunded) | `stalls/[id].tsx` |
+| **Organizer:** Pop-ups / Markets chips (`GET /v1/me/events?type=market`). **Organizer market view:** status, rule, the `market_summary` (stalls taken, by status, monthly fees, held, settled, 15 % commission, paid out), the coming days with **Cancel this day** (optional reason → `POST /v1/events/{id}/days/{date}/cancel`; `already_started`, `last_market_day` translated), stalls by status (`GET /v1/events/{id}/stalls`) with Approve in the row; links to the public page and the web console. Payouts and settlement notices for a market land here (the pop-up organizer view redirects) | `organizer/index.tsx`, `organizer/market/[id].tsx` |
+| **Seller verification** (Profile): the pitch, ID front (required), back (optional), selfie (front camera), uploaded with purpose `kyc` (private, `object_key`) → `POST /v1/me/verification`; status pending / approved / rejected or revoked with the reason, and **Apply again**. The session's roles are re-read (`GET /v1/me`) when the badge changes. The document picker is shared with the organizer application | `verification.tsx`, `components/kyc-docs.tsx`, `organizer/apply.tsx` |
+| **Storefront** (public, deep link `nexhand://s/<slug>`, Share): banner, avatar, Verified badge, name, sector, followers / items / sales, bio, **Follow / Following** (`POST/DELETE /v1/users/{id}/follow`; guests get the login modal), the markets they're at with the next day, link to the member profile, and their live items (Meilisearch `seller.id`). Opened from profiles, item pages (`seller.storefront_slug`) and market vendors | `s/[slug].tsx`, `seller/[id].tsx`, `item/[id].tsx` |
+| **My storefront** (Profile): eligibility (verified, or a running stall) and what to do if not; hidden when no longer eligible; closed (saving reopens); taken down by Nexhand with the reason (no editing). Banner (upload purpose `storefront_banner`, 3:1 crop), name, address (slug suggested from the name, checked locally: 3–30 of a–z, 0–9, single hyphens; `slug_taken` translated), bio (≤ 600), sector → `PUT /v1/me/storefront`; **Close** → `DELETE` | `my-storefront.tsx` |
+| **Following** (Profile): `GET /v1/me/following`, newest first, cursor → storefront | `following.tsx` |
+| **Listings and orders:** an item at a stall (`event.type: market` or `covered_by: stall_subscription`) says “At your stall: <market>” (no listing fee while paid, 14 days after) and opens the market; a pre-order at a market reads “Pick up at the seller's stall at the market” | `listings/[id].tsx`, `orders/[id].tsx` |
+| **Notifications:** `verification.*` → Verification; `storefront.new_items` → the storefront (“N new items, including …”, titled with the storefront's name), `storefront.removed` / `restored` → My storefront; `market.tomorrow` (with the followed vendors' names) / `market.day_cancelled` → the market; `stall.*` and `payment.*` with `stall_id` → the stall (vendor or organizer copy: `stall.lapsed` / `stall.ended` by `role` and `by`); `event.*` with `type: market` → the market or the organizer market view; `event.settled` for a market → the organizer market view. Push taps behave the same. Realtime `stall.updated` refreshes the market, stall, my stalls and organizer screens | `lib/notification-links.ts`, `notifications.tsx` |
+| **Payouts:** refunds with `stall_id` read “Stall refund” and open the stall; organizer payouts read “Table and stall fees” | `payouts.tsx` |
+
 Camera: `expo-camera` is configured in `app.json` (camera usage string shared with expo-image-picker, no microphone,
 barcode scanner on). Rebuild native apps after pulling; Expo Go includes expo-camera.
 
@@ -214,13 +240,18 @@ src/
     pop-up/[id]                                                     # public (M4)
     bookings/index bookings/[id]                                    # signed in (M4): seller and organizer
     organizer/index organizer/[id] organizer/check-in organizer/apply
+    market/[id] s/[slug]                                            # public (M5): market page, storefront
+    stalls/index stalls/[id] organizer/market/[id]                  # signed in (M5): vendor and organizer
+    verification my-storefront following
   components/           # ui, common (states, chips, badges), item-card, item-feed, item-form, picker,
                         # search-header, chat-bits, login-prompt, notification-bell,
                         # order-bits (cart icon, order rows, countdown), evidence-photos,
                         # area-map / items-map / location-picker (+ .web.tsx),
                         # event-bits (status, schedule, cards, item badge, bundle prompt),
                         # event-form, schedule-editor,
-                        # booking-bits (booking status, rows, check-in QR pass, table types; M4)
+                        # booking-bits (booking status, rows, check-in QR pass, table types; M4),
+                        # market-bits (stall status, rows, stall types, rule, days, vendors; M5),
+                        # kyc-docs (identity document picker + upload; M4/M5)
   constants/theme.ts
   lib/
     api.ts              # typed client, refresh-and-retry
@@ -240,6 +271,7 @@ src/
     orders.ts           # cart, checkout (Idempotency-Key), orders, disputes, payouts (API, M2a)
     events.ts           # yard sales: host endpoints, RSVPs, suggestion; Kigali-time schedule helpers (M3)
     bookings.ts         # pop-ups: bookings, check-in, organizer application, my pop-ups, web console link (M4)
+    markets.ts          # stalls, market days, verification, storefronts, follows; the rule in words, slugs (M5)
     cart.tsx            # CartProvider / useCart (header count)
     clock.ts            # useNow for countdowns
     browse.tsx          # shared search text + filters
@@ -262,11 +294,16 @@ src/
 - Quantity can only be set when creating; afterwards it's changed with the stock action (`PATCH /v1/items/{id}`
   ignores `quantity`).
 - Android Google Maps key not configured for dev/store builds (see above).
-- Kinyarwanda strings for M1a, M1b, M2a, M2b, M3 and M4 are a first draft and need native-speaker review (including
-  the short weekday / month names used for yard sale dates, and the M4 pop-up / booking / check-in wording).
+- Kinyarwanda strings for M1a, M1b, M2a, M2b, M3, M4 and M5 are a first draft and need native-speaker review
+  (including the short weekday / month names used for yard sale dates, the M4 pop-up / booking / check-in wording,
+  and the M5 market rule sentence (“Buri …”, full weekday names), stall, storefront and verification wording).
 - Yard sales: the schedule editor uses typed dates and times (no native date picker dependency); there are no
   yard sale pins on the Map tab yet, and no “this weekend” filter.
 - Typed routes: after adding routes, `.expo/types/router.d.ts` is regenerated by `npx expo start`.
+- M5: no market creation or rule editing in the app (web console). No storefront search screen yet (the
+  `storefronts` index exists); the Map tab has no market pins. A storefront's avatar is the member's profile photo.
+  Stall screens, verification and the storefront editor were type-checked and bundled but not run against the API
+  or on a device.
 - M4: no venue, pop-up or table editing in the app (web console); no PDF picker for the RDB certificate (photo only
   in the app). Check-in errors name the seller only in the API's `detail` text, which the result card shows. The
   check-in screen and QR were type-checked and bundled but not run on a device.

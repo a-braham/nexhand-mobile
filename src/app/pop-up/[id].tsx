@@ -48,7 +48,7 @@ export default function PopUpScreen() {
     try {
       const next = await eventsApi.get(id);
       if (next.type !== 'pop_up') {
-        router.replace({ pathname: '/yard-sale/[id]', params: { id } });
+        router.replace({ pathname: next.type === 'market' ? '/market/[id]' : '/yard-sale/[id]', params: { id } });
         return;
       }
       setEvent(next);

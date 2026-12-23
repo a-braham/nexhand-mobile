@@ -41,7 +41,15 @@ export type ListResponse<T> = { data: T[] };
 /** Cursor-paginated list (API-M1.md, "Pagination"). */
 export type Page<T> = { data: T[]; next_cursor?: string | null };
 
-export type UploadPurpose = 'avatar' | 'item_photo' | 'evidence' | 'event_cover' | 'venue_photo' | 'kyc';
+export type UploadPurpose =
+  | 'avatar'
+  | 'item_photo'
+  | 'evidence'
+  | 'event_cover'
+  | 'venue_photo'
+  | 'kyc'
+  /** M5: a storefront's banner (public, like item photos). */
+  | 'storefront_banner';
 /** `kyc` also takes `application/pdf` (API-M4.md "Documents"). */
 export type UploadContentType = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
 export type UploadRequest = {
@@ -66,7 +74,15 @@ export type ItemStatus =
   | 'archived'
   | 'removed';
 
-export type CoveredBy = 'fee' | 'free_band' | 'free_quota' | 'yard_sale_pass' | 'leftover_grace' | 'table_booking';
+export type CoveredBy =
+  | 'fee'
+  | 'free_band'
+  | 'free_quota'
+  | 'yard_sale_pass'
+  | 'leftover_grace'
+  | 'table_booking'
+  /** M5: an item at a paid market stall (no listing fee). */
+  | 'stall_subscription';
 
 export type LatLng = Schemas['LatLng'];
 export type PhotoIn = Schemas['PhotoIn'];
@@ -90,7 +106,9 @@ export type PaymentPurpose =
   | 'boost'
   | 'order_escrow'
   | 'yard_sale_pass'
-  | 'table_fee';
+  | 'table_fee'
+  /** M5: one month of a market stall (`ref_type: stall_period`, `details.stall_id`). */
+  | 'stall_subscription';
 
 export type PaymentMethod = 'mock' | 'manual' | 'telerivet' | 'momo_openapi';
 
@@ -209,7 +227,27 @@ export type NotificationKind =
   | 'booking.contested'
   | 'booking.contest_resolved'
   | 'booking.late_payment'
-  | 'event.settled';
+  | 'event.settled'
+  // M5 (API-M5.md)
+  | 'verification.approved'
+  | 'verification.rejected'
+  | 'verification.revoked'
+  | 'storefront.removed'
+  | 'storefront.restored'
+  | 'storefront.new_items'
+  | 'market.tomorrow'
+  | 'market.day_cancelled'
+  | 'stall.requested'
+  | 'stall.new'
+  | 'stall.renewed'
+  | 'stall.cancelled'
+  | 'stall.lapsed'
+  | 'stall.approved'
+  | 'stall.rejected'
+  | 'stall.renewal_due'
+  | 'stall.grace'
+  | 'stall.ended'
+  | 'stall.late_payment';
 
 /** Fields depend on the kind (nexhand-api notifications.rs). */
 export type NotificationPayload = {
@@ -242,18 +280,38 @@ export type NotificationPayload = {
   leftovers?: number;
   // M4 (API-M4.md "Notifications")
   /** event.*: which kind of event. */
-  type?: 'yard_sale' | 'pop_up';
+  type?: 'yard_sale' | 'pop_up' | 'market';
   booking_id?: string;
   application_id?: string;
   /** Table type name. */
   table?: string;
   seller_name?: string;
-  /** `booking.cancelled`: who cancelled. */
-  by?: 'seller' | 'organizer' | 'staff' | 'system';
+  /** `booking.cancelled` / `stall.ended`: who cancelled or ended it. */
+  by?: 'seller' | 'organizer' | 'staff' | 'system' | 'vendor';
   refund_rwf?: number;
   deposit_rwf?: number;
   payout_rwf?: number;
   contest_until?: string;
+  // M5 (API-M5.md "Notifications")
+  stall_id?: string;
+  stall_type?: string;
+  vendor_name?: string;
+  /** `stall.renewal_due`: the date (YYYY-MM-DD) to pay by, and how many days are left. */
+  due_on?: string;
+  days_left?: number;
+  /** `stall.grace`: the last day (YYYY-MM-DD) the stall is kept. */
+  grace_until?: string;
+  /** `market.day_cancelled`: the cancelled day (YYYY-MM-DD). */
+  date?: string;
+  /** `market.tomorrow`: the vendors there that this member follows. */
+  followed_vendors?: string[];
+  /** `storefront.new_items`. */
+  seller_id?: string;
+  slug?: string;
+  name?: string;
+  count?: number;
+  item_ids?: string[];
+  titles?: string[];
 };
 
 export type AppNotification = Omit<Schemas['Notification'], 'kind' | 'payload'> & {
@@ -284,6 +342,8 @@ export type RealtimeEvent =
       status?: BookingStatus;
       deposit_state?: DepositState;
     }
+  /** To the vendor and the organizer after every stall change (API-M5.md §4). */
+  | { type: 'stall.updated'; stall_id: string; event_id: string; status: StallStatus }
   /** Client-side: the socket (re)connected, so anything may have been missed — refetch. */
   | { type: 'resync' };
 
@@ -380,7 +440,7 @@ export type PayoutMethod = Schemas['PayoutMethod'];
 
 // --- Yard sales (M3, API-M3.md) ----------------------------------------------------------
 
-export type EventType = 'yard_sale' | 'pop_up';
+export type EventType = 'yard_sale' | 'pop_up' | 'market';
 export type EventStatus =
   | 'draft'
   | 'in_review'
@@ -400,13 +460,18 @@ export type EventSession = Schemas['Session'];
 export type EventHost = Schemas['EventHost'];
 
 /** The API's `Event` (named so it doesn't shadow the DOM `Event`). */
-export type SaleEvent = Omit<Schemas['Event'], 'type' | 'status' | 'address_visible' | 'booking_mode' | 'my_booking'> & {
+export type SaleEvent = Omit<
+  Schemas['Event'],
+  'type' | 'status' | 'address_visible' | 'booking_mode' | 'my_booking' | 'my_stall'
+> & {
   type: EventType | (string & {});
   status: EventStatus;
   address_visible?: AddressVisible | null;
   /** Pop-ups only (API-M4.md). */
   booking_mode?: BookingMode | null;
   my_booking?: MyBooking | null;
+  /** Markets only (API-M5.md §3): the viewer's live stall. */
+  my_stall?: { id: string; status: StallStatus } | null;
 };
 
 export type CreateEvent = Omit<Schemas['CreateEvent'], 'type'> & { type: EventType };
@@ -475,6 +540,50 @@ export type BookingAttachResult = { booking: Booking; attached: string[]; failed
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
 export type OrganizerApplication = Omit<Schemas['OrganizerApplication'], 'status'> & { status: ApplicationStatus };
 export type NewApplication = Schemas['NewApplication'];
+
+// --- Markets, stalls, storefronts, verification (M5, API-M5.md) ---------------------------
+
+export type VerificationStatus = 'pending' | 'approved' | 'rejected' | 'revoked';
+export type Verification = Omit<Schemas['Verification'], 'status'> & { status: VerificationStatus };
+export type NewVerification = Schemas['NewVerification'];
+
+export type Storefront = Schemas['Storefront'];
+export type StorefrontMarket = Schemas['StorefrontMarket'];
+export type MyStorefront = Schemas['MyStorefront'];
+export type PutStorefront = Schemas['PutStorefront'];
+export type StorefrontCard = Schemas['StorefrontCard'];
+export type FollowState = Schemas['FollowState'];
+
+/** The weekly rule of a market. `weekdays` are ISO (1 Monday … 7 Sunday); dates are Kigali days. */
+export type Recurrence = Schemas['Recurrence'];
+export type Vendor = Schemas['Vendor'];
+export type MarketSummary = Schemas['MarketSummary'];
+
+export type StallStatus =
+  | 'pending_payment'
+  | 'pending_approval'
+  | 'active'
+  | 'grace'
+  | 'ended'
+  | 'cancelled'
+  | 'rejected';
+/** `GET /v1/me/stalls?status=`: current = pending_payment, pending_approval, active, grace; past = the rest. */
+export type StallListFilter = StallStatus | 'current' | 'past';
+export const LIVE_STALL_STATUSES: StallStatus[] = ['pending_payment', 'pending_approval', 'active', 'grace'];
+export type PeriodStatus = 'pending' | 'paid' | 'settled' | 'refunded' | 'cancelled';
+export type StallPeriod = Omit<Schemas['StallPeriod'], 'status'> & { status: PeriodStatus };
+export type StallMarket = Omit<Schemas['StallMarket'], 'status'> & { status: EventStatus };
+export type StallRenewal = Schemas['Renewal'];
+export type StallEndedBy = 'vendor' | 'organizer' | 'staff' | 'system';
+
+export type Stall = Omit<Schemas['Stall'], 'status' | 'periods' | 'market' | 'ended_by'> & {
+  status: StallStatus;
+  periods: StallPeriod[];
+  market: StallMarket;
+  ended_by?: StallEndedBy | (string & {}) | null;
+};
+export type StallResult = { stall: Stall; payment?: Payment | null };
+export type StallAttachResult = { stall: Stall; attached: string[]; failed: AttachFailure[] };
 
 /** RFC 7807 problem body returned on errors. */
 export type Problem = {

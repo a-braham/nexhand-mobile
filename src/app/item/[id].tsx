@@ -267,6 +267,13 @@ export default function ItemScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
           </Pressable>
+          {item.seller.storefront_slug ? (
+            <Button
+              variant="link"
+              title={t('storefront.visit')}
+              onPress={() => router.push({ pathname: '/s/[slug]', params: { slug: item.seller.storefront_slug! } })}
+            />
+          ) : null}
 
           <Label variant="label">{t('item.area')}</Label>
           <AreaMap lat={item._geo.lat} lng={item._geo.lng} />

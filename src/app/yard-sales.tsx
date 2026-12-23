@@ -15,18 +15,23 @@ import { type EventDocument, type NearMe, searchEvents } from '@/lib/search';
 const PAGE = 20;
 const NEARBY_RADIUS_M = 5000;
 
-type Kind = 'yard_sale' | 'pop_up';
+type Kind = 'yard_sale' | 'pop_up' | 'market';
+
+const KINDS: Kind[] = ['yard_sale', 'pop_up', 'market'];
+const KIND_ICON = { yard_sale: 'home-outline', pop_up: 'grid-outline', market: 'storefront-outline' } as const;
 
 /**
- * Yard sales and pop-ups (Meilisearch `events`): published ones that haven't ended, soonest first.
- * `?type=pop_up` starts on pop-ups. Filters: kind, open now (yard sales only), and near me
+ * Yard sales, pop-ups and markets (Meilisearch `events`): published ones that haven't ended, soonest
+ * first. `?type=pop_up` / `?type=market` starts on that kind. Filters: kind, open now (yard sales only), and near me
  * (`_geoRadius`; reuses the browse location when it's set).
  */
 export default function YardSalesScreen() {
   const { t } = useI18n();
   const params = useLocalSearchParams<{ type?: string }>();
   const { filters } = useBrowse();
-  const [kind, setKind] = useState<Kind>(params.type === 'pop_up' ? 'pop_up' : 'yard_sale');
+  const [kind, setKind] = useState<Kind>(
+    params.type === 'pop_up' || params.type === 'market' ? params.type : 'yard_sale'
+  );
   const [openNowChoice, setOpenNow] = useState(false);
   // "Open now" is a yard sale switch; pop-ups don't use it (API-M4.md §3).
   const openNow = kind === 'yard_sale' && openNowChoice;
@@ -94,15 +99,18 @@ export default function YardSalesScreen() {
     }
   };
 
+  const kindTitle = (k: Kind) =>
+    k === 'market' ? t('markets.title') : k === 'pop_up' ? t('popUps.title') : t('yardSales.title');
+
   const header = (
     <View style={styles.header}>
-      <Stack.Screen options={{ title: kind === 'pop_up' ? t('popUps.title') : t('yardSales.title') }} />
+      <Stack.Screen options={{ title: kindTitle(kind) }} />
       <ChipRow>
-        {(['yard_sale', 'pop_up'] as Kind[]).map((k) => (
+        {KINDS.map((k) => (
           <Chip
             key={k}
-            icon={k === 'pop_up' ? 'grid-outline' : 'home-outline'}
-            label={k === 'pop_up' ? t('popUps.title') : t('yardSales.title')}
+            icon={KIND_ICON[k]}
+            label={kindTitle(k)}
             selected={kind === k}
             onPress={() => {
               if (k === kind) return;
@@ -112,7 +120,9 @@ export default function YardSalesScreen() {
           />
         ))}
       </ChipRow>
-      <Label variant="muted">{kind === 'pop_up' ? t('popUps.intro') : t('yardSales.intro')}</Label>
+      <Label variant="muted">
+        {kind === 'market' ? t('markets.intro') : kind === 'pop_up' ? t('popUps.intro') : t('yardSales.intro')}
+      </Label>
       <ChipRow>
         {kind === 'yard_sale' ? (
           <Chip
@@ -167,8 +177,10 @@ export default function YardSalesScreen() {
         events ? (
           <EmptyView
             icon="storefront-outline"
-            title={kind === 'pop_up' ? t('popUps.empty') : t('yardSales.empty')}
-            body={kind === 'pop_up' ? t('popUps.emptyHint') : t('yardSales.emptyHint')}
+            title={kind === 'market' ? t('markets.empty') : kind === 'pop_up' ? t('popUps.empty') : t('yardSales.empty')}
+            body={
+              kind === 'market' ? t('markets.emptyHint') : kind === 'pop_up' ? t('popUps.emptyHint') : t('yardSales.emptyHint')
+            }
             action={
               openNow || nearMe ? (
                 <Button

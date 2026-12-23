@@ -47,6 +47,11 @@ export default function OrganizerPopUpScreen() {
     try {
       const [next, page] = await Promise.all([eventsApi.get(id), bookingsApi.forEvent(id, { status: filter, limit: 30 })]);
       if (gen !== generation.current) return;
+      // Payouts and settlement notices don't say the type: markets have their own organizer view.
+      if (next.type === 'market') {
+        router.replace({ pathname: '/organizer/market/[id]', params: { id } });
+        return;
+      }
       setEvent(next);
       setBookings(page.data);
       setCursor(page.next_cursor ?? null);

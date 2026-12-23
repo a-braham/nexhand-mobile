@@ -1,6 +1,6 @@
 /**
  * Yard sale pieces (M3): status badge, schedule lines, cards and rows, the item badge, the bundle prompt.
- * Pop-ups (M4) share them: cards, rows and the badge open the pop-up page for `type: pop_up`.
+ * Pop-ups (M4) and markets (M5) share them: cards, rows and the badge open the page for their type.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
@@ -23,6 +23,7 @@ import {
 } from '@/lib/events';
 import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import { formatRecurrence } from '@/lib/markets';
 import type { EventDocument } from '@/lib/search';
 import type { EventStatus, SaleEvent, YardSaleSuggestion } from '@/lib/types';
 
@@ -88,9 +89,11 @@ export function YardSaleBadge({
   const { t } = useI18n();
   const day = kigaliWeekday(t, event.starts_at);
   const label =
-    event.type === 'pop_up'
-      ? t('popUp.itemBadge', { title: event.title ?? t('popUp.one'), day })
-      : t('yardSale.itemBadge', { day });
+    event.type === 'market'
+      ? t('market.itemBadge', { title: event.title ?? t('market.one') })
+      : event.type === 'pop_up'
+        ? t('popUp.itemBadge', { title: event.title ?? t('popUp.one'), day })
+        : t('yardSale.itemBadge', { day });
   const body = (
     <View style={styles.itemBadge}>
       <Ionicons name="storefront-outline" size={12} color={Colors.warning} />
@@ -116,6 +119,7 @@ export function EventCard({ event }: { event: EventDocument }) {
   const { t } = useI18n();
   const photos = event.cover?.url ? [event.cover.url] : event.preview_photos.slice(0, 1);
   const popUp = event.type === 'pop_up';
+  const market = event.type === 'market';
   return (
     <Pressable
       accessibilityRole="button"
@@ -132,14 +136,16 @@ export function EventCard({ event }: { event: EventDocument }) {
       <View style={styles.cardBody}>
         <View style={styles.badges}>
           {popUp ? <Badge label={t('popUp.one')} tone="info" /> : null}
+          {market ? <Badge label={t('market.one')} tone="info" /> : null}
+          {market && event.vendor_count ? <Badge label={t('market.vendorCount', { count: event.vendor_count })} /> : null}
           {event.open_now ? <Badge label={t('yardSale.openNow')} tone="brand" /> : null}
           <Badge label={t('yardSale.itemCount', { count: event.item_count })} />
-          {popUp && event.tables ? (
+          {(popUp || market) && event.tables ? (
             <Badge
               label={
                 event.tables.available > 0
-                  ? t('popUp.tablesLeft', { count: event.tables.available })
-                  : t('popUp.soldOut')
+                  ? t(market ? 'market.stallsLeft' : 'popUp.tablesLeft', { count: event.tables.available })
+                  : t(market ? 'market.full' : 'popUp.soldOut')
               }
               tone={event.tables.available > 0 ? 'brand' : 'warning'}
             />
@@ -148,7 +154,7 @@ export function EventCard({ event }: { event: EventDocument }) {
         <Label style={styles.cardTitle} numberOfLines={2}>
           {event.title}
         </Label>
-        {popUp && event.venue ? (
+        {(popUp || market) && event.venue ? (
           <Label numberOfLines={1} style={styles.bold}>
             {event.venue.name}
           </Label>
@@ -161,11 +167,29 @@ export function EventCard({ event }: { event: EventDocument }) {
             {t('popUp.tablesFrom', { amount: formatRwf(event.tables.from_rwf) })}
           </Label>
         ) : null}
-        {event.schedule.slice(0, 3).map((s, i) => (
-          <Label key={i} style={styles.small} numberOfLines={1}>
-            {formatSession(t, s)}
+        {market && event.tables ? (
+          <Label variant="muted" style={styles.small} numberOfLines={1}>
+            {t('market.stallsFrom', { amount: formatRwf(event.tables.from_rwf) })}
           </Label>
-        ))}
+        ) : null}
+        {market && event.recurrence ? (
+          <Label style={styles.small} numberOfLines={2}>
+            {formatRecurrence(t, event.recurrence)}
+          </Label>
+        ) : null}
+        {market ? (
+          event.next_day ? (
+            <Label style={[styles.small, styles.bold]} numberOfLines={1}>
+              {t('market.nextDay', { day: formatSession(t, event.next_day) })}
+            </Label>
+          ) : null
+        ) : (
+          event.schedule.slice(0, 3).map((s, i) => (
+            <Label key={i} style={styles.small} numberOfLines={1}>
+              {formatSession(t, s)}
+            </Label>
+          ))
+        )}
       </View>
     </Pressable>
   );
@@ -191,7 +215,7 @@ export function EventRow({ event, onPress }: { event: SaleEvent; onPress: () => 
           {event.title}
         </Label>
         <Label variant="muted" numberOfLines={1}>
-          {formatKigaliDay(t, event.starts_at)} · {event.venue?.name ?? event.sector}
+          {formatKigaliDay(t, event.next_day?.starts_at ?? event.starts_at)} · {event.venue?.name ?? event.sector}
         </Label>
         <View style={styles.badges}>
           <EventStatusBadge status={event.status} />

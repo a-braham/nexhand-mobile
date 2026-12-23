@@ -203,8 +203,20 @@ export type EventDocument = {
   host: { id: string; name: string; avatar_url?: string | null; verified: boolean };
   /** Pop-ups only. */
   venue: { id: string; name: string; address: string } | null;
-  /** Pop-ups only: the cheapest table and how many tables are left. */
+  /** Pop-ups: the cheapest table and how many tables are left. Markets: the cheapest stall a month. */
   tables: { from_rwf: number; available: number } | null;
+  /** Markets only (API-M5.md "Search"): the weekly rule (without `skip`) and how many vendors. */
+  recurrence?: {
+    weekdays: number[];
+    every_weeks?: number;
+    start_time: string;
+    end_time: string;
+    first_day: string;
+    last_day: string;
+  } | null;
+  vendor_count?: number;
+  /** The next session / market day that hasn't ended (all types). */
+  next_day?: { starts_at: number; ends_at: number } | null;
 };
 
 export function eventsIndex() {
@@ -213,7 +225,7 @@ export function eventsIndex() {
 
 export type EventPage = { hits: EventDocument[]; total: number; offset: number };
 
-/** Yard sales or pop-ups still to come or running (`ends_at > now`), soonest first. */
+/** Yard sales, pop-ups or markets still to come or running (`ends_at > now`), soonest first. */
 export async function searchEvents({
   type = 'yard_sale',
   q = '',
@@ -222,7 +234,7 @@ export async function searchEvents({
   offset = 0,
   limit = 20,
 }: {
-  type?: 'yard_sale' | 'pop_up';
+  type?: EventType;
   q?: string;
   openNow?: boolean;
   nearMe?: NearMe | null;

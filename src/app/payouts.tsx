@@ -133,7 +133,7 @@ export default function PayoutsScreen() {
           <ListRow
             key={p.id}
             icon={p.kind === 'refund' ? 'return-down-back-outline' : 'cash-outline'}
-            title={`${t(PAYOUT_KIND[p.kind] ?? 'payouts.kindSale')} · ${formatRwf(p.amount_rwf)}`}
+            title={`${t(p.kind === 'refund' && p.stall_id ? 'payouts.kindStallRefund' : (PAYOUT_KIND[p.kind] ?? 'payouts.kindSale'))} · ${formatRwf(p.amount_rwf)}`}
             subtitle={[
               formatPhone(p.msisdn),
               formatDateTime(p.sent_at ?? p.created_at, locale),
@@ -145,7 +145,9 @@ export default function PayoutsScreen() {
             onPress={
               p.order_id
                 ? () => router.push({ pathname: '/orders/[id]', params: { id: p.order_id! } })
-                : p.booking_id
+                : p.stall_id
+                  ? () => router.push({ pathname: '/stalls/[id]', params: { id: p.stall_id! } })
+                  : p.booking_id
                   ? () => router.push({ pathname: '/bookings/[id]', params: { id: p.booking_id! } })
                   : p.event_id
                     ? () => router.push({ pathname: '/organizer/[id]', params: { id: p.event_id! } })

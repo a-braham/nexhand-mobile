@@ -17,9 +17,10 @@ import { formatPhone } from '@/lib/phone';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import { bookingsApi } from '@/lib/bookings';
 import { eventsApi } from '@/lib/events';
+import { marketErrorMessage, stallsApi } from '@/lib/markets';
 import { listings, payments, ussdUrl } from '@/lib/listings';
 import { ordersApi } from '@/lib/orders';
-import type { ListingResult, Payment } from '@/lib/types';
+import type { ListingResult, Payment, Stall } from '@/lib/types';
 
 const POLL_MS = 3000;
 
@@ -52,12 +53,17 @@ export default function PaymentScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [focused, setFocused] = useState(true);
   const [promptPhone, setPromptPhone] = useState(() => formatPhone(me.phone));
+  /** Market stall payments (API-M5.md §4): the stall, to tell the first month (held stall) from a renewal. */
+  const [stall, setStall] = useState<Stall | null>(null);
 
 
   const load = useCallback(async () => {
     try {
-      setPayment(await payments.get(id));
+      const next = await payments.get(id);
+      setPayment(next);
       setError(null);
+      const stallId = next.purpose === 'stall_subscription' ? next.details.stall_id : null;
+      if (typeof stallId === 'string') setStall(await stallsApi.get(stallId).catch(() => null));
     } catch (e) {
       setError(errorMessage(t, e));
     }
@@ -86,7 +92,7 @@ export default function PaymentScreen() {
     try {
       await task();
     } catch (e) {
-      setActionError(errorMessage(t, e));
+      setActionError(isStall ? marketErrorMessage(t, e) : errorMessage(t, e));
     } finally {
       setBusy(null);
     }
@@ -101,6 +107,11 @@ export default function PaymentScreen() {
   const isEvent = payment.purpose === 'yard_sale_pass' || payment.ref_type === 'event';
   /** Pop-up table (API-M4.md): fee + deposit; the table is held while the payment is open. Try again → `POST /v1/bookings/{id}/pay`. */
   const isBooking = payment.purpose === 'table_fee' || payment.ref_type === 'booking';
+  /** Market stall month (API-M5.md §4): `details.stall_id`; Try again → pay (first month) or renew. */
+  const stallId = typeof payment.details.stall_id === 'string' ? payment.details.stall_id : null;
+  const isStall = payment.purpose === 'stall_subscription' && !!stallId;
+  /** The first month holds the stall for a short while; renewals are paid by a date instead. */
+  const stallHold = isStall && (stall?.status ?? 'pending_payment') === 'pending_payment';
   const isPrompt = instructions.request_to_pay || instructions.method === 'momo_openapi';
   const txRequired = instructions.needs_transaction_id;
   const txOptional = !txRequired && instructions.can_submit_transaction_id;
@@ -149,6 +160,17 @@ export default function PaymentScreen() {
         else router.replace({ pathname: '/payment/[id]', params: { id: next.id } });
         return;
       }
+      if (isStall && stallId) {
+        // First month: the open payment, or a new one while the hold lasts (409 stall_not_payable).
+        // Later months: the open renewal payment, or a new one (409 not_renewable).
+        const current = await stallsApi.get(stallId);
+        const result = current.status === 'pending_payment' ? await stallsApi.pay(stallId) : await stallsApi.renew(stallId);
+        const next = result.payment;
+        if (!next) router.dismissTo({ pathname: '/stalls/[id]', params: { id: stallId } });
+        else if (next.id === payment.id) setPayment(next);
+        else router.replace({ pathname: '/payment/[id]', params: { id: next.id } });
+        return;
+      }
       if (isBooking) {
         // The open payment, or a new one while the hold lasts; 409 booking_not_payable after.
         const next = await bookingsApi.pay(payment.ref_id);
@@ -194,6 +216,7 @@ export default function PaymentScreen() {
 
   const openOrder = () => router.dismissTo({ pathname: '/orders/[id]', params: { id: payment.ref_id } });
   const openEvent = () => router.dismissTo({ pathname: '/my-yard-sales/[id]', params: { id: payment.ref_id } });
+  const openStall = () => router.dismissTo({ pathname: '/stalls/[id]', params: { id: stallId ?? '' } });
   const openBooking = () => router.dismissTo({ pathname: '/bookings/[id]', params: { id: payment.ref_id } });
   const openListing = () => router.dismissTo({ pathname: '/listings/[id]', params: { id: payment.ref_id } });
 
@@ -221,12 +244,12 @@ export default function PaymentScreen() {
 
       {payment.status === 'pending' ? (
         <>
-          {isOrder || isBooking ? (
+          {isOrder || isBooking || stallHold ? (
             <View style={styles.centerBox}>
               <Countdown
                 until={payment.expires_at}
-                label={isBooking ? t('booking.holdLeft') : t('order.holdLeft')}
-                expired={isBooking ? t('booking.holdOver') : t('order.holdOver')}
+                label={stallHold ? t('stall.holdLeft') : isBooking ? t('booking.holdLeft') : t('order.holdLeft')}
+                expired={stallHold ? t('stall.holdOver') : isBooking ? t('booking.holdOver') : t('order.holdOver')}
               />
             </View>
           ) : (
@@ -367,7 +390,7 @@ export default function PaymentScreen() {
 
       {actionError ? <Label variant="error">{actionError}</Label> : null}
 
-      {payment.status !== 'pending' && payment.status !== 'confirmed' && payment.status !== 'cancelled' && (isItem || isOrder || isEvent || isBooking) ? (
+      {payment.status !== 'pending' && payment.status !== 'confirmed' && payment.status !== 'cancelled' && (isItem || isOrder || isEvent || isBooking || isStall) ? (
         <Button title={t('payment.tryAgain')} onPress={retry} loading={busy === 'retry'} />
       ) : null}
       {isItem ? <Button variant="secondary" title={t('payment.viewListing')} onPress={openListing} /> : null}
@@ -383,6 +406,13 @@ export default function PaymentScreen() {
           variant={payment.status === 'confirmed' ? 'primary' : 'secondary'}
           title={t('payment.viewOrder')}
           onPress={openOrder}
+        />
+      ) : null}
+      {isStall ? (
+        <Button
+          variant={payment.status === 'confirmed' ? 'primary' : 'secondary'}
+          title={t('payment.viewStall')}
+          onPress={openStall}
         />
       ) : null}
       {isBooking ? (

@@ -107,6 +107,12 @@ export default function SellerScreen() {
           {blocked ? <Badge label={t('block.youBlocked')} tone="danger" /> : null}
         </View>
       </View>
+      {profile?.storefront_slug ? (
+        <Button
+          title={t('storefront.visit')}
+          onPress={() => router.push({ pathname: '/s/[slug]', params: { slug: profile.storefront_slug! } })}
+        />
+      ) : null}
       {!self && !missing ? (
         <View style={styles.actions}>
           <View style={styles.fill}>

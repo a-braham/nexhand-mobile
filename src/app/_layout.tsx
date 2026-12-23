@@ -70,6 +70,9 @@ function RootNavigator() {
       <Stack.Screen name="yard-sale/[id]" options={pushed} />
       {/* M4: pop-ups are public too; booking a table asks guests to log in. */}
       <Stack.Screen name="pop-up/[id]" options={pushed} />
+      {/* M5: markets and storefronts are public; taking a stall or following asks guests to log in. */}
+      <Stack.Screen name="market/[id]" options={pushed} />
+      <Stack.Screen name="s/[slug]" options={pushed} />
       {/* Signed-in only. Every such route is listed here: routes left out would not be protected. */}
       <Stack.Protected guard={!!user} redirectTo="login">
         <Stack.Screen name="report" options={{ ...sheet, title: t('report.title') }} />
@@ -106,6 +109,13 @@ function RootNavigator() {
         <Stack.Screen name="organizer/[id]" options={{ ...pushed, title: t('popUp.one') }} />
         <Stack.Screen name="organizer/check-in" options={{ ...pushed, title: t('organizer.checkIn') }} />
         <Stack.Screen name="organizer/apply" options={{ ...pushed, title: t('apply.title') }} />
+        {/* M5: verification, storefronts, follows, stalls */}
+        <Stack.Screen name="verification" options={{ ...pushed, title: t('verification.title') }} />
+        <Stack.Screen name="my-storefront" options={{ ...pushed, title: t('storefront.mine') }} />
+        <Stack.Screen name="following" options={{ ...pushed, title: t('following.title') }} />
+        <Stack.Screen name="stalls/index" options={{ ...pushed, title: t('stalls.title') }} />
+        <Stack.Screen name="stalls/[id]" options={{ ...pushed, title: t('stall.title') }} />
+        <Stack.Screen name="organizer/market/[id]" options={{ ...pushed, title: t('market.one') }} />
       </Stack.Protected>
     </Stack>
   );

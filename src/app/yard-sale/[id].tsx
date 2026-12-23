@@ -45,6 +45,10 @@ export default function YardSaleScreen() {
         router.replace({ pathname: '/pop-up/[id]', params: { id } });
         return;
       }
+      if (next.type === 'market') {
+        router.replace({ pathname: '/market/[id]', params: { id } });
+        return;
+      }
       setEvent(next);
       setError(null);
     } catch (e) {

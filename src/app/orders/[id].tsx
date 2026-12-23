@@ -134,13 +134,17 @@ export default function OrderScreen() {
     }
   };
 
+  /** Where a pre-order at an event is picked up, by the event's type. */
+  const pickupLabel = (type: string) =>
+    type === 'market' ? t('order.marketPickup') : type === 'pop_up' ? t('order.popUpPickup') : t('order.yardSalePickup');
+
   const openEventMaps = async () => {
     const ev = order.event;
     if (!ev?.address) return;
     try {
       await Linking.openURL(mapsUrl(ev.location, ev.address));
     } catch {
-      notify(ev.type === 'pop_up' ? t('order.popUpPickup') : t('order.yardSalePickup'), ev.address);
+      notify(pickupLabel(ev.type), ev.address);
     }
   };
 
@@ -208,13 +212,13 @@ export default function OrderScreen() {
       {order.event ? (
         <View style={styles.eventBox}>
           <Label variant="label">
-            {order.event.type === 'pop_up' ? t('order.popUpPickup') : t('order.yardSalePickup')}
+            {pickupLabel(order.event.type)}
           </Label>
           <Pressable
             accessibilityRole="link"
             onPress={() => router.push({ pathname: eventPath(order.event!.type), params: { id: order.event!.id } })}
             style={styles.eventTitle}>
-            <Ionicons name={order.event.type === 'pop_up' ? 'grid-outline' : 'storefront-outline'} size={18} color={Colors.brand} />
+            <Ionicons name={order.event.type === 'yard_sale' ? 'storefront-outline' : 'grid-outline'} size={18} color={Colors.brand} />
             <Label style={[styles.bold, styles.fill]}>{order.event.title}</Label>
             <Ionicons name="chevron-forward" size={16} color={Colors.textSecondary} />
           </Pressable>

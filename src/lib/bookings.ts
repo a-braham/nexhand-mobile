@@ -96,8 +96,9 @@ export function parseCheckInQr(text: string): { bookingId: string; code: string 
   return match ? { bookingId: match[1], code: match[2] } : null;
 }
 
-/** Where a pop-up or yard sale opens, by type. */
-export function eventPath(type: string | null | undefined): '/pop-up/[id]' | '/yard-sale/[id]' {
+/** Where a yard sale, pop-up or market opens, by type. */
+export function eventPath(type: string | null | undefined): '/pop-up/[id]' | '/yard-sale/[id]' | '/market/[id]' {
+  if (type === 'market') return '/market/[id]';
   return type === 'pop_up' ? '/pop-up/[id]' : '/yard-sale/[id]';
 }
 

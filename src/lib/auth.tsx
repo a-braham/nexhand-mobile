@@ -19,6 +19,8 @@ type AuthState = {
   requestCode: (phone: string) => Promise<OtpRequestResponse>;
   verifyCode: (phone: string, code: string) => Promise<TokenResponse>;
   updateMe: (changes: UpdateMe) => Promise<User>;
+  /** Re-read `GET /v1/me` (roles change when staff approve or revoke something). */
+  refreshUser: () => Promise<void>;
   logOut: () => Promise<void>;
   retryBoot: () => void;
 };
@@ -92,6 +94,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const me = await api.patch<User>('/v1/me', changes);
         setUser(me);
         return me;
+      },
+      refreshUser: async () => {
+        if (!currentSession()) return;
+        setUser(await api.get<User>('/v1/me'));
       },
       logOut: async () => {
         const session = currentSession();

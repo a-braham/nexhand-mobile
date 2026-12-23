@@ -30,6 +30,12 @@ export default function DiscoverScreen() {
           selected
           onPress={() => router.push({ pathname: '/yard-sales', params: { type: 'pop_up' } })}
         />
+        <Chip
+          icon="calendar-outline"
+          label={t('markets.title')}
+          selected
+          onPress={() => router.push({ pathname: '/yard-sales', params: { type: 'market' } })}
+        />
         {topLevel(categories.data ?? []).map((category) => (
           <Chip
             key={category.id}

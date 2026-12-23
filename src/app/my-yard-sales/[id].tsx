@@ -50,6 +50,11 @@ export default function HostYardSaleScreen() {
         else router.replace({ pathname: '/pop-up/[id]', params: { id } });
         return;
       }
+      if (next.type === 'market') {
+        if (next.host.id === me.id) router.replace({ pathname: '/organizer/market/[id]', params: { id } });
+        else router.replace({ pathname: '/market/[id]', params: { id } });
+        return;
+      }
       setEvent(next);
       setItems(attached);
       setError(null);

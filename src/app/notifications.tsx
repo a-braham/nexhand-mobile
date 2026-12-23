@@ -25,6 +25,10 @@ function iconFor(kind: string): IconName {
   if (kind.startsWith('event.')) return 'storefront-outline';
   if (kind.startsWith('booking.')) return 'grid-outline';
   if (kind.startsWith('organizer.')) return 'ribbon-outline';
+  if (kind.startsWith('verification.')) return 'shield-checkmark-outline';
+  if (kind.startsWith('storefront.')) return 'storefront';
+  if (kind.startsWith('market.')) return 'calendar-outline';
+  if (kind.startsWith('stall.')) return 'storefront-outline';
   return 'megaphone-outline';
 }
 

@@ -179,8 +179,9 @@ export async function searchItemsInBox(
 // --- Yard sales (API-M3.md "Search") -------------------------------------------------------
 
 /**
- * Document in the `events` index: published yard sales that haven't ended. `_geo` is the
- * public point (~400 m from the address): draw it as a circle, never a precise pin.
+ * Document in the `events` index: published yard sales and pop-ups that haven't ended.
+ * Yard sales: `_geo` is the public point (~400 m from the address): draw it as a circle, never a
+ * precise pin. Pop-ups (API-M4.md "Search"): `_geo` is the venue itself and `radius_m` is 0.
  */
 export type EventDocument = {
   id: string;
@@ -200,7 +201,10 @@ export type EventDocument = {
   item_count: number;
   preview_photos: string[];
   host: { id: string; name: string; avatar_url?: string | null; verified: boolean };
-  venue: unknown | null;
+  /** Pop-ups only. */
+  venue: { id: string; name: string; address: string } | null;
+  /** Pop-ups only: the cheapest table and how many tables are left. */
+  tables: { from_rwf: number; available: number } | null;
 };
 
 export function eventsIndex() {
@@ -209,14 +213,16 @@ export function eventsIndex() {
 
 export type EventPage = { hits: EventDocument[]; total: number; offset: number };
 
-/** Yard sales still to come or running (`ends_at > now`), soonest first. */
+/** Yard sales or pop-ups still to come or running (`ends_at > now`), soonest first. */
 export async function searchEvents({
+  type = 'yard_sale',
   q = '',
   openNow = false,
   nearMe = null,
   offset = 0,
   limit = 20,
 }: {
+  type?: 'yard_sale' | 'pop_up';
   q?: string;
   openNow?: boolean;
   nearMe?: NearMe | null;
@@ -224,7 +230,7 @@ export async function searchEvents({
   limit?: number;
 }): Promise<EventPage> {
   const now = Math.floor(Date.now() / 1000);
-  const filter = [`type = "yard_sale"`, `ends_at > ${now}`];
+  const filter = [`type = ${quote(type)}`, `ends_at > ${now}`];
   if (openNow) filter.push('open_now = true');
   if (nearMe) filter.push(`_geoRadius(${nearMe.lat}, ${nearMe.lng}, ${Math.round(nearMe.radiusM)})`);
   const res = await eventsIndex().search(q.trim(), {

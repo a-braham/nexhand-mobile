@@ -41,8 +41,9 @@ export type ListResponse<T> = { data: T[] };
 /** Cursor-paginated list (API-M1.md, "Pagination"). */
 export type Page<T> = { data: T[]; next_cursor?: string | null };
 
-export type UploadPurpose = 'avatar' | 'item_photo' | 'evidence' | 'event_cover';
-export type UploadContentType = 'image/jpeg' | 'image/png' | 'image/webp';
+export type UploadPurpose = 'avatar' | 'item_photo' | 'evidence' | 'event_cover' | 'venue_photo' | 'kyc';
+/** `kyc` also takes `application/pdf` (API-M4.md "Documents"). */
+export type UploadContentType = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
 export type UploadRequest = {
   purpose: UploadPurpose;
   content_type: UploadContentType;
@@ -65,7 +66,7 @@ export type ItemStatus =
   | 'archived'
   | 'removed';
 
-export type CoveredBy = 'fee' | 'free_band' | 'free_quota' | 'yard_sale_pass' | 'leftover_grace';
+export type CoveredBy = 'fee' | 'free_band' | 'free_quota' | 'yard_sale_pass' | 'leftover_grace' | 'table_booking';
 
 export type LatLng = Schemas['LatLng'];
 export type PhotoIn = Schemas['PhotoIn'];
@@ -88,7 +89,8 @@ export type PaymentPurpose =
   | 'band_upgrade'
   | 'boost'
   | 'order_escrow'
-  | 'yard_sale_pass';
+  | 'yard_sale_pass'
+  | 'table_fee';
 
 export type PaymentMethod = 'mock' | 'manual' | 'telerivet' | 'momo_openapi';
 
@@ -193,7 +195,21 @@ export type NotificationKind =
   | 'event.changed'
   | 'event.cancelled'
   | 'event.ended'
-  | 'event.removed';
+  | 'event.removed'
+  // M4 (API-M4.md "Notifications")
+  | 'organizer.approved'
+  | 'organizer.rejected'
+  | 'booking.confirmed'
+  | 'booking.requested'
+  | 'booking.new'
+  | 'booking.rejected'
+  | 'booking.cancelled'
+  | 'booking.checked_in'
+  | 'booking.no_show'
+  | 'booking.contested'
+  | 'booking.contest_resolved'
+  | 'booking.late_payment'
+  | 'event.settled';
 
 /** Fields depend on the kind (nexhand-api notifications.rs). */
 export type NotificationPayload = {
@@ -224,6 +240,18 @@ export type NotificationPayload = {
   starts_at?: string;
   sold?: number;
   leftovers?: number;
+  // M4 (API-M4.md "Notifications")
+  booking_id?: string;
+  application_id?: string;
+  /** Table type name. */
+  table?: string;
+  seller_name?: string;
+  /** `booking.cancelled`: who cancelled. */
+  by?: 'seller' | 'organizer' | 'staff' | 'system';
+  refund_rwf?: number;
+  deposit_rwf?: number;
+  payout_rwf?: number;
+  contest_until?: string;
 };
 
 export type AppNotification = Omit<Schemas['Notification'], 'kind' | 'payload'> & {
@@ -243,6 +271,17 @@ export type RealtimeEvent =
   | { type: 'order.updated'; order_id: string; status: OrderStatus }
   /** To the host and RSVP'd members when a yard sale changes (API-M3.md). */
   | { type: 'event.updated'; event_id: string; status: EventStatus; open_now: boolean }
+  /**
+   * To the seller and the organizer after every booking change (API-M4.md); `event_id` and
+   * `status` are missing on the variant sent when the deposit escrow moves (`deposit_state`).
+   */
+  | {
+      type: 'booking.updated';
+      booking_id: string;
+      event_id?: string;
+      status?: BookingStatus;
+      deposit_state?: DepositState;
+    }
   /** Client-side: the socket (re)connected, so anything may have been missed — refetch. */
   | { type: 'resync' };
 
@@ -332,14 +371,14 @@ export type Dispute = Omit<Schemas['Dispute'], 'status' | 'reason' | 'decision' 
 
 export type PayoutStatus = 'pending' | 'sending' | 'sent' | 'failed';
 export type Payout = Omit<Schemas['Payout'], 'kind' | 'status'> & {
-  kind: 'seller' | 'refund';
+  kind: 'seller' | 'refund' | 'organizer' | 'deposit' | (string & {});
   status: PayoutStatus;
 };
 export type PayoutMethod = Schemas['PayoutMethod'];
 
 // --- Yard sales (M3, API-M3.md) ----------------------------------------------------------
 
-export type EventType = 'yard_sale';
+export type EventType = 'yard_sale' | 'pop_up';
 export type EventStatus =
   | 'draft'
   | 'in_review'
@@ -352,17 +391,20 @@ export type EventStatus =
 export type EventListFilter = EventStatus | 'current' | 'past';
 export const CURRENT_EVENT_STATUSES: EventStatus[] = ['draft', 'in_review', 'pending_payment', 'published'];
 /** Why the viewer sees the exact address. */
-export type AddressVisible = 'host' | 'rsvp' | 'order' | 'staff';
+export type AddressVisible = 'host' | 'rsvp' | 'order' | 'staff' | 'public';
 
 /** One opening window of a yard sale (ISO 8601, UTC). Named to avoid the auth `Session`. */
 export type EventSession = Schemas['Session'];
 export type EventHost = Schemas['EventHost'];
 
 /** The API's `Event` (named so it doesn't shadow the DOM `Event`). */
-export type SaleEvent = Omit<Schemas['Event'], 'type' | 'status' | 'address_visible'> & {
+export type SaleEvent = Omit<Schemas['Event'], 'type' | 'status' | 'address_visible' | 'booking_mode' | 'my_booking'> & {
   type: EventType | (string & {});
   status: EventStatus;
   address_visible?: AddressVisible | null;
+  /** Pop-ups only (API-M4.md). */
+  booking_mode?: BookingMode | null;
+  my_booking?: MyBooking | null;
 };
 
 export type CreateEvent = Omit<Schemas['CreateEvent'], 'type'> & { type: EventType };
@@ -384,6 +426,50 @@ export type YardSaleSuggestion = Schemas['YardSaleSuggestion'];
 export type ItemEvent = Schemas['ItemEvent'];
 /** Where a yard sale order is picked up; the address only once funded. */
 export type OrderYardSale = Schemas['OrderYardSale'];
+
+// --- Pop-ups and organizers (M4, API-M4.md) ----------------------------------------------
+
+export type BookingMode = 'auto' | 'approval';
+export type BookingStatus =
+  | 'pending_payment'
+  | 'pending_approval'
+  | 'confirmed'
+  | 'checked_in'
+  | 'no_show'
+  | 'cancelled'
+  | 'rejected';
+/** `GET /v1/me/bookings?status=`: current = pending_payment, pending_approval, confirmed; past = the rest. */
+export type BookingListFilter = BookingStatus | 'current' | 'past';
+/** A booking that holds a table. */
+export const LIVE_BOOKING_STATUSES: BookingStatus[] = ['pending_payment', 'pending_approval', 'confirmed', 'checked_in'];
+export type FeeState = 'pending' | 'held' | 'refunded' | 'settled';
+export type DepositState = 'none' | 'pending' | 'held' | 'refunded' | 'released';
+export type CancelledBy = 'seller' | 'organizer' | 'staff' | 'system';
+
+export type TableType = Schemas['TableType'];
+export type VenueRef = Schemas['VenueRef'];
+export type OrganizerSummary = Schemas['OrganizerSummary'];
+export type MyBooking = Omit<Schemas['MyBooking'], 'status'> & { status: BookingStatus };
+export type BookingEvent = Omit<Schemas['BookingEvent'], 'status'> & { status: EventStatus };
+export type BookingContest = Omit<Schemas['Contest'], 'decision'> & { decision?: 'refund' | 'release' | null };
+
+export type Booking = Omit<
+  Schemas['Booking'],
+  'status' | 'fee_state' | 'deposit_state' | 'cancelled_by' | 'event' | 'contest'
+> & {
+  status: BookingStatus;
+  fee_state: FeeState;
+  deposit_state: DepositState;
+  cancelled_by?: CancelledBy | null;
+  event: BookingEvent;
+  contest?: BookingContest | null;
+};
+export type BookingResult = { booking: Booking; payment?: Payment | null };
+export type BookingAttachResult = { booking: Booking; attached: string[]; failed: AttachFailure[] };
+
+export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
+export type OrganizerApplication = Omit<Schemas['OrganizerApplication'], 'status'> & { status: ApplicationStatus };
+export type NewApplication = Schemas['NewApplication'];
 
 /** RFC 7807 problem body returned on errors. */
 export type Problem = {

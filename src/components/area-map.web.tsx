@@ -12,9 +12,11 @@ import { useI18n } from '@/lib/i18n';
 
 export const AREA_RADIUS_M = 400;
 
-export function AreaMap({ lat, lng }: { lat: number; lng: number; radiusM?: number }) {
+export function AreaMap({ lat, lng, radiusM = AREA_RADIUS_M }: { lat: number; lng: number; radiusM?: number }) {
   const { t } = useI18n();
-  const url = `https://www.openstreetmap.org/?mlat=${lat.toFixed(3)}&mlon=${lng.toFixed(3)}#map=15/${lat.toFixed(3)}/${lng.toFixed(3)}`;
+  // A pop-up venue (radius 0) is public: link to the exact point.
+  const digits = radiusM > 0 ? 3 : 6;
+  const url = `https://www.openstreetmap.org/?mlat=${lat.toFixed(digits)}&mlon=${lng.toFixed(digits)}#map=${radiusM > 0 ? 15 : 17}/${lat.toFixed(digits)}/${lng.toFixed(digits)}`;
   return (
     <Pressable style={styles.box} onPress={() => Linking.openURL(url)} accessibilityRole="link">
       <Ionicons name="map-outline" size={22} color={Colors.brand} />

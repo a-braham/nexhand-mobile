@@ -1,4 +1,7 @@
-/** Yard sale pieces (M3): status badge, schedule lines, cards and rows, the item badge, the bundle prompt. */
+/**
+ * Yard sale pieces (M3): status badge, schedule lines, cards and rows, the item badge, the bundle prompt.
+ * Pop-ups (M4) share them: cards, rows and the badge open the pop-up page for `type: pop_up`.
+ */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -9,6 +12,7 @@ import { Badge } from '@/components/common';
 import { Button, Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { eventPath } from '@/lib/bookings';
 import {
   dismissSuggestion,
   eventsApi,
@@ -17,6 +21,7 @@ import {
   isSuggestionDismissed,
   kigaliWeekday,
 } from '@/lib/events';
+import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import type { EventDocument } from '@/lib/search';
 import type { EventStatus, SaleEvent, YardSaleSuggestion } from '@/lib/types';
@@ -72,16 +77,20 @@ export function ScheduleLines({
   );
 }
 
-/** "At a yard sale · Sat", on item cards and the item page. Tapping it opens the sale. */
+/** "At a yard sale · Sat" / "At <pop-up> · Sat", on item cards and the item page. Tapping it opens the event. */
 export function YardSaleBadge({
   event,
   pressable = false,
 }: {
-  event: { id: string; starts_at: string | number };
+  event: { id: string; starts_at: string | number; type?: string; title?: string };
   pressable?: boolean;
 }) {
   const { t } = useI18n();
-  const label = t('yardSale.itemBadge', { day: kigaliWeekday(t, event.starts_at) });
+  const day = kigaliWeekday(t, event.starts_at);
+  const label =
+    event.type === 'pop_up'
+      ? t('popUp.itemBadge', { title: event.title ?? t('popUp.one'), day })
+      : t('yardSale.itemBadge', { day });
   const body = (
     <View style={styles.itemBadge}>
       <Ionicons name="storefront-outline" size={12} color={Colors.warning} />
@@ -95,22 +104,23 @@ export function YardSaleBadge({
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={label}
-      onPress={() => router.push({ pathname: '/yard-sale/[id]', params: { id: event.id } })}
+      onPress={() => router.push({ pathname: eventPath(event.type), params: { id: event.id } })}
       hitSlop={4}>
       {body}
     </Pressable>
   );
 }
 
-/** Discovery card for a yard sale from Meilisearch. */
+/** Discovery card for a yard sale or pop-up from Meilisearch. */
 export function EventCard({ event }: { event: EventDocument }) {
   const { t } = useI18n();
   const photos = event.cover?.url ? [event.cover.url] : event.preview_photos.slice(0, 1);
+  const popUp = event.type === 'pop_up';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={event.title}
-      onPress={() => router.push({ pathname: '/yard-sale/[id]', params: { id: event.id } })}
+      onPress={() => router.push({ pathname: eventPath(event.type), params: { id: event.id } })}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       {photos[0] ? (
         <Image source={{ uri: photos[0] }} style={styles.cover} contentFit="cover" transition={150} />
@@ -121,15 +131,36 @@ export function EventCard({ event }: { event: EventDocument }) {
       )}
       <View style={styles.cardBody}>
         <View style={styles.badges}>
+          {popUp ? <Badge label={t('popUp.one')} tone="info" /> : null}
           {event.open_now ? <Badge label={t('yardSale.openNow')} tone="brand" /> : null}
           <Badge label={t('yardSale.itemCount', { count: event.item_count })} />
+          {popUp && event.tables ? (
+            <Badge
+              label={
+                event.tables.available > 0
+                  ? t('popUp.tablesLeft', { count: event.tables.available })
+                  : t('popUp.soldOut')
+              }
+              tone={event.tables.available > 0 ? 'brand' : 'warning'}
+            />
+          ) : null}
         </View>
         <Label style={styles.cardTitle} numberOfLines={2}>
           {event.title}
         </Label>
+        {popUp && event.venue ? (
+          <Label numberOfLines={1} style={styles.bold}>
+            {event.venue.name}
+          </Label>
+        ) : null}
         <Label variant="muted" numberOfLines={1}>
           {event.sector}, {event.district}
         </Label>
+        {popUp && event.tables ? (
+          <Label variant="muted" style={styles.small} numberOfLines={1}>
+            {t('popUp.tablesFrom', { amount: formatRwf(event.tables.from_rwf) })}
+          </Label>
+        ) : null}
         {event.schedule.slice(0, 3).map((s, i) => (
           <Label key={i} style={styles.small} numberOfLines={1}>
             {formatSession(t, s)}
@@ -160,7 +191,7 @@ export function EventRow({ event, onPress }: { event: SaleEvent; onPress: () => 
           {event.title}
         </Label>
         <Label variant="muted" numberOfLines={1}>
-          {formatKigaliDay(t, event.starts_at)} · {event.sector}
+          {formatKigaliDay(t, event.starts_at)} · {event.venue?.name ?? event.sector}
         </Label>
         <View style={styles.badges}>
           <EventStatusBadge status={event.status} />

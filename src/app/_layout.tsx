@@ -68,6 +68,8 @@ function RootNavigator() {
       {/* M3: yard sales are public; RSVP asks guests to log in. */}
       <Stack.Screen name="yard-sales" options={{ ...pushed, title: t('yardSales.title') }} />
       <Stack.Screen name="yard-sale/[id]" options={pushed} />
+      {/* M4: pop-ups are public too; booking a table asks guests to log in. */}
+      <Stack.Screen name="pop-up/[id]" options={pushed} />
       {/* Signed-in only. Every such route is listed here: routes left out would not be protected. */}
       <Stack.Protected guard={!!user} redirectTo="login">
         <Stack.Screen name="report" options={{ ...sheet, title: t('report.title') }} />
@@ -97,6 +99,13 @@ function RootNavigator() {
         <Stack.Screen name="my-yard-sales/edit/[id]" options={{ ...pushed, title: t('yardSale.host.edit') }} />
         <Stack.Screen name="my-yard-sales/attach" options={{ ...sheet, title: t('yardSale.attach.title') }} />
         <Stack.Screen name="rsvps" options={{ ...pushed, title: t('rsvps.title') }} />
+        {/* M4: table bookings (seller) and organizers */}
+        <Stack.Screen name="bookings/index" options={{ ...pushed, title: t('bookings.title') }} />
+        <Stack.Screen name="bookings/[id]" options={{ ...pushed, title: t('booking.title') }} />
+        <Stack.Screen name="organizer/index" options={{ ...pushed, title: t('organizer.title') }} />
+        <Stack.Screen name="organizer/[id]" options={{ ...pushed, title: t('popUp.one') }} />
+        <Stack.Screen name="organizer/check-in" options={{ ...pushed, title: t('organizer.checkIn') }} />
+        <Stack.Screen name="organizer/apply" options={{ ...pushed, title: t('apply.title') }} />
       </Stack.Protected>
     </Stack>
   );

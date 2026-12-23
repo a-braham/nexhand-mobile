@@ -1,3 +1,4 @@
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
@@ -14,14 +15,21 @@ import { type EventDocument, type NearMe, searchEvents } from '@/lib/search';
 const PAGE = 20;
 const NEARBY_RADIUS_M = 5000;
 
+type Kind = 'yard_sale' | 'pop_up';
+
 /**
- * Yard sales (Meilisearch `events`): published sales that haven't ended, soonest first.
- * Filters: open now, and near me (`_geoRadius`; reuses the browse location when it's set).
+ * Yard sales and pop-ups (Meilisearch `events`): published ones that haven't ended, soonest first.
+ * `?type=pop_up` starts on pop-ups. Filters: kind, open now (yard sales only), and near me
+ * (`_geoRadius`; reuses the browse location when it's set).
  */
 export default function YardSalesScreen() {
   const { t } = useI18n();
+  const params = useLocalSearchParams<{ type?: string }>();
   const { filters } = useBrowse();
-  const [openNow, setOpenNow] = useState(false);
+  const [kind, setKind] = useState<Kind>(params.type === 'pop_up' ? 'pop_up' : 'yard_sale');
+  const [openNowChoice, setOpenNow] = useState(false);
+  // "Open now" is a yard sale switch; pop-ups don't use it (API-M4.md §3).
+  const openNow = kind === 'yard_sale' && openNowChoice;
   const [nearMe, setNearMe] = useState<NearMe | null>(
     filters.nearMe ? { ...filters.nearMe, radiusM: Math.max(filters.nearMe.radiusM, NEARBY_RADIUS_M) } : null
   );
@@ -36,7 +44,7 @@ export default function YardSalesScreen() {
   const loadFirst = useCallback(async () => {
     const gen = ++generation.current;
     try {
-      const page = await searchEvents({ openNow, nearMe, limit: PAGE });
+      const page = await searchEvents({ type: kind, openNow, nearMe, limit: PAGE });
       if (gen !== generation.current) return;
       setEvents(page.hits);
       setTotal(page.total);
@@ -44,7 +52,7 @@ export default function YardSalesScreen() {
     } catch (e) {
       if (gen === generation.current) setError(errorMessage(t, e));
     }
-  }, [openNow, nearMe, t]);
+  }, [kind, openNow, nearMe, t]);
 
   useEffect(() => {
     const timer = setTimeout(loadFirst, 0);
@@ -56,7 +64,7 @@ export default function YardSalesScreen() {
     const gen = generation.current;
     setLoadingMore(true);
     try {
-      const page = await searchEvents({ openNow, nearMe, offset: events.length, limit: PAGE });
+      const page = await searchEvents({ type: kind, openNow, nearMe, offset: events.length, limit: PAGE });
       if (gen !== generation.current) return;
       setEvents((current) => {
         const seen = new Set((current ?? []).map((e) => e.id));
@@ -88,14 +96,32 @@ export default function YardSalesScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Label variant="muted">{t('yardSales.intro')}</Label>
+      <Stack.Screen options={{ title: kind === 'pop_up' ? t('popUps.title') : t('yardSales.title') }} />
       <ChipRow>
-        <Chip
-          icon="radio-button-on-outline"
-          label={t('yardSale.openNow')}
-          selected={openNow}
-          onPress={() => setOpenNow((v) => !v)}
-        />
+        {(['yard_sale', 'pop_up'] as Kind[]).map((k) => (
+          <Chip
+            key={k}
+            icon={k === 'pop_up' ? 'grid-outline' : 'home-outline'}
+            label={k === 'pop_up' ? t('popUps.title') : t('yardSales.title')}
+            selected={kind === k}
+            onPress={() => {
+              if (k === kind) return;
+              setKind(k);
+              setEvents(null);
+            }}
+          />
+        ))}
+      </ChipRow>
+      <Label variant="muted">{kind === 'pop_up' ? t('popUps.intro') : t('yardSales.intro')}</Label>
+      <ChipRow>
+        {kind === 'yard_sale' ? (
+          <Chip
+            icon="radio-button-on-outline"
+            label={t('yardSale.openNow')}
+            selected={openNow}
+            onPress={() => setOpenNow((v) => !v)}
+          />
+        ) : null}
         <Chip
           icon="navigate-outline"
           label={locating ? t('location.locating') : t('yardSales.nearMe', { km: NEARBY_RADIUS_M / 1000 })}
@@ -141,8 +167,8 @@ export default function YardSalesScreen() {
         events ? (
           <EmptyView
             icon="storefront-outline"
-            title={t('yardSales.empty')}
-            body={t('yardSales.emptyHint')}
+            title={kind === 'pop_up' ? t('popUps.empty') : t('yardSales.empty')}
+            body={kind === 'pop_up' ? t('popUps.emptyHint') : t('yardSales.emptyHint')}
             action={
               openNow || nearMe ? (
                 <Button

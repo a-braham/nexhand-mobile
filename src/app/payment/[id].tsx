@@ -98,6 +98,8 @@ export default function PaymentScreen() {
   const isOrder = payment.purpose === 'order_escrow';
   /** Yard Sale Pass (API-M3.md): publishing the sale again returns the open payment or a new one. */
   const isEvent = payment.purpose === 'yard_sale_pass' || payment.ref_type === 'event';
+  /** Pop-up table (API-M4.md): fee + deposit; the table is held while the payment is open. No pay-again endpoint. */
+  const isBooking = payment.purpose === 'table_fee' || payment.ref_type === 'booking';
   const isPrompt = instructions.request_to_pay || instructions.method === 'momo_openapi';
   const txRequired = instructions.needs_transaction_id;
   const txOptional = !txRequired && instructions.can_submit_transaction_id;
@@ -184,6 +186,7 @@ export default function PaymentScreen() {
 
   const openOrder = () => router.dismissTo({ pathname: '/orders/[id]', params: { id: payment.ref_id } });
   const openEvent = () => router.dismissTo({ pathname: '/my-yard-sales/[id]', params: { id: payment.ref_id } });
+  const openBooking = () => router.dismissTo({ pathname: '/bookings/[id]', params: { id: payment.ref_id } });
   const openListing = () => router.dismissTo({ pathname: '/listings/[id]', params: { id: payment.ref_id } });
 
   return (
@@ -210,9 +213,13 @@ export default function PaymentScreen() {
 
       {payment.status === 'pending' ? (
         <>
-          {isOrder ? (
+          {isOrder || isBooking ? (
             <View style={styles.centerBox}>
-              <Countdown until={payment.expires_at} label={t('order.holdLeft')} expired={t('order.holdOver')} />
+              <Countdown
+                until={payment.expires_at}
+                label={isBooking ? t('booking.holdLeft') : t('order.holdLeft')}
+                expired={isBooking ? t('booking.holdOver') : t('order.holdOver')}
+              />
             </View>
           ) : (
             <Label variant="muted">
@@ -368,6 +375,13 @@ export default function PaymentScreen() {
           variant={payment.status === 'confirmed' ? 'primary' : 'secondary'}
           title={t('payment.viewOrder')}
           onPress={openOrder}
+        />
+      ) : null}
+      {isBooking ? (
+        <Button
+          variant={payment.status === 'confirmed' ? 'primary' : 'secondary'}
+          title={t('payment.viewBooking')}
+          onPress={openBooking}
         />
       ) : null}
     </ScrollView>

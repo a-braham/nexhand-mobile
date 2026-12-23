@@ -30,7 +30,8 @@ export default function MyYardSalesScreen() {
     try {
       const page = await eventsApi.mine({ status, limit: 20 });
       if (gen !== generation.current) return;
-      setEvents(page.data);
+      // Pop-ups are listed under Organizer (they share `GET /v1/me/events`).
+      setEvents(page.data.filter((e) => e.type !== 'pop_up'));
       setCursor(page.next_cursor ?? null);
       setError(null);
     } catch (e) {
@@ -55,7 +56,7 @@ export default function MyYardSalesScreen() {
     try {
       const page = await eventsApi.mine({ status, cursor, limit: 20 });
       if (gen !== generation.current) return;
-      setEvents((current) => [...(current ?? []), ...page.data]);
+      setEvents((current) => [...(current ?? []), ...page.data.filter((e) => e.type !== 'pop_up')]);
       setCursor(page.next_cursor ?? null);
     } catch (e) {
       setError(eventErrorMessage(t, e));

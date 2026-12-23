@@ -41,8 +41,17 @@
         "expo-image-picker",
         {
           "photosPermission": "Nexhand uses your photos so you can add a profile picture and photos of items you sell.",
-          "cameraPermission": "Nexhand uses the camera so you can take photos of items you sell.",
+          "cameraPermission": "Nexhand uses the camera so you can take photos of items you sell and, for organizers, scan sellers' check-in QR codes.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Nexhand uses the camera so you can take photos of items you sell and, for organizers, scan sellers' check-in QR codes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
         }
       ],
       [

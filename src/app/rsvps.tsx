@@ -6,6 +6,7 @@ import { EmptyView, ErrorView } from '@/components/common';
 import { EventRow } from '@/components/event-bits';
 import { Button } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
+import { eventPath } from '@/lib/bookings';
 import { eventErrorMessage, eventsApi } from '@/lib/events';
 import { useI18n } from '@/lib/i18n';
 import { useRealtimeEvent } from '@/lib/realtime';
@@ -68,7 +69,7 @@ export default function RsvpsScreen() {
           )
         }
         renderItem={({ item }) => (
-          <EventRow event={item} onPress={() => router.push({ pathname: '/yard-sale/[id]', params: { id: item.id } })} />
+          <EventRow event={item} onPress={() => router.push({ pathname: eventPath(item.type), params: { id: item.id } })} />
         )}
       />
     </View>

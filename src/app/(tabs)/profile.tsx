@@ -147,6 +147,13 @@ function MemberProfile() {
         <ListRow icon="pricetags-outline" title={t('profile.myListings')} onPress={() => router.push('/listings')} />
         <ListRow icon="storefront-outline" title={t('myYardSales.title')} onPress={() => router.push('/my-yard-sales')} />
         <ListRow icon="calendar-outline" title={t('rsvps.title')} onPress={() => router.push('/rsvps')} />
+        <ListRow icon="grid-outline" title={t('bookings.title')} onPress={() => router.push('/bookings')} />
+        <ListRow
+          icon="megaphone-outline"
+          title={t('organizer.title')}
+          subtitle={user.roles.includes('organizer') ? t('organizer.rowHint') : t('organizer.rowHintApply')}
+          onPress={() => router.push('/organizer')}
+        />
         <ListRow icon="heart-outline" title={t('profile.savedItems')} onPress={() => router.push('/saved')} />
         <ListRow icon="card-outline" title={t('profile.payments')} onPress={() => router.push('/payments')} />
         <ListRow icon="cash-outline" title={t('payouts.title')} subtitle={t('payouts.rowHint')} onPress={() => router.push('/payouts')} />

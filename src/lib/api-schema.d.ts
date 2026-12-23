@@ -38,6 +38,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bookings, newest first. */
+        get: operations["list_bookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One booking. */
+        get: operations["admin_get_booking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/bookings/{id}/resolve-contest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide a contested no-show. */
+        post: operations["resolve_contest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/categories": {
         parameters: {
             query?: never;
@@ -222,8 +273,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Take a yard sale down. Its items leave it (pass-covered ones back to draft); open reports are
-         *     marked actioned; the host and RSVP'd members are told. No refund.
+         * Take a yard sale or pop-up down. Its items leave it (pass- and booking-covered ones back to draft);
+         *     open reports are marked actioned; the host, RSVP'd members and booked sellers are told. No pass
+         *     refund; every pop-up booking is refunded in full.
          */
         post: operations["remove_event"];
         delete?: never;
@@ -451,6 +503,74 @@ export interface paths {
         get: operations["admin_get_order"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/organizer-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Organizer applications, newest first. */
+        get: operations["list_applications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/organizer-applications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One application with links to its documents. */
+        get: operations["get_application"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/organizer-applications/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve: the member becomes an organizer. */
+        post: operations["approve_application"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/organizer-applications/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject, with a reason the applicant sees. They may apply again. */
+        post: operations["reject_application"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1029,6 +1149,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One booking (its seller, the organizer, or staff). */
+        get: operations["get_booking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a paid booking waiting for approval. */
+        post: operations["approve_booking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a booking. The seller gets the deposit back, and the fee too before the cutoff; when the
+         *     organizer cancels, everything is refunded.
+         */
+        post: operations["cancel_booking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{id}/contest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Contest a no-show (the seller came but wasn't checked in). Staff decide about the deposit. */
+        post: operations["contest_booking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring my items to my table: they move to the venue and go live, covered by the booking. */
+        post: operations["attach_booking_items"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take an item off my table (a booking-covered item goes back to draft). */
+        delete: operations["detach_booking_item"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a booking waiting for approval: the seller gets everything back. */
+        post: operations["reject_booking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/boosts": {
         parameters: {
             query?: never;
@@ -1250,7 +1492,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start a yard sale (draft). Nothing is public until it is published and the pass is paid. */
+        /** Start a yard sale or (organizers) a pop-up, as a draft. Nothing is public until it is published. */
         post: operations["create_event"];
         delete?: never;
         options?: never;
@@ -1266,8 +1508,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A yard sale. Login is optional; the address is only included for the host, RSVP'd members, buyers
-         *     with a funded order at the sale, and staff.
+         * A yard sale or pop-up. Login is optional. A yard sale's address is only included for the host,
+         *     RSVP'd members, buyers with a funded order at the sale, and staff; a pop-up's is public.
          */
         get: operations["get_yard_sale"];
         put?: never;
@@ -1280,6 +1522,24 @@ export interface paths {
         patch: operations["patch_event"];
         trace?: never;
     };
+    "/v1/events/{id}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bookings at my pop-up (no check-in codes). */
+        get: operations["event_bookings"];
+        put?: never;
+        /** Book a table at a pop-up. Pay the returned payment within the hold. */
+        post: operations["book_table"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/events/{id}/cancel": {
         parameters: {
             query?: never;
@@ -1289,8 +1549,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel a published yard sale (the pass is not refunded). Its items become leftovers. */
+        /**
+         * Cancel a published yard sale (the pass is not refunded; its items become leftovers) or pop-up
+         *     (every booking is refunded in full; sellers' items become leftovers).
+         */
         post: operations["cancel_yard_sale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a seller in (scan their QR or type their code): their deposit is refunded. */
+        post: operations["check_in"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1357,7 +1637,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Publish a yard sale: pay the Yard Sale Pass (or go live now if it is free). */
+        /** Publish a yard sale (pay the Yard Sale Pass, or go live now if it is free) or a pop-up (live now). */
         post: operations["publish_yard_sale"];
         delete?: never;
         options?: never;
@@ -1381,6 +1661,41 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a table type to my pop-up. */
+        post: operations["add_table"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/tables/{table_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a table type nobody has booked. */
+        delete: operations["delete_table"];
+        options?: never;
+        head?: never;
+        /** Edit a table type. Price and deposit are fixed once someone has booked it. */
+        patch: operations["patch_table"];
         trace?: never;
     };
     "/v1/items": {
@@ -1614,6 +1929,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My table bookings, newest first. */
+        get: operations["my_bookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/events": {
         parameters: {
             query?: never;
@@ -1621,7 +1953,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** My yard sales, newest first. */
+        /** My yard sales and pop-ups, newest first. */
         get: operations["my_events"];
         put?: never;
         post?: never;
@@ -1659,6 +1991,24 @@ export interface paths {
         get: operations["my_items"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/organizer-application": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My latest organizer application. */
+        get: operations["my_application"];
+        put?: never;
+        /** Apply to become an organizer. Staff review the documents and answer by notification. */
+        post: operations["apply"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1743,6 +2093,23 @@ export interface paths {
         };
         /** Yard sales I RSVP'd: upcoming and running, plus those that ended or were cancelled in the last 7 days. */
         get: operations["my_rsvps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/venues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My venues (not archived). */
+        get: operations["my_venues"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2209,6 +2576,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/venues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a venue (organizers only). */
+        post: operations["create_venue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A venue with its upcoming pop-ups (public). */
+        get: operations["get_venue"];
+        put?: never;
+        post?: never;
+        /** Archive a venue (kept for past pop-ups). */
+        delete: operations["delete_venue"];
+        options?: never;
+        head?: never;
+        /** Edit a venue. Its address and point can't change while a published pop-up there hasn't ended. */
+        patch: operations["patch_venue"];
+        trace?: never;
+    };
     "/v1/webhooks/momo": {
         parameters: {
             query?: never;
@@ -2299,6 +2702,45 @@ export interface components {
              */
             quantity?: number | null;
         };
+        AdminApplication: {
+            applicant: components["schemas"]["SellerSummary"];
+            application: components["schemas"]["OrganizerApplication"];
+            /** Format: int64 */
+            completed_orders_as_seller: number;
+            /** @description Only with `organizers_view`; each fetch is audited. */
+            documents: components["schemas"]["DocumentLinks"];
+            /**
+             * Format: date-time
+             * @description The applicant's account age and record.
+             */
+            member_since: string;
+            /** @description Staff note from the review. */
+            note?: string | null;
+            /** Format: uuid */
+            reviewed_by?: string | null;
+            /** Format: int64 */
+            yard_sales_held: number;
+        };
+        AdminApplicationList: {
+            data: components["schemas"]["AdminApplicationRow"][];
+            next_cursor?: string | null;
+        };
+        AdminApplicationRow: {
+            applicant: components["schemas"]["SellerSummary"];
+            /** Format: date-time */
+            created_at: string;
+            has_rdb_certificate: boolean;
+            /** Format: uuid */
+            id: string;
+            org_name: string;
+            /** Format: date-time */
+            reviewed_at?: string | null;
+            status: string;
+        };
+        AdminBookingList: {
+            data: components["schemas"]["Booking"][];
+            next_cursor?: string | null;
+        };
         AdminCategory: {
             active: boolean;
             /** Format: int32 */
@@ -2321,6 +2763,8 @@ export interface components {
             order: components["schemas"]["Order"];
         };
         AdminEvent: {
+            /** @description Pop-ups: every booking (newest first, at most 500). */
+            bookings: components["schemas"]["Booking"][];
             /** @description With the address and exact point. */
             event: components["schemas"]["Event"];
             host: components["schemas"]["SellerSummary"];
@@ -2544,6 +2988,9 @@ export interface components {
             event: components["schemas"]["Event"];
             failed: components["schemas"]["AttachFailure"][];
         };
+        AttachToBooking: {
+            item_ids: string[];
+        };
         AuditEntry: {
             action: string;
             /** Format: uuid */
@@ -2584,6 +3031,108 @@ export interface components {
         BlockList: {
             data: components["schemas"]["UserLite"][];
         };
+        Booking: {
+            cancel_reason?: string | null;
+            /** @description seller, organizer, staff or system. */
+            cancelled_by?: string | null;
+            /** @description The seller's 6-digit check-in code (seller only, once confirmed). */
+            check_in_code?: string | null;
+            /** @description What the seller's QR encodes: `nexhand://check-in/<id>/<code>`. */
+            check_in_qr?: string | null;
+            /** Format: date-time */
+            checked_in_at?: string | null;
+            contest?: components["schemas"]["Contest"] | null;
+            /**
+             * Format: date-time
+             * @description No-shows: the seller may contest until then.
+             */
+            contest_until?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            deposit_rwf: number;
+            /** @description none, pending, held, refunded or released. */
+            deposit_state: string;
+            event: components["schemas"]["BookingEvent"];
+            /**
+             * Format: date-time
+             * @description A seller who cancels before this gets the fee back.
+             */
+            fee_refundable_until: string;
+            /** Format: int64 */
+            fee_rwf: number;
+            /** @description pending, held, refunded or settled. */
+            fee_state: string;
+            /** Format: date-time */
+            hold_expires_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            item_count: number;
+            /** Format: uuid */
+            pending_payment_id?: string | null;
+            rejected_reason?: string | null;
+            /** @description The member who booked. */
+            seller: components["schemas"]["EventHost"];
+            /** @description pending_payment, pending_approval, confirmed, checked_in, no_show, cancelled, rejected. */
+            status: string;
+            table_type: components["schemas"]["BookingTable"];
+            /** Format: int64 */
+            total_rwf: number;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        BookingAttachResult: {
+            attached: string[];
+            booking: components["schemas"]["Booking"];
+            failed: components["schemas"]["AttachFailure"][];
+        };
+        BookingCounts: {
+            /** Format: int64 */
+            cancelled: number;
+            /** Format: int64 */
+            checked_in: number;
+            /** Format: int64 */
+            confirmed: number;
+            /** Format: int64 */
+            no_show: number;
+            /** Format: int64 */
+            pending_approval: number;
+            /** Format: int64 */
+            pending_payment: number;
+            /** Format: int64 */
+            rejected: number;
+        };
+        BookingEvent: {
+            /** Format: date-time */
+            ends_at: string;
+            /** Format: uuid */
+            id: string;
+            organizer: components["schemas"]["EventHost"];
+            schedule: components["schemas"]["Session"][];
+            /** Format: date-time */
+            starts_at: string;
+            status: string;
+            title: string;
+            venue?: components["schemas"]["VenueRef"] | null;
+        };
+        BookingList: {
+            data: components["schemas"]["Booking"][];
+            next_cursor?: string | null;
+        };
+        BookingResult: {
+            booking: components["schemas"]["Booking"];
+            payment?: components["schemas"]["Payment"] | null;
+        };
+        BookingTable: {
+            /** Format: int64 */
+            deposit_rwf: number;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            price_rwf: number;
+        };
         BoostOption: {
             /** Format: int32 */
             days: number;
@@ -2598,6 +3147,9 @@ export interface components {
             days: number;
             /** Format: uuid */
             item_id: string;
+        };
+        CancelBooking: {
+            reason?: string | null;
         };
         CancelEvent: {
             reason?: string | null;
@@ -2740,6 +3292,12 @@ export interface components {
             status: string;
             url: string;
         };
+        CheckIn: {
+            /** @description The seller's 6-digit code. */
+            code?: string | null;
+            /** @description Or the scanned QR text `nexhand://check-in/<booking_id>/<code>`. */
+            qr?: string | null;
+        };
         Checkout: {
             /** @description `pickup` (default) or `delivery`, per seller id. */
             fulfillment?: {
@@ -2773,6 +3331,20 @@ export interface components {
              *     submitted; must be unique across all payments.
              */
             transaction_id?: string | null;
+        };
+        Contest: {
+            /** Format: date-time */
+            at: string;
+            /** Format: date-time */
+            decided_at?: string | null;
+            /** @description refund or release, once staff decide. */
+            decision?: string | null;
+            details: string;
+            note?: string | null;
+        };
+        ContestNoShow: {
+            /** @description What happened (10–2000 characters). */
+            details: string;
         };
         Conversation: {
             accepted_offer?: components["schemas"]["Offer"] | null;
@@ -2810,22 +3382,35 @@ export interface components {
             unread_total: number;
         };
         CreateEvent: {
-            /** @description Shown only to the host, RSVP'd members, buyers with funded orders and staff. */
-            address: string;
+            /** @description Yard sales (required): shown only to the host, RSVP'd members, buyers with funded orders and staff. */
+            address?: string | null;
+            /** @description Pop-ups: `auto` (default) or `approval`. */
+            booking_mode?: string | null;
+            /**
+             * Format: date-time
+             * @description Pop-ups: when bookings close (default: the first session's start; at most the end).
+             */
+            bookings_close_at?: string | null;
             /** @description A `public_url` from `POST /v1/uploads` (purpose `event_cover`); needed to publish. */
             cover_url?: string | null;
             /** @description Up to 2000 characters. */
             description?: string;
-            /** @description Items to attach right away (same rules as `POST /events/{id}/items`). */
+            /** @description Yard sales: items to attach right away (same rules as `POST /events/{id}/items`). */
             item_ids?: string[];
-            /** @description Exact point (Kigali). Public pages get a point ~400 m away. */
-            location: components["schemas"]["LatLng"];
-            /** @description 1–3 sessions (see the yard sale rules). */
+            location?: components["schemas"]["LatLng"] | null;
+            /** @description Yard sales: 1–3 sessions; pop-ups: 1–`max_days`. */
             schedule: components["schemas"]["Session"][];
+            /** @description Pop-ups: table types (1–`max_table_types`; more can be added later). */
+            tables?: components["schemas"]["TableInput"][];
             /** @description 3–80 characters. */
             title: string;
-            /** @description `yard_sale`. */
+            /** @description `yard_sale` or `pop_up` (organizers). */
             type: string;
+            /**
+             * Format: uuid
+             * @description Pop-ups (required): one of my venues; the pop-up takes its address and point.
+             */
+            venue_id?: string | null;
         };
         CreateItem: {
             /** Format: int32 */
@@ -2927,13 +3512,37 @@ export interface components {
             /** Format: int64 */
             total_rwf: number;
         };
+        /** @description Links valid for 10 minutes. */
+        DocumentLinks: {
+            /** Format: date-time */
+            expires_at: string;
+            id_back?: string | null;
+            id_front: string;
+            rdb_certificate?: string | null;
+            selfie: string;
+        };
+        DocumentsSent: {
+            id_back: boolean;
+            id_front: boolean;
+            rdb_certificate: boolean;
+            selfie: boolean;
+        };
         Event: {
             /** @description Only for the host, RSVP'd members, buyers with a funded order at the sale, and staff. */
             address?: string | null;
-            /** @description Why the address is shown: host, rsvp, order or staff. */
+            /** @description Why the address is shown: host, rsvp, order, staff, or public (pop-ups). */
             address_visible?: string | null;
             /** Format: int32 */
             area_radius_m: number;
+            /** @description Pop-ups: `auto` (paid bookings are confirmed) or `approval` (the organizer approves each). */
+            booking_mode?: string | null;
+            /**
+             * Format: date-time
+             * @description Pop-ups: no new bookings from then on.
+             */
+            bookings_close_at?: string | null;
+            /** @description Pop-ups: a seller could book now. */
+            bookings_open: boolean;
             cancel_reason?: string | null;
             /** Format: date-time */
             cancelled_at?: string | null;
@@ -2955,9 +3564,14 @@ export interface components {
              */
             item_count: number;
             location?: components["schemas"]["LatLng"] | null;
-            /** @description About 400 m from the real address; draw it as a circle of `area_radius_m`. */
+            /**
+             * @description Yard sales: about 400 m from the real address; draw it as a circle of `area_radius_m`.
+             *     Pop-ups: the venue itself (`area_radius_m` 0).
+             */
             location_public: components["schemas"]["LatLng"];
+            my_booking?: components["schemas"]["MyBooking"] | null;
             open_now: boolean;
+            organizer_summary?: components["schemas"]["OrganizerSummary"] | null;
             /**
              * Format: uuid
              * @description Host only.
@@ -2981,11 +3595,14 @@ export interface components {
             starts_at: string;
             /** @description draft, in_review, pending_payment, published, ended, cancelled, removed. */
             status: string;
+            /** @description Pop-ups: table types (null for yard sales). */
+            tables?: components["schemas"]["TableType"][] | null;
             title: string;
-            /** @description `yard_sale` (pop-ups and markets later). */
+            /** @description `yard_sale` or `pop_up`. */
             type: string;
             /** Format: date-time */
             updated_at: string;
+            venue?: components["schemas"]["VenueRef"] | null;
         };
         EventHost: {
             avatar_url?: string | null;
@@ -3006,6 +3623,17 @@ export interface components {
         EventQuote: {
             /** Format: int64 */
             fee_rwf: number;
+        };
+        EventSummary: {
+            cover_url?: string | null;
+            /** Format: date-time */
+            ends_at: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            starts_at: string;
+            title: string;
+            type: string;
         };
         FailPayout: {
             reason: string;
@@ -3207,17 +3835,22 @@ export interface components {
         LedgerBalances: {
             /**
              * Format: int64
-             * @description Received through MoMo for orders.
+             * @description Received through MoMo for orders and table bookings.
              */
             collected_rwf: number;
             /**
              * Format: int64
-             * @description Buyer Protection money held for open orders.
+             * @description Table fees held until their pop-up is settled.
+             */
+            held_booking_fees_rwf: number;
+            /**
+             * Format: int64
+             * @description Buyer Protection money held for open orders, and pop-up table deposits.
              */
             held_in_escrow_rwf: number;
             /**
              * Format: int64
-             * @description collected − paid out − held − owed − revenue; anything but 0 is a bug.
+             * @description collected − paid out − held (escrow and fees) − owed − revenue (both); anything but 0 is a bug.
              */
             imbalance_rwf: number;
             /**
@@ -3235,6 +3868,11 @@ export interface components {
              * @description Protection fees earned.
              */
             protection_revenue_rwf: number;
+            /**
+             * Format: int64
+             * @description Nexhand's commission on settled table fees.
+             */
+            table_commission_revenue_rwf: number;
         };
         LedgerEntry: {
             account: string;
@@ -3315,6 +3953,29 @@ export interface components {
             data: components["schemas"]["Message"][];
             next_cursor?: string | null;
         };
+        /** @description The viewer's live booking at a pop-up. */
+        MyBooking: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+        };
+        NewApplication: {
+            /** @description What you organize, for whom, how often: 10–2000 characters. */
+            description: string;
+            id_back_key?: string | null;
+            /** @description `object_key`s from `POST /v1/uploads` with purpose `kyc`. */
+            id_front_key: string;
+            /** @description 2–80 characters. */
+            org_name: string;
+            rdb_certificate_key?: string | null;
+            selfie_key: string;
+            /** @description Where you usually hold events (free text, ≤ 500). */
+            usual_venues?: string;
+        };
+        NewBooking: {
+            /** Format: uuid */
+            table_type_id: string;
+        };
         NewCategory: {
             name_en: string;
             name_rw: string;
@@ -3336,6 +3997,13 @@ export interface components {
             grp: string;
             /** @description A word or phrase, matched as whole words (a trailing "s" also matches). */
             term: string;
+        };
+        NewVenue: {
+            address: string;
+            description?: string;
+            location: components["schemas"]["LatLng"];
+            name: string;
+            photos?: string[];
         };
         Notification: {
             /** Format: date-time */
@@ -3565,6 +4233,52 @@ export interface components {
             schedule: components["schemas"]["Session"][];
             title: string;
         };
+        OrganizerApplication: {
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            documents: components["schemas"]["DocumentsSent"];
+            /** Format: uuid */
+            id: string;
+            org_name: string;
+            /** @description Why it was rejected. */
+            reason?: string | null;
+            /** Format: date-time */
+            reviewed_at?: string | null;
+            /** @description pending, approved or rejected. */
+            status: string;
+            usual_venues: string;
+        };
+        /** @description For the organizer and staff. */
+        OrganizerSummary: {
+            bookings: components["schemas"]["BookingCounts"];
+            /**
+             * Format: int64
+             * @description Nexhand's share of `fees_rwf`.
+             */
+            commission_rwf: number;
+            /**
+             * Format: int64
+             * @description Deposits paid in and not yet refunded or released.
+             */
+            deposits_held_rwf: number;
+            /**
+             * Format: int64
+             * @description Table fees held for this pop-up (not refunded).
+             */
+            fees_rwf: number;
+            /**
+             * Format: int64
+             * @description What the organizer is paid after settlement.
+             */
+            payout_rwf: number;
+            /** Format: date-time */
+            settled_at?: string | null;
+            /** Format: int64 */
+            tables_booked: number;
+            /** Format: int64 */
+            tables_total: number;
+        };
         OtpRequest: {
             /** @description Rwandan mobile number, e.g. `+250788123456` or `0788123456`. */
             phone: string;
@@ -3584,11 +4298,19 @@ export interface components {
         };
         PatchEvent: {
             address?: string | null;
+            booking_mode?: string | null;
+            /** Format: date-time */
+            bookings_close_at?: string | null;
             cover_url?: string | null;
             description?: string | null;
             location?: components["schemas"]["LatLng"] | null;
             schedule?: components["schemas"]["Session"][] | null;
             title?: string | null;
+            /**
+             * Format: uuid
+             * @description Pop-ups: move to another of my venues (before the start).
+             */
+            venue_id?: string | null;
         };
         /** @description Unknown fields are rejected (quantity changes go through `PATCH /items/{id}/stock`). */
         PatchItem: {
@@ -3616,6 +4338,13 @@ export interface components {
             locale?: string | null;
             /** @description 1–80 characters. */
             name?: string | null;
+        };
+        PatchVenue: {
+            address?: string | null;
+            description?: string | null;
+            location?: components["schemas"]["LatLng"] | null;
+            name?: string | null;
+            photos?: string[] | null;
         };
         Payment: {
             /** Format: int64 */
@@ -3696,13 +4425,23 @@ export interface components {
         Payout: {
             /** Format: int64 */
             amount_rwf: number;
+            /**
+             * Format: uuid
+             * @description Table bookings: the booking (refunds, released deposits).
+             */
+            booking_id?: string | null;
             /** Format: date-time */
             created_at: string;
+            /**
+             * Format: uuid
+             * @description Pop-ups: the event (organizer payouts, and booking refunds/deposits).
+             */
+            event_id?: string | null;
             /** @description MoMo transaction id once sent. */
             external_ref?: string | null;
             /** Format: uuid */
             id: string;
-            /** @description `seller` (your sale) or `refund`. */
+            /** @description `seller` (your sale), `refund`, `organizer` (settled table fees) or `deposit` (a no-show's deposit). */
             kind: string;
             msisdn: string;
             /** Format: uuid */
@@ -3725,7 +4464,7 @@ export interface components {
          * @description What a staff member may do. Viewing and acting are separate (rule 1).
          * @enum {string}
          */
-        Perm: "listings_view" | "listings_act" | "reports_handle" | "users_view" | "users_suspend" | "payments_view" | "payments_confirm" | "fees_view" | "fees_propose" | "fees_approve" | "content_config" | "sectors_config" | "search_health" | "audit_view" | "staff_manage" | "orders_view" | "disputes_view" | "disputes_chat" | "disputes_resolve" | "payouts_view" | "payouts_send";
+        Perm: "listings_view" | "listings_act" | "reports_handle" | "users_view" | "users_suspend" | "payments_view" | "payments_confirm" | "fees_view" | "fees_propose" | "fees_approve" | "content_config" | "sectors_config" | "search_health" | "audit_view" | "staff_manage" | "orders_view" | "disputes_view" | "disputes_chat" | "disputes_resolve" | "payouts_view" | "payouts_send" | "organizers_view" | "organizers_act";
         PhotoIn: {
             /** Format: int32 */
             height?: number | null;
@@ -3741,6 +4480,45 @@ export interface components {
             lng: number;
             sector: string;
         };
+        /**
+         * @description Pop-ups (SPEC §5.5, §9): sellers pay table fees to Nexhand, which keeps a commission and pays the
+         *     organizer the rest after the event.
+         */
+        PopUp: {
+            /**
+             * Format: int64
+             * @description An unpaid booking holds its table this long.
+             */
+            booking_hold_minutes: number;
+            /**
+             * Format: int64
+             * @description A seller who cancels at least this long before the first session gets the fee back.
+             */
+            cancel_cutoff_hours: number;
+            /**
+             * Format: int64
+             * @description Nexhand's share of table fees, in basis points (1500 = 15 %), rounded down per booking.
+             */
+            commission_bps: number;
+            /** Format: int32 */
+            leftover_grace_days: number;
+            /** Format: int64 */
+            max_days: number;
+            /** Format: int64 */
+            max_items_per_table: number;
+            /** Format: int64 */
+            max_table_types: number;
+            /**
+             * Format: int64
+             * @description After the end: no-shows can be contested, then fees are paid out and deposits released.
+             */
+            payout_delay_hours: number;
+            /**
+             * Format: int64
+             * @description The first session starts at most this far ahead (deposit escrows can't outlive 60 days).
+             */
+            publish_ahead_days: number;
+        };
         Pricing: {
             /** @description Sorted by `min_rwf`. */
             bands: components["schemas"]["Band"][];
@@ -3750,6 +4528,7 @@ export interface components {
             payment_expiry: components["schemas"]["PaymentExpiry"];
             /** Format: int32 */
             period_days: number;
+            pop_up: components["schemas"]["PopUp"];
             protection: components["schemas"]["Protection"];
             yard_sale: components["schemas"]["YardSale"];
         };
@@ -3877,6 +4656,9 @@ export interface components {
         RefreshRequest: {
             refresh_token: string;
         };
+        RejectBooking: {
+            reason: string;
+        };
         RejectPayment: {
             /** @description Shown to the payer, e.g. "No MoMo payment with this transaction id". */
             reason: string;
@@ -3888,6 +4670,12 @@ export interface components {
         RequestToPay: {
             /** @description The MoMo number to charge; defaults to the account phone. */
             payer_phone?: string | null;
+        };
+        ResolveContest: {
+            /** @description `refund` (the seller was there: deposit back) or `release` (deposit to the organizer). */
+            decision: string;
+            /** @description Shown to both sides. */
+            note: string;
         };
         ResolveDispute: {
             /** @description `release` (seller gets the price), `refund` (buyer gets everything, fee included) or `split`. */
@@ -4057,6 +4845,55 @@ export interface components {
         SynonymList: {
             data: components["schemas"]["SynonymGroup"][];
         };
+        TableInput: {
+            /** Format: int64 */
+            deposit_rwf?: number;
+            description?: string;
+            /** @description 1–60 characters. */
+            name: string;
+            /** Format: int64 */
+            price_rwf: number;
+            /**
+             * Format: int32
+             * @description 1–500.
+             */
+            quantity: number;
+        };
+        TablePatch: {
+            /** Format: int64 */
+            deposit_rwf?: number | null;
+            description?: string | null;
+            name?: string | null;
+            /** Format: int64 */
+            price_rwf?: number | null;
+            /** Format: int32 */
+            quantity?: number | null;
+        };
+        TableType: {
+            /** Format: int64 */
+            available: number;
+            /**
+             * Format: int64
+             * @description Live bookings (an unpaid one only while its hold lasts).
+             */
+            booked: number;
+            /**
+             * Format: int64
+             * @description Refundable deposit: back on check-in, to the organizer on a no-show.
+             */
+            deposit_rwf: number;
+            description: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Table fee, paid to Nexhand (the organizer gets it minus the commission after the pop-up).
+             */
+            price_rwf: number;
+            /** Format: int32 */
+            quantity: number;
+        };
         /** @description The fields of Telerivet's webhook we use (it sends more). */
         TelerivetHook: {
             content?: string | null;
@@ -4087,9 +4924,12 @@ export interface components {
             position?: number | null;
         };
         UploadRequest: {
-            /** @description `image/jpeg`, `image/png` or `image/webp`. */
+            /** @description `image/jpeg`, `image/png` or `image/webp`; `kyc` also takes `application/pdf`. */
             content_type: string;
-            /** @description `avatar`, `item_photo`, `evidence` (dispute photos) or `event_cover` (yard sale cover). */
+            /**
+             * @description `avatar`, `item_photo`, `evidence` (dispute photos), `event_cover` (yard sale / pop-up cover),
+             *     `venue_photo`, or `kyc` (identity documents: stored privately, no public URL).
+             */
             purpose: string;
             /**
              * Format: int64
@@ -4129,6 +4969,39 @@ export interface components {
             /** Format: uuid */
             id: string;
             name?: string | null;
+        };
+        Venue: {
+            address: string;
+            archived: boolean;
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            district: string;
+            /** Format: uuid */
+            id: string;
+            location: components["schemas"]["LatLng"];
+            name: string;
+            organizer: components["schemas"]["EventHost"];
+            photos: string[];
+            sector: string;
+            /** Format: int32 */
+            sector_id: number;
+            /** @description Published pop-ups here that haven't ended (only on `GET /venues/{id}`). */
+            upcoming: components["schemas"]["EventSummary"][];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        VenueList: {
+            data: components["schemas"]["Venue"][];
+        };
+        /** @description What a pop-up shows about its venue. */
+        VenueRef: {
+            address: string;
+            /** Format: uuid */
+            id: string;
+            location: components["schemas"]["LatLng"];
+            name: string;
+            photos: string[];
         };
         WsTicket: {
             /** Format: int64 */
@@ -4225,6 +5098,113 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_bookings: {
+        parameters: {
+            query?: {
+                /** @description A booking status. */
+                status?: string | null;
+                /** @description `true`: contested no-shows waiting for a decision (the queue). */
+                contested?: boolean | null;
+                event_id?: string | null;
+                seller_id?: string | null;
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBookingList"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_get_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resolve_contest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveContest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description not_contested */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4491,7 +5471,7 @@ export interface operations {
             query?: {
                 /** @description Status filter; `in_review` is the review queue. */
                 status?: string | null;
-                /** @description `yard_sale` (pop-ups and markets later). */
+                /** @description `yard_sale` or `pop_up`. */
                 type?: string | null;
                 /** @description Title search (case-insensitive substring). */
                 q?: string | null;
@@ -5071,6 +6051,143 @@ export interface operations {
             };
         };
     };
+    list_applications: {
+        parameters: {
+            query?: {
+                /** @description pending (the queue), approved or rejected. */
+                status?: string | null;
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminApplicationList"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_application: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminApplication"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    approve_application: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionalNote"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminApplication"];
+                };
+            };
+            /** @description not_pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reject_application: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminApplication"];
+                };
+            };
+            /** @description not_pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     admin_list_payments: {
         parameters: {
             query?: {
@@ -5218,6 +6335,8 @@ export interface operations {
                  *     payouts and failed ones).
                  */
                 status?: string | null;
+                /** @description seller, refund, organizer or deposit (without `status`: every status of that kind). */
+                kind?: string | null;
                 cursor?: string | null;
                 limit?: number | null;
             };
@@ -6222,6 +7341,231 @@ export interface operations {
             };
         };
     };
+    get_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    approve_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description not_pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancel_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelBooking"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description not_cancellable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    contest_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContestNoShow"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description not_contestable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    attach_booking_items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachToBooking"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingAttachResult"];
+                };
+            };
+            /** @description not_confirmed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    detach_booking_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reject_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectBooking"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description not_pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     buy_boost: {
         parameters: {
             query?: never;
@@ -6800,6 +8144,83 @@ export interface operations {
             };
         };
     };
+    event_bookings: {
+        parameters: {
+            query?: {
+                /** @description One status, `current` or `past`. */
+                status?: string | null;
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingList"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    book_table: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBooking"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingResult"];
+                };
+            };
+            /** @description own_event, bookings_closed, sold_out, already_booked, blocked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description profile_incomplete */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     cancel_yard_sale: {
         parameters: {
             query?: never;
@@ -6824,6 +8245,49 @@ export interface operations {
                 };
             };
             /** @description not_cancellable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    check_in: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckIn"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description code_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description check_in_closed, already_checked_in, not_confirmed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6960,7 +8424,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description profile_incomplete, cover_required, items_required, schedule_invalid */
+            /** @description profile_incomplete, cover_required, items_required, tables_required, schedule_invalid */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7017,6 +8481,115 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    add_table: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description not_editable, limit */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_table: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description not_editable, table_has_bookings */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patch_table: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TablePatch"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description not_editable, table_has_bookings */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description quantity_below_booked */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
         };
     };
@@ -7561,6 +9134,31 @@ export interface operations {
             };
         };
     };
+    my_bookings: {
+        parameters: {
+            query?: {
+                /** @description `current` (pending_payment, pending_approval, confirmed), `past`, or one status. */
+                status?: string | null;
+                cursor?: string | null;
+                /** @description 1–100, default 30. */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingList"];
+                };
+            };
+        };
+    };
     my_events: {
         parameters: {
             query?: {
@@ -7631,6 +9229,74 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_application: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerApplication"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewApplication"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerApplication"];
+                };
+            };
+            /** @description already_organizer, already_pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description profile_incomplete */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7772,6 +9438,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RsvpList"];
+                };
+            };
+        };
+    };
+    my_venues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueList"];
                 };
             };
         };
@@ -8598,6 +10283,129 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    create_venue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVenue"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Venue"];
+                };
+            };
+            /** @description not_organizer */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_venue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Venue"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_venue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description venue_in_use */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patch_venue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchVenue"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Venue"];
+                };
+            };
+            /** @description venue_in_use */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
         };
     };

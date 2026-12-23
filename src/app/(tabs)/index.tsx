@@ -24,6 +24,12 @@ export default function DiscoverScreen() {
         contentContainerStyle={styles.chips}
         keyboardShouldPersistTaps="handled">
         <Chip icon="storefront-outline" label={t('yardSales.title')} selected onPress={() => router.push('/yard-sales')} />
+        <Chip
+          icon="grid-outline"
+          label={t('popUps.title')}
+          selected
+          onPress={() => router.push({ pathname: '/yard-sales', params: { type: 'pop_up' } })}
+        />
         {topLevel(categories.data ?? []).map((category) => (
           <Chip
             key={category.id}

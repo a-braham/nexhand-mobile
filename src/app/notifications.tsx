@@ -21,7 +21,10 @@ function iconFor(kind: string): IconName {
   if (kind.startsWith('order.')) return 'receipt-outline';
   if (kind.startsWith('dispute.')) return 'alert-circle-outline';
   if (kind.startsWith('payout.')) return 'cash-outline';
+  if (kind === 'event.settled') return 'cash-outline';
   if (kind.startsWith('event.')) return 'storefront-outline';
+  if (kind.startsWith('booking.')) return 'grid-outline';
+  if (kind.startsWith('organizer.')) return 'ribbon-outline';
   return 'megaphone-outline';
 }
 

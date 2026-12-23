@@ -39,7 +39,13 @@ export default function YardSaleScreen() {
 
   const load = useCallback(async () => {
     try {
-      setEvent(await eventsApi.get(id));
+      const next = await eventsApi.get(id);
+      // Links and notifications for events don't say the type: pop-ups have their own page.
+      if (next.type === 'pop_up') {
+        router.replace({ pathname: '/pop-up/[id]', params: { id } });
+        return;
+      }
+      setEvent(next);
       setError(null);
     } catch (e) {
       if (isApiError(e, 'not_found') || (isApiError(e) && e.status === 404)) setEvent(null);

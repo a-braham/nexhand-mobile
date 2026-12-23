@@ -9,6 +9,7 @@ import { EventStatusBadge, LiveBadge, ScheduleLines } from '@/components/event-b
 import { Button, Input, Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
+import { useUser } from '@/lib/auth';
 import { usePricing } from '@/lib/catalog';
 import { confirm, notify } from '@/lib/dialog';
 import { eventErrorMessage, eventsApi } from '@/lib/events';
@@ -29,6 +30,7 @@ export default function HostYardSaleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const pricing = usePricing();
+  const me = useUser();
   const [event, setEvent] = useState<SaleEvent | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -41,13 +43,20 @@ export default function HostYardSaleScreen() {
   const load = useCallback(async () => {
     try {
       const [next, attached] = await Promise.all([eventsApi.get(id), eventsApi.allItems(id)]);
+      // Host notifications (`event.published`, …) don't say the type: pop-ups have the organizer view
+      // (and a seller's item at a pop-up links here too: they get the public page).
+      if (next.type === 'pop_up') {
+        if (next.host.id === me.id) router.replace({ pathname: '/organizer/[id]', params: { id } });
+        else router.replace({ pathname: '/pop-up/[id]', params: { id } });
+        return;
+      }
       setEvent(next);
       setItems(attached);
       setError(null);
     } catch (e) {
       setError(eventErrorMessage(t, e));
     }
-  }, [id, t]);
+  }, [id, me.id, t]);
 
   // Reload when coming back from edit, attach or payment.
   useFocusEffect(

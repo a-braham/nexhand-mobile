@@ -1,0 +1,183 @@
+/** Pop-up pieces (M4): booking status badge, booking rows, the check-in QR, table type rows. */
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { Pressable, StyleSheet, View } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
+
+import { Badge } from '@/components/common';
+import { Button, Label } from '@/components/ui';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import { formatKigaliDay } from '@/lib/events';
+import { formatRwf } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
+import type { Booking, BookingStatus, TableType } from '@/lib/types';
+
+type Tone = 'neutral' | 'brand' | 'warning' | 'danger' | 'info';
+
+const BOOKING_TONE: Record<BookingStatus, Tone> = {
+  pending_payment: 'warning',
+  pending_approval: 'info',
+  confirmed: 'brand',
+  checked_in: 'brand',
+  no_show: 'danger',
+  cancelled: 'neutral',
+  rejected: 'danger',
+};
+
+export function BookingStatusBadge({ status }: { status: BookingStatus }) {
+  const { t } = useI18n();
+  return <Badge label={t(`bookingStatus.${status}`)} tone={BOOKING_TONE[status] ?? 'neutral'} />;
+}
+
+/**
+ * One booking in a list. `side` = seller: the pop-up and the table; organizer: the seller and the
+ * table, with an Approve button for `pending_approval` when `onApprove` is given.
+ */
+export function BookingRow({
+  booking,
+  side,
+  onPress,
+  onApprove,
+  approving,
+}: {
+  booking: Booking;
+  side: 'seller' | 'organizer';
+  onPress: () => void;
+  onApprove?: () => void;
+  approving?: boolean;
+}) {
+  const { t } = useI18n();
+  const photo = side === 'seller' ? booking.event.venue?.photos[0] : booking.seller.avatar_url;
+  const title =
+    side === 'seller' ? booking.event.title : booking.seller.name || t('chat.someone');
+  const subtitle =
+    side === 'seller'
+      ? `${formatKigaliDay(t, booking.event.starts_at)} · ${booking.event.venue?.name ?? ''} · ${booking.table_type.name}`
+      : `${booking.table_type.name} · ${formatRwf(booking.total_rwf)} · ${t('booking.itemCount', { count: booking.item_count })}`;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      {photo ? (
+        <Image source={{ uri: photo }} style={side === 'seller' ? styles.thumb : styles.avatar} contentFit="cover" />
+      ) : (
+        <View style={[side === 'seller' ? styles.thumb : styles.avatar, styles.empty]}>
+          <Ionicons name={side === 'seller' ? 'grid-outline' : 'person'} size={22} color={Colors.textSecondary} />
+        </View>
+      )}
+      <View style={styles.fill}>
+        <Label numberOfLines={1} style={styles.bold}>
+          {title}
+        </Label>
+        <Label variant="muted" numberOfLines={1} style={styles.small}>
+          {subtitle}
+        </Label>
+        <View style={styles.badges}>
+          <BookingStatusBadge status={booking.status} />
+          {booking.contest && !booking.contest.decision ? <Badge label={t('booking.contested')} tone="warning" /> : null}
+        </View>
+      </View>
+      {onApprove && booking.status === 'pending_approval' ? (
+        <View style={styles.approve}>
+          <Button title={t('organizer.approve')} onPress={onApprove} loading={approving} />
+        </View>
+      ) : (
+        <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+      )}
+    </Pressable>
+  );
+}
+
+/** The seller's check-in pass: the QR the organizer scans and the 6-digit code to read out. */
+export function CheckInPass({ qr, code }: { qr: string; code: string }) {
+  const { t } = useI18n();
+  return (
+    <View style={styles.pass}>
+      <Label variant="subtitle">{t('booking.checkInTitle')}</Label>
+      <View style={styles.qr} accessible accessibilityLabel={t('booking.qrLabel')}>
+        <QRCode value={qr} size={220} color={Colors.text} backgroundColor={Colors.white} quietZone={12} />
+      </View>
+      <Label variant="label">{t('booking.codeLabel')}</Label>
+      <Label style={styles.code} accessibilityLabel={code.split('').join(' ')}>
+        {`${code.slice(0, 3)} ${code.slice(3)}`}
+      </Label>
+      <Label variant="muted" style={styles.center}>
+        {t('booking.checkInHint')}
+      </Label>
+    </View>
+  );
+}
+
+/** A table type on the pop-up page: price, deposit, availability, and Book. */
+export function TableTypeRow({
+  table,
+  onBook,
+  canBook,
+  booking,
+}: {
+  table: TableType;
+  onBook?: () => void;
+  canBook: boolean;
+  booking?: boolean;
+}) {
+  const { t } = useI18n();
+  const soldOut = table.available <= 0;
+  return (
+    <View style={styles.table}>
+      <View style={styles.tableHead}>
+        <Label style={[styles.bold, styles.fill]}>{table.name}</Label>
+        <Badge
+          label={soldOut ? t('popUp.soldOut') : t('popUp.available', { available: table.available, quantity: table.quantity })}
+          tone={soldOut ? 'warning' : 'brand'}
+        />
+      </View>
+      {table.description ? <Label variant="muted">{table.description}</Label> : null}
+      <Label>
+        {table.price_rwf > 0 ? t('popUp.fee', { amount: formatRwf(table.price_rwf) }) : t('popUp.freeTable')}
+        {table.deposit_rwf > 0 ? ` · ${t('popUp.deposit', { amount: formatRwf(table.deposit_rwf) })}` : ''}
+      </Label>
+      {canBook && onBook ? (
+        <Button title={t('popUp.book')} onPress={onBook} disabled={soldOut} loading={booking} />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  bold: { fontWeight: '600' },
+  small: { fontSize: 13 },
+  center: { textAlign: 'center' },
+  pressed: { opacity: 0.7 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginTop: 2 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.border,
+  },
+  thumb: { width: 64, height: 64, borderRadius: Radius.sm },
+  avatar: { width: 48, height: 48, borderRadius: 24 },
+  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
+  approve: { minWidth: 100 },
+  pass: {
+    alignItems: 'center',
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: 2,
+    borderColor: Colors.brand,
+  },
+  qr: { padding: Spacing.sm, backgroundColor: Colors.white, borderRadius: Radius.sm },
+  code: { fontSize: 36, fontWeight: '700', letterSpacing: 6, color: Colors.text },
+  table: {
+    gap: Spacing.xs,
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surface,
+  },
+  tableHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+});

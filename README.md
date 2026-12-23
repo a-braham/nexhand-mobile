@@ -5,7 +5,8 @@ The Nexhand member app (iOS / Android) — Expo SDK 58, React Native, Expo Route
 - Product & architecture: [`../nexhand-docs/SPEC.md`](../nexhand-docs/SPEC.md)
 - API contracts: [`../nexhand-docs/API-M0.md`](../nexhand-docs/API-M0.md),
   [`../nexhand-docs/API-M1.md`](../nexhand-docs/API-M1.md) (M1a), [`../nexhand-docs/API-M2.md`](../nexhand-docs/API-M2.md)
-  (M2a, Buyer Protection), [`../nexhand-docs/API-M3.md`](../nexhand-docs/API-M3.md) (M3, yard sales); M1b endpoints are in nexhand-api's `openapi.json` (authoritative) and the handler docs in
+  (M2a, Buyer Protection), [`../nexhand-docs/API-M3.md`](../nexhand-docs/API-M3.md) (M3, yard sales),
+  [`../nexhand-docs/API-M4.md`](../nexhand-docs/API-M4.md) (M4, pop-ups and organizers); M1b endpoints are in nexhand-api's `openapi.json` (authoritative) and the handler docs in
   `chat.rs`, `notifications.rs`, `realtime.rs`, `momo.rs`
 
 ## What's in M0
@@ -115,6 +116,31 @@ reads `GET /v1/events/{id}` (login optional) because the address, `rsvped` and t
 | **Notifications**: `event.published` / `in_review` / `ended` (host) → host view; `open` / `starting` / `changed` / `cancelled` → the sale page; `removed` → by `role` (host → host view, rsvp → the sale page). Push taps behave the same | `lib/notification-links.ts` |
 | **M2b wording**: “Protected on Solana” says where the money is now: locked (funded / delivered), released to the seller, refunded to the buyer, split by the arbiter's decision, held while the dispute is decided. The state comes from `Order.escrow_state`; null reads as locked. Transaction action `sweep` → “Sent to the ramp” | `components/chain-escrow.tsx` |
 
+## What's in M4 (pop-ups and organizers)
+
+A pop-up is an organizer's one-off sale at a public venue where many sellers book tables
+([API-M4.md](../nexhand-docs/API-M4.md)). It is an `Event` with `type: "pop_up"`; the app opens it on its own page.
+Creating and editing pop-ups, venues and table types stays on the **web console** (`EXPO_PUBLIC_WEB_URL` +
+`/organizer`); the app links there.
+
+| Area | Where |
+|---|---|
+| **Discovery:** the events list has **Yard sales / Pop-ups** chips (`?type=pop_up`; Discover has a **Pop-ups** chip). Pop-up cards show the venue, “Tables from …” and tables left from the `events` index (`venue`, `tables { from_rwf, available }`). “Open now” is hidden for pop-ups. Items at a pop-up carry the badge “At <pop-up> · Sat” | `yard-sales.tsx`, `components/event-bits.tsx` |
+| **Pop-up page** (public, deep link `nexhand://pop-up/<id>`, Share): cover, schedule (Kigali), **venue** with photo, public address, **Open map** and an exact pin (`radius 0` → marker; a link on web), organizer, description, **table types** (fee, refundable deposit, `available` of `quantity`), `bookings_open` / `bookings_close_at` / approval mode, **your booking** (`my_booking` → booking), RSVP (“interested”: reminders and changes), Report, items at the pop-up. The organizer sees **Manage**. `GET /v1/events/{id}` for a pop-up on the yard sale route (old links, notifications) redirects here, and the yard sale host view redirects to the organizer view. Refreshes on `event.updated` / `booking.updated` | `pop-up/[id].tsx`, `components/booking-bits.tsx` |
+| **Book a table:** confirm sheet with fee, deposit, the 30-minute hold, approval mode and the refund rules → `POST /v1/events/{id}/bookings` → the existing **payment screen** (`table_fee`: hold countdown, “View booking”) or straight to the booking when the table is free. `own_event`, `bookings_closed`, `sold_out`, `already_booked`, `blocked`, `profile_incomplete` are translated | `pop-up/[id].tsx`, `payment/[id].tsx`, `lib/bookings.ts` |
+| **My table bookings** (Profile): current / past, cursor, refetch on `booking.updated` | `bookings/index.tsx` |
+| **Booking (seller):** what the status means; hold countdown + **Pay**; fee and deposit with their states (held by Nexhand / in escrow / refunded / released / paid to the organizer); **refund rules** (before `fee_refundable_until`: fee + deposit; after: deposit only; awaiting approval: everything); the **check-in pass**: QR of `check_in_qr` (`react-native-qrcode-svg`) and the 6-digit code; check-in time; cancel (with the consequence spelled out, until the start); who cancelled / why it was rejected; **items at the table** (attach: the M3 picker with `bookingId` → `POST /v1/bookings/{id}/items`, failures listed; remove → `DELETE …/items/{item_id}`, warns that a booking-covered item goes back to draft); **contest a no-show** (10–2000 chars) before `contest_until`, then the decision and note | `bookings/[id].tsx`, `my-yard-sales/attach.tsx` |
+| **Organizer** (Profile → Organizer): not an organizer → the pitch and **Apply**, or the application status (pending / rejected with the reason → apply again). Organizer → their pop-ups (`GET /v1/me/events`, kept to `pop_up`; current / past) and a link to the web console | `organizer/index.tsx` |
+| **Organizer view of a pop-up:** status (draft / in review → publish on the web; cancelled → everyone refunded; removed with reason), **Check in sellers**, the organizer summary (tables booked, bookings by status, fees held, 15 % commission, payout, deposits held, settled time), **bookings** by status with **Approve** in the row; a booking opens the same booking screen with the organizer's actions (approve, **reject with a reason** (full refund), cancel (full refund)) | `organizer/[id].tsx`, `bookings/[id].tsx` |
+| **Check in sellers:** `expo-camera` scanner (QR only, permission asked in place, “Open settings” when denied for good) → `POST /v1/events/{id}/check-in { qr }`; texts that aren't `nexhand://check-in/<id>/<code>` are refused locally; the same code isn't sent twice in a row; scanning pauses on each result and resumes after a few seconds or on **Next seller**. Manual **6-digit code** fallback (`{ code }`). A big result card for success (seller, table, deposit back) and for each error: `code_not_found`, `already_checked_in`, `check_in_closed`, `not_confirmed` (title + the API's detail + what to do) | `organizer/check-in.tsx` |
+| **Organizer application:** organization name, description, usual venues, ID front (required), ID back, selfie (front camera), RDB certificate (optional): camera or library, compressed, uploaded with purpose `kyc` (private: the app keeps the `object_key`) → `POST /v1/me/organizer-application` | `organizer/apply.tsx`, `lib/upload.ts` (`uploadKycDocument`) |
+| **Notifications:** `booking.*` → the booking (seller or organizer view); `event.settled` → the organizer view; `organizer.approved` / `rejected` → Organizer. Texts per kind; `booking.cancelled` by `by` (seller → the organizer's copy), `booking.contest_resolved` by `decision`. Push taps behave the same | `lib/notification-links.ts`, `notifications.tsx` |
+| **Listings:** an item covered by a table booking (`covered_by: table_booking`) says “At your table: <pop-up>” and opens the pop-up | `listings/[id].tsx` |
+| **Payouts:** kinds `organizer` (table fees) and `deposit` (no-show deposit); rows open the booking (`booking_id`) or the organizer view (`event_id`) | `payouts.tsx` |
+
+Camera: `expo-camera` is configured in `app.json` (camera usage string shared with expo-image-picker, no microphone,
+barcode scanner on). Rebuild native apps after pulling; Expo Go includes expo-camera.
+
 ## Run it
 
 1. Start the backend: in nexhand-api run `make up` (Docker services) and `make run` (API on :8080).
@@ -129,6 +155,7 @@ reads `GET /v1/events/{id}` (login optional) because the address, `rsvped` and t
    `nexhand-api/.env` to the LAN IP too (e.g. `http://192.168.1.20:9000`), or photo uploads will fail on the phone
    (and seeded photo URLs in Meilisearch point at `localhost:9000`, so they won't load on a phone either).
    `EXPO_PUBLIC_MEILI_SEARCH_KEY` is required for browsing: `make -s search-key` in nexhand-api.
+   `EXPO_PUBLIC_WEB_URL` (default `http://localhost:3000`) is where the organizer links open (nexhand-web).
 3. Install and start:
    ```bash
    npm install
@@ -184,12 +211,16 @@ src/
     yard-sales yard-sale/[id]                                       # public (M3)
     my-yard-sales/index my-yard-sales/[id] my-yard-sales/new        # signed in (M3)
     my-yard-sales/edit/[id] my-yard-sales/attach rsvps
+    pop-up/[id]                                                     # public (M4)
+    bookings/index bookings/[id]                                    # signed in (M4): seller and organizer
+    organizer/index organizer/[id] organizer/check-in organizer/apply
   components/           # ui, common (states, chips, badges), item-card, item-feed, item-form, picker,
                         # search-header, chat-bits, login-prompt, notification-bell,
                         # order-bits (cart icon, order rows, countdown), evidence-photos,
                         # area-map / items-map / location-picker (+ .web.tsx),
                         # event-bits (status, schedule, cards, item badge, bundle prompt),
-                        # event-form, schedule-editor
+                        # event-form, schedule-editor,
+                        # booking-bits (booking status, rows, check-in QR pass, table types; M4)
   constants/theme.ts
   lib/
     api.ts              # typed client, refresh-and-retry
@@ -208,6 +239,7 @@ src/
     catalog.ts          # cached categories / sectors / pricing, locateSector
     orders.ts           # cart, checkout (Idempotency-Key), orders, disputes, payouts (API, M2a)
     events.ts           # yard sales: host endpoints, RSVPs, suggestion; Kigali-time schedule helpers (M3)
+    bookings.ts         # pop-ups: bookings, check-in, organizer application, my pop-ups, web console link (M4)
     cart.tsx            # CartProvider / useCart (header count)
     clock.ts            # useNow for countdowns
     browse.tsx          # shared search text + filters
@@ -230,11 +262,17 @@ src/
 - Quantity can only be set when creating; afterwards it's changed with the stock action (`PATCH /v1/items/{id}`
   ignores `quantity`).
 - Android Google Maps key not configured for dev/store builds (see above).
-- Kinyarwanda strings for M1a, M1b, M2a, M2b and M3 are a first draft and need native-speaker review (including
-  the short weekday / month names used for yard sale dates).
+- Kinyarwanda strings for M1a, M1b, M2a, M2b, M3 and M4 are a first draft and need native-speaker review (including
+  the short weekday / month names used for yard sale dates, and the M4 pop-up / booking / check-in wording).
 - Yard sales: the schedule editor uses typed dates and times (no native date picker dependency); there are no
   yard sale pins on the Map tab yet, and no “this weekend” filter.
 - Typed routes: after adding routes, `.expo/types/router.d.ts` is regenerated by `npx expo start`.
+- M4: no venue, pop-up or table editing in the app (web console); no PDF picker for the RDB certificate (photo only
+  in the app). A booking whose payment failed can't be paid again from the app while the hold lasts (the API has no
+  pay-again endpoint for bookings): cancel it and book again. Event notifications (`event.changed`, `starting`, …)
+  still say “yard sale” for pop-ups (their payloads don't carry the event type), and an order at a pop-up says
+  “Pick up at the yard sale” (`Order.event` has no type either). The check-in screen and QR were type-checked but not run on a
+  device.
 
 The native `ios/` and `android/` folders are generated (Continuous Native Generation) — configure native
 behaviour in `app.json`. Bundle id / package: `rw.nexhand.app` (placeholder until the brand/domain is final).

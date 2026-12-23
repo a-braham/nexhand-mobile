@@ -107,3 +107,29 @@ export async function uploadItemPhoto(
   const url = await uploadImage(photo.uri, 'item_photo', 'image/jpeg', onProgress);
   return { url, width: photo.width, height: photo.height };
 }
+
+/**
+ * Upload an identity document (purpose `kyc`, API-M4.md "Documents"). It is stored privately:
+ * there is no public URL, so this returns the `object_key` to send with the application.
+ * Photos are compressed first; PDFs go as they are.
+ */
+export async function uploadKycDocument(
+  source: { uri: string; width?: number; height?: number; mimeType?: string | null },
+  onProgress?: (fraction: number) => void
+): Promise<string> {
+  let uri = source.uri;
+  let contentType: UploadContentType = 'application/pdf';
+  if (source.mimeType !== 'application/pdf') {
+    const photo = await compressPhoto(source.uri, source.width ?? 0, source.height ?? 0);
+    uri = photo.uri;
+    contentType = 'image/jpeg';
+  }
+  const body = await readBlob(uri);
+  const target = await api.post<UploadResponse>('/v1/uploads', {
+    purpose: 'kyc',
+    content_type: contentType,
+    size_bytes: body.size,
+  });
+  await put(target.upload_url, { 'Content-Type': contentType, ...target.headers }, body, onProgress);
+  return target.object_key;
+}

@@ -1,9 +1,10 @@
 /**
  * Approximate area of an item or a yard sale: a ~400 m circle around the jittered public point.
- * Never a pin on an exact location (SPEC.md §5.1, §7.5).
+ * Never a pin on an exact location (SPEC.md §5.1, §7.5) — except a pop-up venue, which is public:
+ * `radiusM` 0 draws a pin (API-M4.md §3).
  */
 import { StyleSheet, View } from 'react-native';
-import MapView, { Circle } from 'react-native-maps';
+import MapView, { Circle, Marker } from 'react-native-maps';
 
 import { Colors, Radius } from '@/constants/theme';
 
@@ -14,20 +15,29 @@ export function AreaMap({ lat, lng, radiusM = AREA_RADIUS_M }: { lat: number; ln
     <View style={styles.wrap}>
       <MapView
         style={StyleSheet.absoluteFill}
-        initialRegion={{ latitude: lat, longitude: lng, latitudeDelta: 0.02, longitudeDelta: 0.02 }}
+        initialRegion={{
+          latitude: lat,
+          longitude: lng,
+          latitudeDelta: radiusM > 0 ? 0.02 : 0.008,
+          longitudeDelta: radiusM > 0 ? 0.02 : 0.008,
+        }}
         scrollEnabled={false}
         zoomEnabled={false}
         rotateEnabled={false}
         pitchEnabled={false}
         toolbarEnabled={false}
         showsPointsOfInterests={false}>
-        <Circle
-          center={{ latitude: lat, longitude: lng }}
-          radius={radiusM}
-          strokeColor={Colors.brand}
-          fillColor="rgba(15, 118, 110, 0.18)"
-          strokeWidth={2}
-        />
+        {radiusM > 0 ? (
+          <Circle
+            center={{ latitude: lat, longitude: lng }}
+            radius={radiusM}
+            strokeColor={Colors.brand}
+            fillColor="rgba(15, 118, 110, 0.18)"
+            strokeWidth={2}
+          />
+        ) : (
+          <Marker coordinate={{ latitude: lat, longitude: lng }} pinColor={Colors.brand} />
+        )}
       </MapView>
     </View>
   );

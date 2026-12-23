@@ -7,6 +7,7 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { EmptyView, ErrorView, ItemStatusBadge, LoadingView, Notice } from '@/components/common';
 import { Button, Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { bookingErrorMessage, bookingsApi } from '@/lib/bookings';
 import { attachReason, eventErrorMessage, eventsApi } from '@/lib/events';
 import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
@@ -14,11 +15,12 @@ import type { AttachFailure, Item } from '@/lib/types';
 
 /**
  * Pick my items to bring to a yard sale (`GET /v1/me/items`: draft, active, expired →
- * `POST /v1/events/{id}/items`). Items already at another sale can't be picked. Any the API
- * refuses are listed with the reason (`AttachResult.failed`).
+ * `POST /v1/events/{id}/items`), or to my table at a pop-up when `bookingId` is given
+ * (`POST /v1/bookings/{id}/items`, API-M4.md). Items already at another sale can't be picked. Any
+ * the API refuses are listed with the reason (`failed`).
  */
 export default function AttachItemsScreen() {
-  const { eventId } = useLocalSearchParams<{ eventId: string }>();
+  const { eventId, bookingId } = useLocalSearchParams<{ eventId: string; bookingId?: string }>();
   const { t } = useI18n();
   const [items, setItems] = useState<Item[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -57,7 +59,8 @@ export default function AttachItemsScreen() {
     setError(null);
     setFailed([]);
     try {
-      const result = await eventsApi.attach(eventId, [...selected]);
+      const ids = [...selected];
+      const result = bookingId ? await bookingsApi.attach(bookingId, ids) : await eventsApi.attach(eventId, ids);
       if (result.failed.length === 0) {
         router.back();
         return;
@@ -67,7 +70,7 @@ export default function AttachItemsScreen() {
       setItems((list) => (list ?? []).filter((i) => !attached.has(i.id)));
       setSelected(new Set(result.failed.map((f) => f.item_id)));
     } catch (e) {
-      setError(eventErrorMessage(t, e));
+      setError(bookingId ? bookingErrorMessage(t, e) : eventErrorMessage(t, e));
     } finally {
       setSaving(false);
     }
@@ -83,7 +86,7 @@ export default function AttachItemsScreen() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Label variant="muted">{t('yardSale.attach.hint')}</Label>
+            <Label variant="muted">{bookingId ? t('booking.items.attachHint') : t('yardSale.attach.hint')}</Label>
             {failed.length ? (
               <Notice tone="warning">
                 <Label style={styles.bold}>{t('yardSale.attach.someFailed', { count: failed.length })}</Label>

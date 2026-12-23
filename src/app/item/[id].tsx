@@ -21,6 +21,7 @@ import { notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
 import { useFavorites } from '@/lib/favorites';
 import { formatDate, formatRwf } from '@/lib/format';
+import { eventPath } from '@/lib/bookings';
 import { useI18n } from '@/lib/i18n';
 import { cartApi, protectionFee } from '@/lib/orders';
 import { useRequireLogin } from '@/lib/require-login';
@@ -199,7 +200,7 @@ export default function ItemScreen() {
           {item.event ? (
             <Pressable
               accessibilityRole="link"
-              onPress={() => router.push({ pathname: '/yard-sale/[id]', params: { id: item.event!.id } })}
+              onPress={() => router.push({ pathname: eventPath(item.event!.type), params: { id: item.event!.id } })}
               style={({ pressed }) => [styles.event, pressed && styles.pressed]}>
               <YardSaleBadge event={item.event} />
               <Label style={styles.eventTitle} numberOfLines={1}>

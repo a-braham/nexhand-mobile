@@ -11,3 +11,6 @@ export const MEILI_SEARCH_KEY = process.env.EXPO_PUBLIC_MEILI_SEARCH_KEY ?? '';
 
 /** Realtime WebSocket base, derived from the API URL (http → ws, https → wss). */
 export const WS_URL = API_URL.replace(/^http/, 'ws');
+
+/** The Nexhand website (organizer console: venues, pop-ups, tables). */
+export const WEB_URL = trim(process.env.EXPO_PUBLIC_WEB_URL ?? 'http://localhost:3000');

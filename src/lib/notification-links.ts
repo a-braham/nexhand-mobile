@@ -4,7 +4,7 @@
  */
 import { router } from 'expo-router';
 
-import { formatKigaliTime } from './events';
+import { formatKigaliDay, formatKigaliTime } from './events';
 import { formatRwf } from './format';
 import type { MessageKey } from './i18n';
 import type { NotificationPayload } from './types';
@@ -19,8 +19,12 @@ type Target =
   | { pathname: '/dispute/[id]'; params: { id: string } }
   | { pathname: '/yard-sale/[id]'; params: { id: string } }
   | { pathname: '/my-yard-sales/[id]'; params: { id: string } }
+  | { pathname: '/pop-up/[id]'; params: { id: string } }
+  | { pathname: '/bookings/[id]'; params: { id: string } }
+  | { pathname: '/organizer/[id]'; params: { id: string } }
   | '/payouts'
-  | '/yard-sales';
+  | '/yard-sales'
+  | '/organizer';
 
 /** Yard sale kinds that only the host gets: they open the host view. */
 const HOST_EVENT_KINDS = new Set(['event.published', 'event.in_review', 'event.ended']);
@@ -28,9 +32,18 @@ const HOST_EVENT_KINDS = new Set(['event.published', 'event.in_review', 'event.e
 /**
  * message.new / offer.* → thread; payment.* → payment; listing.* → my listing;
  * order.* → order; dispute.* → dispute; payout.sent → payouts; event.* → the yard sale
- * (host kinds → the host view).
+ * (host kinds → the host view; both redirect to the pop-up screens for pop-ups, since event
+ * payloads don't carry the type); booking.* → the booking (seller or organizer view);
+ * event.settled → the organizer view; organizer.* → Organizer.
  */
 export function notificationTarget(kind: string, payload: NotificationPayload): Target | null {
+  if (kind.startsWith('booking.') && payload.booking_id) {
+    return { pathname: '/bookings/[id]', params: { id: payload.booking_id } };
+  }
+  if (kind === 'event.settled' && payload.event_id) {
+    return { pathname: '/organizer/[id]', params: { id: payload.event_id } };
+  }
+  if (kind.startsWith('organizer.')) return '/organizer';
   if (kind.startsWith('event.') && payload.event_id) {
     // `event.removed` goes to the host and RSVP'd members (`role`); a removed sale 404s for members,
     // so they go to the list.
@@ -101,6 +114,19 @@ const KNOWN = new Set([
   'event.cancelled',
   'event.ended',
   'event.removed',
+  'organizer.approved',
+  'organizer.rejected',
+  'booking.confirmed',
+  'booking.requested',
+  'booking.new',
+  'booking.rejected',
+  'booking.cancelled',
+  'booking.checked_in',
+  'booking.no_show',
+  'booking.contested',
+  'booking.contest_resolved',
+  'booking.late_payment',
+  'event.settled',
 ]);
 
 /** Kinds whose text depends on who receives them (`payload.role`). */
@@ -120,14 +146,27 @@ export function notificationText(t: T, kind: string, p: NotificationPayload): { 
     time: p.starts_at ? formatKigaliTime(p.starts_at) : '',
     sold: p.sold ?? 0,
     leftovers: p.leftovers ?? 0,
+    table: p.table ?? '',
+    seller: p.seller_name || t('chat.someone'),
+    refund: formatRwf(p.refund_rwf ?? 0),
+    deposit: formatRwf(p.deposit_rwf ?? 0),
+    payout: formatRwf(p.payout_rwf ?? 0),
+    until: p.contest_until ? `${formatKigaliDay(t, p.contest_until)} ${formatKigaliTime(p.contest_until)}` : '',
   };
-  const base = BY_ROLE.has(kind) && p.role === 'seller' ? `notif.${kind}.seller` : `notif.${kind}`;
+  let base = BY_ROLE.has(kind) && p.role === 'seller' ? `notif.${kind}.seller` : `notif.${kind}`;
+  // booking.cancelled goes to "the other side": by the seller → the organizer reads it.
+  if (kind === 'booking.cancelled' && p.by) base = `notif.booking.cancelled.${p.by}`;
+  // booking.contest_resolved goes to both: the decision names the outcome.
+  if (kind === 'booking.contest_resolved' && (p.decision === 'refund' || p.decision === 'release')) {
+    base = `notif.booking.contest_resolved.${p.decision}`;
+  }
   // payout.sent has `title` (the order's item) on newer notifications only; event.cancelled and
   // event.removed have a reason only sometimes (removed: the host's copy).
   const bodyKey =
     kind === 'payout.sent' && p.title
       ? `${base}.bodyTitle`
-      : (kind === 'event.cancelled' || kind === 'event.removed') && p.reason
+      : (kind === 'event.cancelled' || kind === 'event.removed' || kind === 'organizer.rejected' || kind === 'booking.rejected') &&
+          p.reason
         ? `${base}.bodyReason`
         : `${base}.body`;
   return {

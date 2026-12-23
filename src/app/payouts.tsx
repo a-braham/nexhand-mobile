@@ -8,7 +8,7 @@ import { Button, Input, Label } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatRwf } from '@/lib/format';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, type MessageKey } from '@/lib/i18n';
 import { payoutsApi } from '@/lib/orders';
 import { formatPhone } from '@/lib/phone';
 import { useRealtimeEvent } from '@/lib/realtime';
@@ -133,7 +133,7 @@ export default function PayoutsScreen() {
           <ListRow
             key={p.id}
             icon={p.kind === 'refund' ? 'return-down-back-outline' : 'cash-outline'}
-            title={`${t(p.kind === 'refund' ? 'payouts.kindRefund' : 'payouts.kindSale')} · ${formatRwf(p.amount_rwf)}`}
+            title={`${t(PAYOUT_KIND[p.kind] ?? 'payouts.kindSale')} · ${formatRwf(p.amount_rwf)}`}
             subtitle={[
               formatPhone(p.msisdn),
               formatDateTime(p.sent_at ?? p.created_at, locale),
@@ -143,7 +143,13 @@ export default function PayoutsScreen() {
               .join(' · ')}
             right={<PayoutStatusBadge status={p.status} />}
             onPress={
-              p.order_id ? () => router.push({ pathname: '/orders/[id]', params: { id: p.order_id! } }) : undefined
+              p.order_id
+                ? () => router.push({ pathname: '/orders/[id]', params: { id: p.order_id! } })
+                : p.booking_id
+                  ? () => router.push({ pathname: '/bookings/[id]', params: { id: p.booking_id! } })
+                  : p.event_id
+                    ? () => router.push({ pathname: '/organizer/[id]', params: { id: p.event_id! } })
+                    : undefined
             }
           />
         ))
@@ -151,6 +157,14 @@ export default function PayoutsScreen() {
     </ScrollView>
   );
 }
+
+/** M4 adds `organizer` (settled table fees) and `deposit` (a no-show deposit released to the organizer). */
+const PAYOUT_KIND: Record<string, MessageKey> = {
+  seller: 'payouts.kindSale',
+  refund: 'payouts.kindRefund',
+  organizer: 'payouts.kindOrganizer',
+  deposit: 'payouts.kindDeposit',
+};
 
 const styles = StyleSheet.create({
   content: { padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xl },

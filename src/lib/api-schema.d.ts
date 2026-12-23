@@ -996,6 +996,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/stalls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stall subscriptions, newest first. */
+        get: operations["list_stalls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stalls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One stall with its months. */
+        get: operations["admin_get_stall"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stalls/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a stall (e.g. after a complaint): every month not yet over is refunded to the vendor. */
+        post: operations["admin_end_stall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/storefronts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Storefronts, newest first. */
+        get: operations["list_storefronts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/storefronts/{user_id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a storefront down (the owner is told why and can't reopen it). */
+        post: operations["remove_storefront"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/storefronts/{user_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a removed storefront back. */
+        post: operations["restore_storefront"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/users": {
         parameters: {
             query?: never;
@@ -1047,6 +1149,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/users/{id}/revoke-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a member's verified badge away (their storefront hides unless they hold a stall). */
+        post: operations["revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/users/{id}/suspend": {
         parameters: {
             query?: never;
@@ -1075,6 +1194,74 @@ export interface paths {
         put?: never;
         /** Lift a suspension. */
         post: operations["unsuspend_user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verification requests, newest first. */
+        get: operations["list_verifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/verifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One request with links to its documents. */
+        get: operations["get_verification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/verifications/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve: the member gets the verified badge (and may open a storefront). */
+        post: operations["approve_verification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/verifications/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject, with a reason the member sees. They may send new documents. */
+        post: operations["reject_verification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1509,7 +1696,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start a yard sale or (organizers) a pop-up, as a draft. Nothing is public until it is published. */
+        /** Start a yard sale or (organizers) a pop-up or market, as a draft. Nothing is public until it is published. */
         post: operations["create_event"];
         delete?: never;
         options?: never;
@@ -1588,6 +1775,23 @@ export interface paths {
         put?: never;
         /** Check a seller in (scan their QR or type their code): their deposit is refunded. */
         post: operations["check_in"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/days/{date}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel one upcoming market day (vendors, RSVP'd members are told; stall fees are not refunded). */
+        post: operations["cancel_market_day"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1675,6 +1879,27 @@ export interface paths {
         post: operations["rsvp"];
         /** Cancel my RSVP (the address is hidden again). */
         delete: operations["unrsvp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{id}/stalls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stalls at my market, newest first. */
+        get: operations["market_stalls"];
+        put?: never;
+        /**
+         * Take a stall at a market: pay the first month within the hold. In approval mode the organizer
+         *     then approves (or the month is refunded).
+         */
+        post: operations["subscribe_stall"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1997,6 +2222,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/following": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sellers I follow whose storefront is public, most recently followed first. */
+        get: operations["following"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/items": {
         parameters: {
             query?: never;
@@ -2118,6 +2360,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/stalls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My stalls, newest first. */
+        get: operations["my_stalls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/storefront": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My storefront (if any) and whether I may have one. */
+        get: operations["my_storefront"];
+        /** Open or edit my storefront (verified sellers and market vendors). Reopens a closed one. */
+        put: operations["put_storefront"];
+        post?: never;
+        /** Close my storefront (hidden; followers are kept; reopen with PUT). */
+        delete: operations["close_storefront"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/venues": {
         parameters: {
             query?: never;
@@ -2129,6 +2407,24 @@ export interface paths {
         get: operations["my_venues"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My latest verification request. */
+        get: operations["my_verification"];
+        put?: never;
+        /** Ask to be verified. Staff check the documents and answer by notification. */
+        post: operations["apply_verification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2541,6 +2837,199 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/stalls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One stall: its vendor, the market's organizer, or staff. */
+        get: operations["get_stall"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stalls/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a paid stall: its first month starts now (or on the market's first day). */
+        post: operations["approve_stall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stalls/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel my stall. Unpaid or waiting for approval: it ends now (a paid month is refunded). Active:
+         *     it ends when the paid month does (a month paid ahead is refunded now). In grace: it ends now.
+         */
+        post: operations["cancel_stall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stalls/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a vendor's stall now. Every month not yet over is refunded to them. */
+        post: operations["end_stall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stalls/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring my items to my stall: they move to the venue and stay listed, covered by the subscription,
+         *     as long as it is paid.
+         */
+        post: operations["attach_stall_items"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stalls/{id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take an item off my stall (a subscription-covered item goes back to draft). */
+        delete: operations["detach_stall_item"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stalls/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The first month's payment: the open one, or a new one if the last failed (while the hold lasts). */
+        post: operations["pay_stall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stalls/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a stall waiting for approval (its month is refunded). */
+        post: operations["reject_stall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stalls/{id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay the next month (from `paid_through`): while active (at most one month ahead) or in grace. */
+        post: operations["renew_stall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stalls/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep my stall after all (undo a cancel before the paid month ends). */
+        post: operations["resume_stall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefronts/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A public storefront. Its items: search `items` with `filter: seller.id = "<user_id>"`. */
+        get: operations["get_storefront"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/uploads": {
         parameters: {
             query?: never;
@@ -2588,6 +3077,27 @@ export interface paths {
         post: operations["block_user"];
         /** Unblock a member. */
         delete: operations["unblock_user"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{id}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Follow a seller with a public storefront: one notification a day when they list new items, and a
+         *     reminder the evening before a market they have a stall at.
+         */
+        post: operations["follow_seller"];
+        /** Stop following a seller. */
+        delete: operations["unfollow_seller"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2790,6 +3300,8 @@ export interface components {
             payments: components["schemas"]["Payment"][];
             reports: components["schemas"]["AdminEventReport"][];
             review_reason?: string | null;
+            /** @description Markets: every stall (newest first, at most 200). */
+            stalls: components["schemas"]["Stall"][];
         };
         AdminEventItem: {
             covered_by?: string | null;
@@ -2969,6 +3481,35 @@ export interface components {
             data: components["schemas"]["AdminReport"][];
             next_cursor?: string | null;
         };
+        AdminStallList: {
+            data: components["schemas"]["Stall"][];
+            next_cursor?: string | null;
+        };
+        AdminStorefront: {
+            banner_url?: string | null;
+            bio: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            followers: number;
+            has_stall: boolean;
+            name: string;
+            owner_name?: string | null;
+            removed_reason?: string | null;
+            slug: string;
+            /**
+             * @description public, closed (by the owner), removed (by staff) or hidden (owner no longer eligible or
+             *     suspended).
+             */
+            status: string;
+            /** Format: uuid */
+            user_id: string;
+            verified: boolean;
+        };
+        AdminStorefrontList: {
+            data: components["schemas"]["AdminStorefront"][];
+            next_cursor?: string | null;
+        };
         AdminUser: {
             /** Format: int64 */
             active_items: number;
@@ -2986,6 +3527,35 @@ export interface components {
         AdminUserList: {
             data: components["schemas"]["AdminUser"][];
             next_cursor?: string | null;
+        };
+        AdminVerification: {
+            /** Format: int64 */
+            active_listings: number;
+            /** Format: int64 */
+            completed_orders_as_seller: number;
+            /** @description Each fetch is audited. */
+            documents: components["schemas"]["VerificationLinks"];
+            member: components["schemas"]["SellerSummary"];
+            /** Format: date-time */
+            member_since: string;
+            note?: string | null;
+            /** Format: uuid */
+            reviewed_by?: string | null;
+            verification: components["schemas"]["Verification"];
+        };
+        AdminVerificationList: {
+            data: components["schemas"]["AdminVerificationRow"][];
+            next_cursor?: string | null;
+        };
+        AdminVerificationRow: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            member: components["schemas"]["SellerSummary"];
+            /** Format: date-time */
+            reviewed_at?: string | null;
+            status: string;
         };
         ArbiterMessage: {
             /** @description Seen by both parties. */
@@ -3006,6 +3576,9 @@ export interface components {
             failed: components["schemas"]["AttachFailure"][];
         };
         AttachToBooking: {
+            item_ids: string[];
+        };
+        AttachToStall: {
             item_ids: string[];
         };
         AuditEntry: {
@@ -3166,6 +3739,9 @@ export interface components {
             item_id: string;
         };
         CancelBooking: {
+            reason?: string | null;
+        };
+        CancelDay: {
             reason?: string | null;
         };
         CancelEvent: {
@@ -3401,7 +3977,7 @@ export interface components {
         CreateEvent: {
             /** @description Yard sales (required): shown only to the host, RSVP'd members, buyers with funded orders and staff. */
             address?: string | null;
-            /** @description Pop-ups: `auto` (default) or `approval`. */
+            /** @description Pop-ups and markets: `auto` (default) or `approval`. */
             booking_mode?: string | null;
             /**
              * Format: date-time
@@ -3415,17 +3991,21 @@ export interface components {
             /** @description Yard sales: items to attach right away (same rules as `POST /events/{id}/items`). */
             item_ids?: string[];
             location?: components["schemas"]["LatLng"] | null;
-            /** @description Yard sales: 1–3 sessions; pop-ups: 1–`max_days`. */
-            schedule: components["schemas"]["Session"][];
-            /** @description Pop-ups: table types (1–`max_table_types`; more can be added later). */
+            recurrence?: components["schemas"]["Recurrence"] | null;
+            /** @description Yard sales: 1–3 sessions; pop-ups: 1–`max_days`. Markets: leave out (use `recurrence`). */
+            schedule?: components["schemas"]["Session"][];
+            /**
+             * @description Pop-ups: table types (1–`max_table_types`); markets: stall types (monthly `price_rwf`, no deposit).
+             *     More can be added later.
+             */
             tables?: components["schemas"]["TableInput"][];
             /** @description 3–80 characters. */
             title: string;
-            /** @description `yard_sale` or `pop_up` (organizers). */
+            /** @description `yard_sale`, or (organizers) `pop_up` or `market`. */
             type: string;
             /**
              * Format: uuid
-             * @description Pop-ups (required): one of my venues; the pop-up takes its address and point.
+             * @description Pop-ups and markets (required): one of my venues; the event takes its address and point.
              */
             venue_id?: string | null;
         };
@@ -3551,14 +4131,17 @@ export interface components {
             address_visible?: string | null;
             /** Format: int32 */
             area_radius_m: number;
-            /** @description Pop-ups: `auto` (paid bookings are confirmed) or `approval` (the organizer approves each). */
+            /**
+             * @description Pop-ups and markets: `auto` (paid bookings / stalls start at once) or `approval` (the organizer
+             *     approves each).
+             */
             booking_mode?: string | null;
             /**
              * Format: date-time
              * @description Pop-ups: no new bookings from then on.
              */
             bookings_close_at?: string | null;
-            /** @description Pop-ups: a seller could book now. */
+            /** @description Pop-ups: a seller could book now. Markets: a vendor could take a stall now. */
             bookings_open: boolean;
             cancel_reason?: string | null;
             /** Format: date-time */
@@ -3586,7 +4169,10 @@ export interface components {
              *     Pop-ups: the venue itself (`area_radius_m` 0).
              */
             location_public: components["schemas"]["LatLng"];
+            market_summary?: components["schemas"]["MarketSummary"] | null;
             my_booking?: components["schemas"]["MyBooking"] | null;
+            my_stall?: components["schemas"]["MyStall"] | null;
+            next_day?: components["schemas"]["Session"] | null;
             open_now: boolean;
             organizer_summary?: components["schemas"]["OrganizerSummary"] | null;
             /**
@@ -3596,6 +4182,7 @@ export interface components {
             pending_payment_id?: string | null;
             /** Format: date-time */
             published_at?: string | null;
+            recurrence?: components["schemas"]["Recurrence"] | null;
             /** @description Host only. */
             removed_reason?: string | null;
             /** Format: int64 */
@@ -3612,13 +4199,18 @@ export interface components {
             starts_at: string;
             /** @description draft, in_review, pending_payment, published, ended, cancelled, removed. */
             status: string;
-            /** @description Pop-ups: table types (null for yard sales). */
+            /**
+             * @description Pop-ups: table types. Markets: stall types (`price_rwf` is the monthly fee, no deposit). Null for
+             *     yard sales.
+             */
             tables?: components["schemas"]["TableType"][] | null;
             title: string;
-            /** @description `yard_sale` or `pop_up`. */
+            /** @description `yard_sale`, `pop_up` or `market`. */
             type: string;
             /** Format: date-time */
             updated_at: string;
+            /** @description Markets: vendors with an active stall. */
+            vendors?: components["schemas"]["Vendor"][] | null;
             venue?: components["schemas"]["VenueRef"] | null;
         };
         EventHost: {
@@ -3697,6 +4289,15 @@ export interface components {
             keys: string[];
             pending_changes: components["schemas"]["FeeChange"][];
             pricing: components["schemas"]["Pricing"];
+        };
+        FollowState: {
+            /** Format: int64 */
+            followers: number;
+            following: boolean;
+        };
+        FollowingList: {
+            data: components["schemas"]["StorefrontCard"][];
+            next_cursor?: string | null;
         };
         FreeQuota: {
             /**
@@ -3869,6 +4470,11 @@ export interface components {
             held_in_escrow_rwf: number;
             /**
              * Format: int64
+             * @description Market stall fees held until their month ends.
+             */
+            held_stall_fees_rwf: number;
+            /**
+             * Format: int64
              * @description collected − paid out − held (escrow and fees) − owed − revenue (both); anything but 0 is a bug.
              */
             imbalance_rwf: number;
@@ -3887,6 +4493,11 @@ export interface components {
              * @description Protection fees earned.
              */
             protection_revenue_rwf: number;
+            /**
+             * Format: int64
+             * @description Nexhand's commission on settled stall months.
+             */
+            stall_commission_revenue_rwf: number;
             /**
              * Format: int64
              * @description Nexhand's commission on settled table fees.
@@ -3940,6 +4551,86 @@ export interface components {
             /** @description Mark these; omit to mark all as read. */
             ids?: string[] | null;
         };
+        /**
+         * @description Markets (SPEC §5.6, §9): vendors pay a monthly stall fee to Nexhand, which keeps a commission and
+         *     pays the organizer the rest when each month ends.
+         */
+        Market: {
+            /**
+             * Format: int64
+             * @description Paid stalls waiting for approval are refunded after this many days.
+             */
+            approval_days: number;
+            /**
+             * Format: int64
+             * @description Nexhand's share of stall fees, in basis points, rounded down per period.
+             */
+            commission_bps: number;
+            /**
+             * Format: int64
+             * @description An unpaid month keeps the stall reserved this many days.
+             */
+            grace_days: number;
+            /**
+             * Format: int64
+             * @description An unpaid subscription holds its stall this long.
+             */
+            hold_minutes: number;
+            /** Format: int32 */
+            leftover_grace_days: number;
+            /** Format: int64 */
+            max_items_per_stall: number;
+            /**
+             * Format: int64
+             * @description A market's last day is at most this long after its first (extend it later).
+             */
+            max_run_days: number;
+            /** Format: int64 */
+            max_stall_types: number;
+            /**
+             * Format: int64
+             * @description The first market day is at most this far ahead.
+             */
+            publish_ahead_days: number;
+            /** @description Renewal reminders this many days before a month ends. */
+            reminder_days: number[];
+        };
+        /** @description For the organizer and staff. */
+        MarketSummary: {
+            /**
+             * Format: int64
+             * @description Nexhand's share of `fees_settled_rwf`.
+             */
+            commission_rwf: number;
+            /**
+             * Format: int64
+             * @description Paid months not yet over (held by Nexhand; refundable if the market is cancelled).
+             */
+            fees_held_rwf: number;
+            /**
+             * Format: int64
+             * @description Months that ended and were paid out.
+             */
+            fees_settled_rwf: number;
+            /**
+             * Format: int64
+             * @description Monthly fees of active and grace stalls.
+             */
+            monthly_fees_rwf: number;
+            /**
+             * Format: int64
+             * @description What the organizer was paid (`fees_settled_rwf` − `commission_rwf`).
+             */
+            paid_out_rwf: number;
+            stalls: components["schemas"]["StallCounts"];
+            /**
+             * Format: int64
+             * @description Held by a live subscription (an unpaid one only while its hold lasts).
+             */
+            stalls_taken: number;
+            /** Format: int64 */
+            stalls_total: number;
+        };
         MatchReceipt: {
             note?: string | null;
             /** Format: uuid */
@@ -3977,6 +4668,23 @@ export interface components {
             /** Format: uuid */
             id: string;
             status: string;
+        };
+        /** @description The viewer's live stall at a market. */
+        MyStall: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+        };
+        MyStorefront: {
+            /** @description I closed it (reopen with PUT). */
+            closed: boolean;
+            /** @description I may have a storefront: verified, or with a stall. */
+            eligible: boolean;
+            has_stall: boolean;
+            /** @description Staff took it down (reason shown); it can't be reopened. */
+            removed_reason?: string | null;
+            storefront?: components["schemas"]["Storefront"] | null;
+            verified: boolean;
         };
         NewApplication: {
             /** @description What you organize, for whom, how often: 10–2000 characters. */
@@ -4017,12 +4725,25 @@ export interface components {
             /** @description A word or phrase, matched as whole words (a trailing "s" also matches). */
             term: string;
         };
+        NewStall: {
+            /**
+             * Format: uuid
+             * @description One of the market's stall types (`Event.tables`).
+             */
+            table_type_id: string;
+        };
         NewVenue: {
             address: string;
             description?: string;
             location: components["schemas"]["LatLng"];
             name: string;
             photos?: string[];
+        };
+        NewVerification: {
+            id_back_key?: string | null;
+            /** @description `object_key`s from `POST /v1/uploads` with purpose `kyc`. */
+            id_front_key: string;
+            selfie_key: string;
         };
         Notification: {
             /** Format: date-time */
@@ -4325,11 +5046,12 @@ export interface components {
             cover_url?: string | null;
             description?: string | null;
             location?: components["schemas"]["LatLng"] | null;
+            recurrence?: components["schemas"]["Recurrence"] | null;
             schedule?: components["schemas"]["Session"][] | null;
             title?: string | null;
             /**
              * Format: uuid
-             * @description Pop-ups: move to another of my venues (before the start).
+             * @description Pop-ups and markets: move to another of my venues (before the start).
              */
             venue_id?: string | null;
         };
@@ -4455,20 +5177,28 @@ export interface components {
             created_at: string;
             /**
              * Format: uuid
-             * @description Pop-ups: the event (organizer payouts, and booking refunds/deposits).
+             * @description Pop-ups and markets: the event (organizer payouts, and booking or stall refunds/deposits).
              */
             event_id?: string | null;
             /** @description MoMo transaction id once sent. */
             external_ref?: string | null;
             /** Format: uuid */
             id: string;
-            /** @description `seller` (your sale), `refund`, `organizer` (settled table fees) or `deposit` (a no-show's deposit). */
+            /**
+             * @description `seller` (your sale), `refund`, `organizer` (settled table or stall fees) or `deposit` (a no-show's
+             *     deposit).
+             */
             kind: string;
             msisdn: string;
             /** Format: uuid */
             order_id?: string | null;
             /** Format: date-time */
             sent_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Markets: the stall (refunds of stall months).
+             */
+            stall_id?: string | null;
             /** @description pending, sending, sent or failed. */
             status: string;
         };
@@ -4485,7 +5215,7 @@ export interface components {
          * @description What a staff member may do. Viewing and acting are separate (rule 1).
          * @enum {string}
          */
-        Perm: "listings_view" | "listings_act" | "reports_handle" | "users_view" | "users_suspend" | "payments_view" | "payments_confirm" | "fees_view" | "fees_propose" | "fees_approve" | "content_config" | "sectors_config" | "search_health" | "audit_view" | "staff_manage" | "orders_view" | "disputes_view" | "disputes_chat" | "disputes_resolve" | "payouts_view" | "payouts_send" | "organizers_view" | "organizers_act";
+        Perm: "listings_view" | "listings_act" | "reports_handle" | "users_view" | "users_suspend" | "payments_view" | "payments_confirm" | "fees_view" | "fees_propose" | "fees_approve" | "content_config" | "sectors_config" | "search_health" | "audit_view" | "staff_manage" | "orders_view" | "disputes_view" | "disputes_chat" | "disputes_resolve" | "payouts_view" | "payouts_send" | "organizers_view" | "organizers_act" | "verifications_view" | "verifications_act";
         PhotoIn: {
             /** Format: int32 */
             height?: number | null;
@@ -4545,6 +5275,7 @@ export interface components {
             bands: components["schemas"]["Band"][];
             boost_options: components["schemas"]["BoostOption"][];
             free_quota: components["schemas"]["FreeQuota"];
+            market: components["schemas"]["Market"];
             orders: components["schemas"]["OrderTimes"];
             payment_expiry: components["schemas"]["PaymentExpiry"];
             /** Format: int32 */
@@ -4619,6 +5350,8 @@ export interface components {
             /** Format: date-time */
             member_since: string;
             name?: string | null;
+            /** @description The member's public storefront (`GET /v1/storefronts/{slug}`). */
+            storefront_slug?: string | null;
             verified: boolean;
         };
         PushToken: {
@@ -4626,6 +5359,21 @@ export interface components {
             platform: string;
             /** @description Expo push token, e.g. `ExponentPushToken[…]`. */
             token: string;
+        };
+        PutStorefront: {
+            /** @description A `public_url` from `POST /v1/uploads` (purpose `storefront_banner`). */
+            banner_url?: string | null;
+            /** @description Up to 1000 characters. */
+            bio?: string;
+            /** @description 2–60 characters. */
+            name: string;
+            /**
+             * Format: int32
+             * @description Where I usually sell from (shown and searchable).
+             */
+            sector_id?: number | null;
+            /** @description The page address: 3–30 lowercase letters, digits and single hyphens. */
+            slug: string;
         };
         Reason: {
             reason: string;
@@ -4674,6 +5422,29 @@ export interface components {
              */
             unmatched_count: number;
         };
+        /** @description When a market happens. Times are Kigali time. */
+        Recurrence: {
+            /** @description "HH:MM", after `start_time` (1–14 hours later). */
+            end_time: string;
+            /**
+             * Format: int32
+             * @description 1 = every week; 2–4 = every 2nd–4th week, counted from the week of `first_day`.
+             */
+            every_weeks?: number;
+            /** Format: date */
+            first_day: string;
+            /**
+             * Format: date
+             * @description At most `max_run_days` after `first_day`; it can be extended later.
+             */
+            last_day: string;
+            /** @description Cancelled market days (`POST /events/{id}/days/{date}/cancel`). Ignored on input. */
+            skip?: string[];
+            /** @description "HH:MM". */
+            start_time: string;
+            /** @description ISO weekdays: 1 = Monday … 7 = Sunday. */
+            weekdays: number[];
+        };
         RefreshRequest: {
             refresh_token: string;
         };
@@ -4683,6 +5454,22 @@ export interface components {
         RejectPayment: {
             /** @description Shown to the payer, e.g. "No MoMo payment with this transaction id". */
             reason: string;
+        };
+        /** @description The next month a vendor can pay for. */
+        Renewal: {
+            /** Format: int64 */
+            amount_rwf: number;
+            /**
+             * Format: date
+             * @description Pay by this day to keep the stall without a break (it is `paid_through`).
+             */
+            due_on: string;
+            /** Format: date */
+            ends_on: string;
+            /** Format: uuid */
+            pending_payment_id?: string | null;
+            /** Format: date */
+            starts_on: string;
         };
         ReportCreated: {
             /** Format: uuid */
@@ -4850,6 +5637,195 @@ export interface components {
             pending_admin_grants: components["schemas"]["GrantRequest"][];
             staff: components["schemas"]["AdminUser"][];
         };
+        Stall: {
+            /**
+             * Format: date-time
+             * @description Waiting for the organizer: refunded if not approved by then.
+             */
+            approval_due_at?: string | null;
+            /** @description The vendor cancelled: the stall ends with the paid month. */
+            cancel_at_period_end: boolean;
+            /** Format: date-time */
+            created_at: string;
+            end_reason?: string | null;
+            /** Format: date-time */
+            ended_at?: string | null;
+            /** @description vendor, organizer, staff or system. */
+            ended_by?: string | null;
+            /**
+             * Format: date
+             * @description `grace`: the stall is released after this day unless renewed.
+             */
+            grace_until?: string | null;
+            /**
+             * Format: date-time
+             * @description Unpaid first month: the stall is held until then.
+             */
+            hold_expires_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            item_count: number;
+            market: components["schemas"]["StallMarket"];
+            /**
+             * Format: date
+             * @description Paid up to this Kigali date (exclusive).
+             */
+            paid_through?: string | null;
+            /**
+             * Format: uuid
+             * @description Vendor only: the open payment (first month or renewal).
+             */
+            pending_payment_id?: string | null;
+            /** @description Newest first. */
+            periods: components["schemas"]["StallPeriod"][];
+            /**
+             * Format: int64
+             * @description Monthly fee, fixed when subscribed.
+             */
+            price_rwf: number;
+            rejected_reason?: string | null;
+            renewal?: components["schemas"]["Renewal"] | null;
+            stall_type: components["schemas"]["StallTypeRef"];
+            /** @description pending_payment, pending_approval, active, grace, ended, cancelled, rejected. */
+            status: string;
+            /** Format: date-time */
+            updated_at: string;
+            vendor: components["schemas"]["EventHost"];
+        };
+        StallAttachResult: {
+            attached: string[];
+            failed: components["schemas"]["AttachFailure"][];
+            stall: components["schemas"]["Stall"];
+        };
+        StallCounts: {
+            /** Format: int64 */
+            active: number;
+            /** Format: int64 */
+            cancelled: number;
+            /** Format: int64 */
+            ended: number;
+            /** Format: int64 */
+            grace: number;
+            /** Format: int64 */
+            pending_approval: number;
+            /** Format: int64 */
+            pending_payment: number;
+            /** Format: int64 */
+            rejected: number;
+        };
+        StallList: {
+            data: components["schemas"]["Stall"][];
+            next_cursor?: string | null;
+        };
+        StallMarket: {
+            cover_url?: string | null;
+            /** Format: uuid */
+            id: string;
+            next_day?: components["schemas"]["Session"] | null;
+            organizer: components["schemas"]["EventHost"];
+            recurrence?: components["schemas"]["Recurrence"] | null;
+            status: string;
+            title: string;
+            venue?: components["schemas"]["VenueRef"] | null;
+        };
+        StallPeriod: {
+            /** Format: date */
+            ends_on?: string | null;
+            /** Format: int64 */
+            fee_rwf: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            paid_at?: string | null;
+            /** Format: date-time */
+            refunded_at?: string | null;
+            /** Format: date-time */
+            settled_at?: string | null;
+            /**
+             * Format: date
+             * @description Kigali dates; `ends_on` is exclusive. Null for a first month not started yet.
+             */
+            starts_on?: string | null;
+            /** @description pending (not paid), paid (held), settled (paid out to the organizer), refunded, cancelled. */
+            status: string;
+        };
+        StallReason: {
+            reason?: string | null;
+        };
+        StallRequiredReason: {
+            /** @description Shown to the vendor. */
+            reason: string;
+        };
+        StallResult: {
+            payment?: components["schemas"]["Payment"] | null;
+            stall: components["schemas"]["Stall"];
+        };
+        StallTypeRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Monthly fee.
+             */
+            price_rwf: number;
+        };
+        Storefront: {
+            avatar_url?: string | null;
+            banner_url?: string | null;
+            bio: string;
+            /** Format: int64 */
+            completed_sales: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            followers: number;
+            /** @description The viewer follows this seller (false for guests). */
+            following: boolean;
+            /**
+             * Format: int64
+             * @description Active listings.
+             */
+            item_count: number;
+            markets: components["schemas"]["StorefrontMarket"][];
+            /** Format: date-time */
+            member_since: string;
+            name: string;
+            /** @description Shown to others (the owner also sees a hidden one through `/me/storefront`). */
+            public: boolean;
+            sector?: components["schemas"]["StorefrontSector"] | null;
+            slug: string;
+            /** Format: uuid */
+            user_id: string;
+            verified: boolean;
+        };
+        /** @description A followed storefront (lists). */
+        StorefrontCard: {
+            banner_url?: string | null;
+            /** Format: date-time */
+            followed_at: string;
+            /** Format: int64 */
+            item_count: number;
+            name: string;
+            slug: string;
+            user: components["schemas"]["EventHost"];
+        };
+        /** @description A market where the seller has a stall. */
+        StorefrontMarket: {
+            /** Format: uuid */
+            event_id: string;
+            next_day?: components["schemas"]["Session"] | null;
+            stall_type: string;
+            title: string;
+            venue_name?: string | null;
+        };
+        StorefrontSector: {
+            district: string;
+            /** Format: int32 */
+            id: number;
+            name: string;
+        };
         SubmitTransactionId: {
             /** @description The number that paid, if different from the account phone. */
             payer_phone?: string | null;
@@ -4949,7 +5925,7 @@ export interface components {
             content_type: string;
             /**
              * @description `avatar`, `item_photo`, `evidence` (dispute photos), `event_cover` (yard sale / pop-up cover),
-             *     `venue_photo`, or `kyc` (identity documents: stored privately, no public URL).
+             *     `venue_photo`, `storefront_banner`, or `kyc` (identity documents: stored privately, no public URL).
              */
             purpose: string;
             /**
@@ -4991,6 +5967,13 @@ export interface components {
             id: string;
             name?: string | null;
         };
+        /** @description A vendor with a stall (active, or in its grace days). */
+        Vendor: {
+            stall_type: string;
+            /** @description Set when the vendor's storefront is public. */
+            storefront_slug?: string | null;
+            user: components["schemas"]["EventHost"];
+        };
         Venue: {
             address: string;
             archived: boolean;
@@ -5023,6 +6006,32 @@ export interface components {
             location: components["schemas"]["LatLng"];
             name: string;
             photos: string[];
+        };
+        Verification: {
+            /** Format: date-time */
+            created_at: string;
+            documents: components["schemas"]["VerificationDocuments"];
+            /** Format: uuid */
+            id: string;
+            /** @description Why it was rejected or revoked. */
+            reason?: string | null;
+            /** Format: date-time */
+            reviewed_at?: string | null;
+            /** @description pending, approved, rejected, or revoked (staff removed the badge later). */
+            status: string;
+        };
+        VerificationDocuments: {
+            id_back: boolean;
+            id_front: boolean;
+            selfie: boolean;
+        };
+        /** @description Links valid for 10 minutes. */
+        VerificationLinks: {
+            /** Format: date-time */
+            expires_at: string;
+            id_back?: string | null;
+            id_front: string;
+            selfie: string;
         };
         WsTicket: {
             /** Format: int64 */
@@ -7053,6 +8062,195 @@ export interface operations {
             };
         };
     };
+    list_stalls: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                event_id?: string | null;
+                vendor_id?: string | null;
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStallList"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_get_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stall"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_end_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stall"];
+                };
+            };
+            /** @description not_active */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_storefronts: {
+        parameters: {
+            query?: {
+                /** @description Part of the slug or name. */
+                q?: string | null;
+                /** @description public, closed, removed or hidden. */
+                status?: string | null;
+                /** @description The last `created_at` of the previous page. */
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStorefrontList"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_storefront: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restore_storefront: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_users: {
         parameters: {
             query?: {
@@ -7149,6 +8347,38 @@ export interface operations {
             };
         };
     };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description not_verified */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     suspend_user: {
         parameters: {
             query?: never;
@@ -7209,6 +8439,143 @@ export interface operations {
                     "application/json": components["schemas"]["AdminUser"];
                 };
             };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_verifications: {
+        parameters: {
+            query?: {
+                /** @description pending (the queue), approved, rejected or revoked. */
+                status?: string | null;
+                cursor?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVerificationList"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_verification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVerification"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    approve_verification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptionalNote"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVerification"];
+                };
+            };
+            /** @description not_pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reject_verification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVerification"];
+                };
+            };
+            /** @description not_pending */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8349,6 +9716,51 @@ export interface operations {
             };
         };
     };
+    cancel_market_day: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                /** @description The market day (Kigali date), YYYY-MM-DD */
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelDay"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description Not my market, or no market that day */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description not_editable, already_started, last_market_day */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     attach_items: {
         parameters: {
             query?: never;
@@ -8532,6 +9944,84 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    market_stalls: {
+        parameters: {
+            query?: {
+                /** @description `current` (pending_payment, pending_approval, active, grace), `past`, or one status. */
+                status?: string | null;
+                cursor?: string | null;
+                /** @description 1–100, default 30. */
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StallList"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    subscribe_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewStall"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StallResult"];
+                };
+            };
+            /** @description own_event, stalls_closed, sold_out, already_subscribed, blocked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description profile_incomplete */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
         };
     };
@@ -9259,6 +10749,29 @@ export interface operations {
             };
         };
     };
+    following: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                /** @description 1–100, default 30. */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowingList"];
+                };
+            };
+        };
+    };
     my_items: {
         parameters: {
             query?: {
@@ -9498,6 +11011,116 @@ export interface operations {
             };
         };
     };
+    my_stalls: {
+        parameters: {
+            query?: {
+                /** @description `current` (pending_payment, pending_approval, active, grace), `past`, or one status. */
+                status?: string | null;
+                cursor?: string | null;
+                /** @description 1–100, default 30. */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StallList"];
+                };
+            };
+        };
+    };
+    my_storefront: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyStorefront"];
+                };
+            };
+        };
+    };
+    put_storefront: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutStorefront"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyStorefront"];
+                };
+            };
+            /** @description not_eligible, storefront_removed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description slug_taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    close_storefront: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     my_venues: {
         parameters: {
             query?: never;
@@ -9513,6 +11136,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VenueList"];
+                };
+            };
+        };
+    };
+    my_verification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Verification"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    apply_verification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVerification"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Verification"];
+                };
+            };
+            /** @description already_verified, already_pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description profile_incomplete */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -10228,6 +11919,350 @@ export interface operations {
             };
         };
     };
+    get_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stall"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    approve_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stall"];
+                };
+            };
+            /** @description not_pending_approval */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancel_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StallReason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stall"];
+                };
+            };
+            /** @description not_cancellable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    end_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StallRequiredReason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stall"];
+                };
+            };
+            /** @description not_active */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    attach_stall_items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachToStall"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StallAttachResult"];
+                };
+            };
+            /** @description stall_not_active */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    detach_stall_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stall"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    pay_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description stall_not_payable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reject_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StallRequiredReason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stall"];
+                };
+            };
+            /** @description not_pending_approval */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renew_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StallResult"];
+                };
+            };
+            /** @description not_renewable (not active, paid ahead, or the market ends) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resume_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stall"];
+                };
+            };
+            /** @description not_cancelling */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_storefront: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Storefront"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     create_upload: {
         parameters: {
             query?: never;
@@ -10339,6 +12374,66 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    follow_seller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowState"];
+                };
+            };
+            /** @description No public storefront */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description own_storefront */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unfollow_seller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowState"];
+                };
             };
         };
     };

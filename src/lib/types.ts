@@ -228,8 +228,8 @@ export type NotificationPayload = {
   order_id?: string;
   dispute_id?: string;
   payout_id?: string;
-  /** Orders: buyer / seller. `event.removed`: host / rsvp. */
-  role?: 'buyer' | 'seller' | 'host' | 'rsvp';
+  /** Orders: buyer / seller. `event.removed`: host / rsvp. `booking.contest_resolved`: seller / organizer. */
+  role?: 'buyer' | 'seller' | 'host' | 'rsvp' | 'organizer';
   kind?: string;
   decision?: string;
   note?: string;
@@ -440,7 +440,10 @@ export type BookingStatus =
   | 'no_show'
   | 'cancelled'
   | 'rejected';
-/** `GET /v1/me/bookings?status=`: current = pending_payment, pending_approval, confirmed; past = the rest. */
+/**
+ * `GET /v1/me/bookings?status=`: current = pending_payment, pending_approval, confirmed, and checked_in while the
+ * pop-up is still running; past = the rest.
+ */
 export type BookingListFilter = BookingStatus | 'current' | 'past';
 /** A booking that holds a table. */
 export const LIVE_BOOKING_STATUSES: BookingStatus[] = ['pending_payment', 'pending_approval', 'confirmed', 'checked_in'];

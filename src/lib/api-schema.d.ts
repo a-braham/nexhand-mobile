@@ -9188,7 +9188,10 @@ export interface operations {
     my_bookings: {
         parameters: {
             query?: {
-                /** @description `current` (pending_payment, pending_approval, confirmed), `past`, or one status. */
+                /**
+                 * @description `current` (pending_payment, pending_approval, confirmed, and checked_in while the pop-up runs), `past`
+                 *     (the rest), or one status.
+                 */
                 status?: string | null;
                 cursor?: string | null;
                 /** @description 1–100, default 30. */

@@ -38,6 +38,18 @@ const HOST_EVENT_KINDS = new Set(['event.published', 'event.in_review', 'event.e
  * event.settled → the organizer view; organizer.* → Organizer.
  */
 export function notificationTarget(kind: string, payload: NotificationPayload): Target | null {
+  // booking.contest_resolved goes to both sides: the organizer's copy (`role`) opens the organizer view.
+  if (kind === 'booking.contest_resolved' && payload.role === 'organizer' && payload.event_id) {
+    return { pathname: '/organizer/[id]', params: { id: payload.event_id } };
+  }
+  // payment.* for a table fee carries `booking_id`; for a Yard Sale Pass `event_id` (the host view,
+  // which hands pop-ups to the organizer view); `item_id` is only for listing payments.
+  if (kind.startsWith('payment.') && payload.booking_id) {
+    return { pathname: '/bookings/[id]', params: { id: payload.booking_id } };
+  }
+  if (kind.startsWith('payment.') && payload.event_id) {
+    return { pathname: '/my-yard-sales/[id]', params: { id: payload.event_id } };
+  }
   if (kind.startsWith('booking.') && payload.booking_id) {
     return { pathname: '/bookings/[id]', params: { id: payload.booking_id } };
   }

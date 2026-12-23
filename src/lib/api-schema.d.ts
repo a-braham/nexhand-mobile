@@ -1207,7 +1207,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Verification requests, newest first. */
+        /** Verification requests: the pending queue oldest first, everything else newest first. */
         get: operations["list_verifications"];
         put?: never;
         post?: never;
@@ -3427,6 +3427,8 @@ export interface components {
         AdminPayout: components["schemas"]["Payout"] & {
             /** Format: int32 */
             attempts: number;
+            /** @description The type of `event_id`'s event (`pop_up`, `market`, …), when there is one. */
+            event_type?: string | null;
             /** Format: uuid */
             handled_by?: string | null;
             /** @description Full number for staff who send payouts (finance, admin) and those who see phones. */
@@ -7361,8 +7363,8 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description pending, sending, sent or failed; default: everything that needs finance (pending manual
-                 *     payouts and failed ones).
+                 * @description pending, sending, sent, failed, or to_handle (pending manual payouts and failed ones); default:
+                 *     to_handle, but every status when `kind` is given.
                  */
                 status?: string | null;
                 /** @description seller, refund, organizer or deposit (without `status`: every status of that kind). */
@@ -8165,6 +8167,8 @@ export interface operations {
                 q?: string | null;
                 /** @description public, closed, removed or hidden. */
                 status?: string | null;
+                /** @description One member's storefront. */
+                user_id?: string | null;
                 /** @description The last `created_at` of the previous page. */
                 cursor?: string | null;
                 limit?: number | null;
@@ -8452,8 +8456,10 @@ export interface operations {
     list_verifications: {
         parameters: {
             query?: {
-                /** @description pending (the queue), approved, rejected or revoked. */
+                /** @description pending (the queue, oldest first), approved, rejected or revoked (newest first). */
                 status?: string | null;
+                /** @description One member's requests. */
+                user_id?: string | null;
                 cursor?: string | null;
                 limit?: number | null;
             };

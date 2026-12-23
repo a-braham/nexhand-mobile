@@ -1542,6 +1542,13 @@ const en = {
   'notif.event.removed.market.bodyReason': '{title} was removed: {reason}',
   'notif.event.starting.market.title': 'Market starting soon',
   'notif.event.starting.market.body': '{title} opens at {time}.',
+  'stall.approvalTimeout': 'The organizer didn’t decide in time',
+  'notif.stall.ended.system.title': 'Stall ended',
+  'notif.stall.ended.system.body': '{title}: your stall has ended. Your items stay listed for a while.',
+  'notif.stall.ended.system.bodyReason': '{title}: {reason} Your items stay listed for a while.',
+  'notif.stall.ended.systemRefund.title': 'Stall ended',
+  'notif.stall.ended.systemRefund.body': '{title}: your stall has ended. {refund} is refunded.',
+  'notif.stall.ended.systemRefund.bodyReason': '{title}: {reason} {refund} is refunded.',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -3080,6 +3087,13 @@ const rw: Record<MessageKey, string> = {
   'notif.event.removed.market.bodyReason': '{title} ryakuweho: {reason}',
   'notif.event.starting.market.title': 'Isoko riratangira vuba',
   'notif.event.starting.market.body': '{title} rifungura saa {time}.',
+  'stall.approvalTimeout': 'Utegura ntiyafashe icyemezo ku gihe',
+  'notif.stall.ended.system.title': 'Ikibanza cyarangiye',
+  'notif.stall.ended.system.body': '{title}: ikibanza cyawe cyarangiye. Ibintu byawe biracyagaragara igihe gito.',
+  'notif.stall.ended.system.bodyReason': '{title}: {reason} Ibintu byawe biracyagaragara igihe gito.',
+  'notif.stall.ended.systemRefund.title': 'Ikibanza cyarangiye',
+  'notif.stall.ended.systemRefund.body': '{title}: ikibanza cyawe cyarangiye. {refund} zirasubizwa.',
+  'notif.stall.ended.systemRefund.bodyReason': '{title}: {reason} {refund} zirasubizwa.',
 };
 
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { en, rw };

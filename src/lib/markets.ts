@@ -106,6 +106,20 @@ export function marketErrorMessage(t: T, error: unknown): string {
   return errorMessage(t, error);
 }
 
+/** System reason codes on stalls (`end_reason`, `rejected_reason`, `stall.ended` / `stall.rejected`). */
+const STALL_REASONS: Record<string, MessageKey> = {
+  unpaid: 'stall.endUnpaid',
+  payment_timeout: 'stall.holdOver',
+  market_ended: 'stall.endMarketEnded',
+  approval_timeout: 'stall.approvalTimeout',
+};
+
+/** A stall reason in words: the system codes translated, anything else is the organizer's or staff's own text. */
+export function stallReasonText(t: T, reason: string): string {
+  const key = STALL_REASONS[reason];
+  return key ? t(key) : reason;
+}
+
 // --- Storefront slugs ------------------------------------------------------------------------
 
 /** 3–30 of a–z, 0–9 and single hyphens, not at the ends (the API also refuses reserved words). */

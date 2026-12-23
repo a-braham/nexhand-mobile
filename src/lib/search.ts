@@ -217,6 +217,8 @@ export type EventDocument = {
   vendor_count?: number;
   /** The next session / market day that hasn't ended (all types). */
   next_day?: { starts_at: number; ends_at: number } | null;
+  /** `next_day.starts_at` (unix seconds), filterable and sortable; markets sort on it. */
+  next_day_at?: number | null;
 };
 
 export function eventsIndex() {
@@ -247,7 +249,8 @@ export async function searchEvents({
   if (nearMe) filter.push(`_geoRadius(${nearMe.lat}, ${nearMe.lng}, ${Math.round(nearMe.radiusM)})`);
   const res = await eventsIndex().search(q.trim(), {
     filter,
-    sort: ['starts_at:asc'],
+    // Markets run for months: order them by their next market day, not their first.
+    sort: [type === 'market' ? 'next_day_at:asc' : 'starts_at:asc'],
     offset,
     limit,
   });

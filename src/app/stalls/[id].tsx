@@ -15,7 +15,7 @@ import { confirm } from '@/lib/dialog';
 import { eventsApi, kigaliDateFromToday } from '@/lib/events';
 import { formatDateTime, formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { formatDay, marketErrorMessage, stallsApi } from '@/lib/markets';
+import { formatDay, marketErrorMessage, stallReasonText, stallsApi } from '@/lib/markets';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Item, Stall, StallPeriod } from '@/lib/types';
 
@@ -179,16 +179,6 @@ export default function StallScreen() {
       setItems((list) => list.filter((i) => i.id !== item.id));
     });
 
-  /** The API's reason codes in words; anything else is the organizer's or staff's own text. */
-  const endReason = (code: string) =>
-    code === 'unpaid'
-      ? t('stall.endUnpaid')
-      : code === 'payment_timeout'
-        ? t('stall.holdOver')
-        : code === 'market_ended'
-          ? t('stall.endMarketEnded')
-          : code;
-
   const openMarket = () => router.push({ pathname: '/market/[id]', params: { id: stall.market.id } });
   const explainKey = isVendor ? (`stall.explain.${status}` as const) : (`stall.explainOrg.${status}` as const);
   const renewal = stall.renewal;
@@ -333,21 +323,21 @@ export default function StallScreen() {
               : t('stallStatus.ended')}
             {stall.ended_at ? ` · ${formatDateTime(stall.ended_at, locale)}` : ''}
           </Label>
-          {stall.end_reason ? <Label>{endReason(stall.end_reason)}</Label> : null}
+          {stall.end_reason ? <Label>{stallReasonText(t, stall.end_reason)}</Label> : null}
           {isVendor ? <Label>{t('stall.leftovers')}</Label> : null}
         </Notice>
       ) : null}
       {status === 'cancelled' ? (
         <Notice tone="warning">
           <Label style={styles.bold}>{t('stallStatus.cancelled')}</Label>
-          {stall.end_reason ? <Label>{endReason(stall.end_reason)}</Label> : null}
+          {stall.end_reason ? <Label>{stallReasonText(t, stall.end_reason)}</Label> : null}
           <Label>{t('booking.refundsGoOut')}</Label>
         </Notice>
       ) : null}
       {status === 'rejected' ? (
         <Notice tone="danger">
           <Label style={styles.bold}>{t('stall.rejectedTitle')}</Label>
-          {stall.rejected_reason ? <Label>{stall.rejected_reason}</Label> : null}
+          {stall.rejected_reason ? <Label>{stallReasonText(t, stall.rejected_reason)}</Label> : null}
           <Label>{t('booking.refundsGoOut')}</Label>
         </Notice>
       ) : null}

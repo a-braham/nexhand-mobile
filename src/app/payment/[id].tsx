@@ -20,7 +20,7 @@ import { eventsApi } from '@/lib/events';
 import { marketErrorMessage, stallsApi } from '@/lib/markets';
 import { listings, payments, ussdUrl } from '@/lib/listings';
 import { ordersApi } from '@/lib/orders';
-import type { ListingResult, Payment, Stall } from '@/lib/types';
+import type { ListingResult, Payment } from '@/lib/types';
 
 const POLL_MS = 3000;
 
@@ -53,17 +53,11 @@ export default function PaymentScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [focused, setFocused] = useState(true);
   const [promptPhone, setPromptPhone] = useState(() => formatPhone(me.phone));
-  /** Market stall payments (API-M5.md §4): the stall, to tell the first month (held stall) from a renewal. */
-  const [stall, setStall] = useState<Stall | null>(null);
-
 
   const load = useCallback(async () => {
     try {
-      const next = await payments.get(id);
-      setPayment(next);
+      setPayment(await payments.get(id));
       setError(null);
-      const stallId = next.purpose === 'stall_subscription' ? next.details.stall_id : null;
-      if (typeof stallId === 'string') setStall(await stallsApi.get(stallId).catch(() => null));
     } catch (e) {
       setError(errorMessage(t, e));
     }
@@ -110,8 +104,9 @@ export default function PaymentScreen() {
   /** Market stall month (API-M5.md §4): `details.stall_id`; Try again → pay (first month) or renew. */
   const stallId = typeof payment.details.stall_id === 'string' ? payment.details.stall_id : null;
   const isStall = payment.purpose === 'stall_subscription' && !!stallId;
-  /** The first month holds the stall for a short while; renewals are paid by a date instead. */
-  const stallHold = isStall && (stall?.status ?? 'pending_payment') === 'pending_payment';
+  /** `details.first`: the first month holds the stall for a short while; renewals are paid by a date instead. */
+  const stallFirst = isStall && payment.details.first !== false;
+  const stallHold = stallFirst;
   const isPrompt = instructions.request_to_pay || instructions.method === 'momo_openapi';
   const txRequired = instructions.needs_transaction_id;
   const txOptional = !txRequired && instructions.can_submit_transaction_id;
@@ -163,8 +158,7 @@ export default function PaymentScreen() {
       if (isStall && stallId) {
         // First month: the open payment, or a new one while the hold lasts (409 stall_not_payable).
         // Later months: the open renewal payment, or a new one (409 not_renewable).
-        const current = await stallsApi.get(stallId);
-        const result = current.status === 'pending_payment' ? await stallsApi.pay(stallId) : await stallsApi.renew(stallId);
+        const result = stallFirst ? await stallsApi.pay(stallId) : await stallsApi.renew(stallId);
         const next = result.payment;
         if (!next) router.dismissTo({ pathname: '/stalls/[id]', params: { id: stallId } });
         else if (next.id === payment.id) setPayment(next);

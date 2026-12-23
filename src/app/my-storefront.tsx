@@ -19,7 +19,7 @@ import type { MyStorefront } from '@/lib/types';
 import { compressPhoto, uploadImage } from '@/lib/upload';
 
 const NAME_MAX = 60;
-const BIO_MAX = 600;
+const BIO_MAX = 1000;
 
 /**
  * Profile → My storefront (API-M5.md §2, `GET / PUT / DELETE /v1/me/storefront`): whether I can have

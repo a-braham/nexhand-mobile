@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 
 import { formatKigaliDay, formatKigaliTime } from './events';
 import { formatRwf } from './format';
-import { formatDay } from './markets';
+import { formatDay, stallReasonText } from './markets';
 import { isMessageKey, type MessageKey } from './i18n';
 import type { NotificationPayload } from './types';
 
@@ -211,7 +211,7 @@ export function notificationText(t: T, kind: string, p: NotificationPayload): { 
   const vars = {
     title: p.title ?? '',
     amount: p.amount_rwf != null ? formatRwf(p.amount_rwf) : '',
-    reason: p.reason ?? '',
+    reason: p.reason ? stallReasonText(t, p.reason) : '',
     note: p.note ?? '',
     time: p.starts_at ? formatKigaliTime(p.starts_at) : '',
     sold: p.sold ?? 0,
@@ -249,6 +249,8 @@ export function notificationText(t: T, kind: string, p: NotificationPayload): { 
   if (kind === 'stall.ended') {
     if (p.role === 'organizer') base = 'notif.stall.ended.toOrganizer';
     else if (p.by === 'organizer' || p.by === 'staff') base = `notif.stall.ended.${p.by}`;
+    // System ends (unpaid, market over) carry a reason code, worded in `vars.reason`.
+    else if (p.by === 'system') base = (p.refund_rwf ?? 0) > 0 ? 'notif.stall.ended.systemRefund' : 'notif.stall.ended.system';
   }
   // market.tomorrow names the followed vendors when there are any; new_items the count.
   if (kind === 'market.tomorrow' && p.followed_vendors?.length) base = 'notif.market.tomorrow.followed';
@@ -270,7 +272,7 @@ export function notificationText(t: T, kind: string, p: NotificationPayload): { 
             kind === 'booking.rejected' ||
             kind === 'market.day_cancelled' ||
             kind === 'stall.rejected' ||
-            (kind === 'stall.ended' && p.by !== 'system') ||
+            kind === 'stall.ended' ||
             kind.startsWith('verification.') ||
             kind === 'storefront.removed') &&
           p.reason

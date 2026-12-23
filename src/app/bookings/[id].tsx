@@ -123,6 +123,13 @@ export default function BookingScreen() {
       setReason('');
     });
 
+  /** The open payment, or a new one if the last failed while the hold lasts (`POST /v1/bookings/{id}/pay`). */
+  const pay = () =>
+    run('pay', async () => {
+      const payment = await bookingsApi.pay(booking.id);
+      router.push({ pathname: '/payment/[id]', params: { id: payment.id } });
+    });
+
   const approve = () => run('approve', async () => setBooking(await bookingsApi.approve(booking.id)));
 
   const reject = () =>
@@ -238,12 +245,11 @@ export default function BookingScreen() {
         <Notice tone="warning">
           <Countdown until={booking.hold_expires_at} label={t('booking.holdLeft')} expired={t('booking.holdOver')} />
           <Label>{t('booking.holdHint')}</Label>
-          {booking.pending_payment_id ? (
-            <Button
-              title={t('booking.pay', { amount: formatRwf(booking.total_rwf) })}
-              onPress={() => router.push({ pathname: '/payment/[id]', params: { id: booking.pending_payment_id! } })}
-            />
-          ) : null}
+          <Button
+            title={t('booking.pay', { amount: formatRwf(booking.total_rwf) })}
+            onPress={pay}
+            loading={busy === 'pay'}
+          />
         </Notice>
       ) : null}
 

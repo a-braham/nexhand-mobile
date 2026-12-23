@@ -164,7 +164,7 @@ export default function ListingScreen() {
         </Notice>
       ) : null}
 
-      {item.event && item.covered_by === 'table_booking' ? (
+      {item.event && (item.event.type === 'pop_up' || item.covered_by === 'table_booking') ? (
         <Notice tone="info">
           <Label style={styles.bold}>{t('listing.atPopUp', { title: item.event.title })}</Label>
           <Label>{t('listing.atPopUpHint')}</Label>

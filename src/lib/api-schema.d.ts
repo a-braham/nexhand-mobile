@@ -1254,6 +1254,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bookings/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The booking's payment: the open one, or a new one if the last failed (while the hold lasts). */
+        post: operations["pay_booking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bookings/{id}/reject": {
         parameters: {
             query?: never;
@@ -3799,6 +3816,8 @@ export interface components {
             starts_at: string;
             status: string;
             title: string;
+            /** @description yard_sale or pop_up. */
+            type: string;
         };
         ItemList: {
             data: components["schemas"]["Item"][];
@@ -4232,6 +4251,8 @@ export interface components {
             location?: components["schemas"]["LatLng"] | null;
             schedule: components["schemas"]["Session"][];
             title: string;
+            /** @description yard_sale or pop_up (pickup at the seller's table). */
+            type: string;
         };
         OrganizerApplication: {
             /** Format: date-time */
@@ -7532,6 +7553,36 @@ export interface operations {
             };
         };
     };
+    pay_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description booking_not_payable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     reject_booking: {
         parameters: {
             query?: never;
@@ -9162,6 +9213,8 @@ export interface operations {
     my_events: {
         parameters: {
             query?: {
+                /** @description yard_sale or pop_up (default: both). */
+                type?: string | null;
                 /** @description A status, `current` (draft, in_review, pending_payment, published) or `past` (ended, cancelled, removed). */
                 status?: string | null;
                 cursor?: string | null;

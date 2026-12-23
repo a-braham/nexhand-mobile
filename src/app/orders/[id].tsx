@@ -8,6 +8,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { ChainEscrow } from '@/components/chain-escrow';
 import { ErrorView, ListRow, LoadingView, Notice } from '@/components/common';
 import { ScheduleLines } from '@/components/event-bits';
+import { eventPath } from '@/lib/bookings';
 import { cancelReason, Countdown, decisionText, OrderStatusBadge } from '@/components/order-bits';
 import { Button, Label } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -139,7 +140,7 @@ export default function OrderScreen() {
     try {
       await Linking.openURL(mapsUrl(ev.location, ev.address));
     } catch {
-      notify(t('order.yardSalePickup'), ev.address);
+      notify(ev.type === 'pop_up' ? t('order.popUpPickup') : t('order.yardSalePickup'), ev.address);
     }
   };
 
@@ -202,15 +203,18 @@ export default function OrderScreen() {
         </Notice>
       ) : null}
 
-      {/* Yard sale order (M3): picked up at the sale; the address once funded */}
+      {/* Yard sale order (M3): picked up at the sale; the address once funded.
+          Pop-up pre-order (M4): picked up at the seller's table; the venue address is always there. */}
       {order.event ? (
         <View style={styles.eventBox}>
-          <Label variant="label">{t('order.yardSalePickup')}</Label>
+          <Label variant="label">
+            {order.event.type === 'pop_up' ? t('order.popUpPickup') : t('order.yardSalePickup')}
+          </Label>
           <Pressable
             accessibilityRole="link"
-            onPress={() => router.push({ pathname: '/yard-sale/[id]', params: { id: order.event!.id } })}
+            onPress={() => router.push({ pathname: eventPath(order.event!.type), params: { id: order.event!.id } })}
             style={styles.eventTitle}>
-            <Ionicons name="storefront-outline" size={18} color={Colors.brand} />
+            <Ionicons name={order.event.type === 'pop_up' ? 'grid-outline' : 'storefront-outline'} size={18} color={Colors.brand} />
             <Label style={[styles.bold, styles.fill]}>{order.event.title}</Label>
             <Ionicons name="chevron-forward" size={16} color={Colors.textSecondary} />
           </Pressable>

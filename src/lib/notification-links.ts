@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 
 import { formatKigaliDay, formatKigaliTime } from './events';
 import { formatRwf } from './format';
-import type { MessageKey } from './i18n';
+import { isMessageKey, type MessageKey } from './i18n';
 import type { NotificationPayload } from './types';
 
 type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
@@ -24,6 +24,7 @@ type Target =
   | { pathname: '/organizer/[id]'; params: { id: string } }
   | '/payouts'
   | '/yard-sales'
+  | { pathname: '/yard-sales'; params: { type: 'pop_up' } }
   | '/organizer';
 
 /** Yard sale kinds that only the host gets: they open the host view. */
@@ -31,9 +32,9 @@ const HOST_EVENT_KINDS = new Set(['event.published', 'event.in_review', 'event.e
 
 /**
  * message.new / offer.* → thread; payment.* → payment; listing.* → my listing;
- * order.* → order; dispute.* → dispute; payout.sent → payouts; event.* → the yard sale
- * (host kinds → the host view; both redirect to the pop-up screens for pop-ups, since event
- * payloads don't carry the type); booking.* → the booking (seller or organizer view);
+ * order.* → order; dispute.* → dispute; payout.sent → payouts; event.* → the yard sale or pop-up
+ * by `type` (host kinds → the host / organizer view; older notices without `type` still land
+ * right through the screens' redirects); booking.* → the booking (seller or organizer view);
  * event.settled → the organizer view; organizer.* → Organizer.
  */
 export function notificationTarget(kind: string, payload: NotificationPayload): Target | null {
@@ -47,8 +48,16 @@ export function notificationTarget(kind: string, payload: NotificationPayload): 
   if (kind.startsWith('event.') && payload.event_id) {
     // `event.removed` goes to the host and RSVP'd members (`role`); a removed sale 404s for members,
     // so they go to the list.
-    if (kind === 'event.removed' && payload.role !== 'host') return '/yard-sales';
+    const popUp = payload.type === 'pop_up';
+    if (kind === 'event.removed' && payload.role !== 'host') {
+      return popUp ? { pathname: '/yard-sales', params: { type: 'pop_up' } } : '/yard-sales';
+    }
     const host = HOST_EVENT_KINDS.has(kind) || (kind === 'event.removed' && payload.role === 'host');
+    if (popUp) {
+      return host
+        ? { pathname: '/organizer/[id]', params: { id: payload.event_id } }
+        : { pathname: '/pop-up/[id]', params: { id: payload.event_id } };
+    }
     return host
       ? { pathname: '/my-yard-sales/[id]', params: { id: payload.event_id } }
       : { pathname: '/yard-sale/[id]', params: { id: payload.event_id } };
@@ -154,6 +163,10 @@ export function notificationText(t: T, kind: string, p: NotificationPayload): { 
     until: p.contest_until ? `${formatKigaliDay(t, p.contest_until)} ${formatKigaliTime(p.contest_until)}` : '',
   };
   let base = BY_ROLE.has(kind) && p.role === 'seller' ? `notif.${kind}.seller` : `notif.${kind}`;
+  // event.* for a pop-up has its own wording (`notif.event.<x>.pop_up.*`) where it differs.
+  if (kind.startsWith('event.') && p.type === 'pop_up' && isMessageKey(`notif.${kind}.pop_up.title`)) {
+    base = `notif.${kind}.pop_up`;
+  }
   // booking.cancelled goes to "the other side": by the seller → the organizer reads it.
   if (kind === 'booking.cancelled' && p.by) base = `notif.booking.cancelled.${p.by}`;
   // booking.contest_resolved goes to both: the decision names the outcome.

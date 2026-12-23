@@ -40,7 +40,10 @@ export const ATTACHABLE_STATUSES: ItemStatus[] = ['draft', 'active', 'expired'];
 export const eventsApi = {
   // Host
   create: (body: CreateEvent) => api.post<SaleEvent>('/v1/events', body),
-  mine: (params: { status?: EventListFilter | null; cursor?: string | null; limit?: number } = {}) =>
+  /** `type` filters server-side (pop-ups are listed under Organizer). */
+  mine: (
+    params: { type?: 'yard_sale' | 'pop_up'; status?: EventListFilter | null; cursor?: string | null; limit?: number } = {}
+  ) =>
     api.get<Page<SaleEvent>>(`/v1/me/events${query(params)}`),
   update: (id: string, body: PatchEvent) => api.patch<SaleEvent>(`/v1/events/${enc(id)}`, body),
   remove: (id: string) => api.delete<void>(`/v1/events/${enc(id)}`),

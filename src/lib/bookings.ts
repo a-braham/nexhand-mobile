@@ -18,6 +18,7 @@ import type {
   NewApplication,
   OrganizerApplication,
   Page,
+  Payment,
   SaleEvent,
 } from './types';
 
@@ -46,6 +47,8 @@ export const bookingsApi = {
     api.post<BookingAttachResult>(`/v1/bookings/${enc(id)}/items`, { item_ids }),
   detach: (id: string, itemId: string) => api.delete<Booking>(`/v1/bookings/${enc(id)}/items/${enc(itemId)}`),
   contest: (id: string, details: string) => api.post<Booking>(`/v1/bookings/${enc(id)}/contest`, { details }),
+  /** The open payment, or a new one if the last failed while the hold lasts (409 `booking_not_payable`). */
+  pay: (id: string) => api.post<Payment>(`/v1/bookings/${enc(id)}/pay`),
 
   // Organizer
   forEvent: (eventId: string, params: { status?: BookingStatus | null; cursor?: string | null; limit?: number } = {}) =>
@@ -57,17 +60,9 @@ export const bookingsApi = {
     api.post<Booking>(`/v1/events/${enc(eventId)}/check-in`, body),
 };
 
-/** My pop-ups as an organizer: `GET /v1/me/events` has no type filter, so this follows the cursor and keeps `pop_up`. */
-export async function myPopUps(status: 'current' | 'past'): Promise<SaleEvent[]> {
-  const all: SaleEvent[] = [];
-  let cursor: string | null | undefined = null;
-  for (let page = 0; page < 10; page++) {
-    const res: Page<SaleEvent> = await api.get<Page<SaleEvent>>(`/v1/me/events${query({ status, cursor, limit: 50 })}`);
-    all.push(...res.data.filter((e) => e.type === 'pop_up'));
-    cursor = res.next_cursor;
-    if (!cursor) break;
-  }
-  return all;
+/** My pop-ups as an organizer (`GET /v1/me/events?type=pop_up`, cursor). */
+export function myPopUps(params: { status: 'current' | 'past'; cursor?: string | null; limit?: number }) {
+  return api.get<Page<SaleEvent>>(`/v1/me/events${query({ type: 'pop_up', ...params })}`);
 }
 
 export const organizerApi = {

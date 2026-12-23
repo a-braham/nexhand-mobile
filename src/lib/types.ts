@@ -241,6 +241,8 @@ export type NotificationPayload = {
   sold?: number;
   leftovers?: number;
   // M4 (API-M4.md "Notifications")
+  /** event.*: which kind of event. */
+  type?: 'yard_sale' | 'pop_up';
   booking_id?: string;
   application_id?: string;
   /** Table type name. */

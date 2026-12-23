@@ -15,7 +15,7 @@ import type { OrganizerApplication, SaleEvent } from '@/lib/types';
 type Filter = 'current' | 'past';
 
 /**
- * Profile → Organizer. Organizers see their pop-ups (`GET /v1/me/events`, kept to `pop_up`) and
+ * Profile → Organizer. Organizers see their pop-ups (`GET /v1/me/events?type=pop_up`, cursor) and
  * open one to check sellers in or review bookings. Creating pop-ups, venues and table types is on
  * the web console. Everyone else sees the application status or how to apply.
  */
@@ -25,6 +25,8 @@ export default function OrganizerScreen() {
   const [application, setApplication] = useState<OrganizerApplication | null | undefined>(undefined);
   const [status, setStatus] = useState<Filter>('current');
   const [events, setEvents] = useState<SaleEvent[] | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -35,7 +37,11 @@ export default function OrganizerScreen() {
     try {
       const app = await organizerApi.application();
       setApplication(app);
-      if (me.roles.includes('organizer') || app?.status === 'approved') setEvents(await myPopUps(status));
+      if (me.roles.includes('organizer') || app?.status === 'approved') {
+        const page = await myPopUps({ status, limit: 20 });
+        setEvents(page.data);
+        setCursor(page.next_cursor ?? null);
+      }
       setError(null);
     } catch (e) {
       setError(bookingErrorMessage(t, e));
@@ -52,6 +58,20 @@ export default function OrganizerScreen() {
     if (e.type === 'event.updated' || e.type === 'booking.updated' || e.type === 'resync') load();
     if (e.type === 'notification.new' && e.notification.kind.startsWith('organizer.')) load();
   });
+
+  const loadMore = async () => {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await myPopUps({ status, cursor, limit: 20 });
+      setEvents((current) => [...(current ?? []), ...page.data]);
+      setCursor(page.next_cursor ?? null);
+    } catch (e) {
+      setError(bookingErrorMessage(t, e));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   if (application === undefined) return error ? <ErrorView message={error} onRetry={load} /> : <LoadingView />;
 
@@ -83,6 +103,9 @@ export default function OrganizerScreen() {
         data={events ?? []}
         keyExtractor={(e) => e.id}
         contentContainerStyle={styles.list}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} style={styles.loading} /> : undefined}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

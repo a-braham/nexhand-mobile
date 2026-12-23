@@ -15,6 +15,7 @@ import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatRwf } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { useI18n, type MessageKey } from '@/lib/i18n';
+import { bookingsApi } from '@/lib/bookings';
 import { eventsApi } from '@/lib/events';
 import { listings, payments, ussdUrl } from '@/lib/listings';
 import { ordersApi } from '@/lib/orders';
@@ -98,7 +99,7 @@ export default function PaymentScreen() {
   const isOrder = payment.purpose === 'order_escrow';
   /** Yard Sale Pass (API-M3.md): publishing the sale again returns the open payment or a new one. */
   const isEvent = payment.purpose === 'yard_sale_pass' || payment.ref_type === 'event';
-  /** Pop-up table (API-M4.md): fee + deposit; the table is held while the payment is open. No pay-again endpoint. */
+  /** Pop-up table (API-M4.md): fee + deposit; the table is held while the payment is open. Try again → `POST /v1/bookings/{id}/pay`. */
   const isBooking = payment.purpose === 'table_fee' || payment.ref_type === 'booking';
   const isPrompt = instructions.request_to_pay || instructions.method === 'momo_openapi';
   const txRequired = instructions.needs_transaction_id;
@@ -144,6 +145,13 @@ export default function PaymentScreen() {
       if (isOrder) {
         // A new payment while the hold lasts; 409 order_not_payable once it's over.
         const next = await ordersApi.pay(payment.ref_id);
+        if (next.id === payment.id) setPayment(next);
+        else router.replace({ pathname: '/payment/[id]', params: { id: next.id } });
+        return;
+      }
+      if (isBooking) {
+        // The open payment, or a new one while the hold lasts; 409 booking_not_payable after.
+        const next = await bookingsApi.pay(payment.ref_id);
         if (next.id === payment.id) setPayment(next);
         else router.replace({ pathname: '/payment/[id]', params: { id: next.id } });
         return;
@@ -359,7 +367,7 @@ export default function PaymentScreen() {
 
       {actionError ? <Label variant="error">{actionError}</Label> : null}
 
-      {payment.status !== 'pending' && payment.status !== 'confirmed' && payment.status !== 'cancelled' && (isItem || isOrder || isEvent) ? (
+      {payment.status !== 'pending' && payment.status !== 'confirmed' && payment.status !== 'cancelled' && (isItem || isOrder || isEvent || isBooking) ? (
         <Button title={t('payment.tryAgain')} onPress={retry} loading={busy === 'retry'} />
       ) : null}
       {isItem ? <Button variant="secondary" title={t('payment.viewListing')} onPress={openListing} /> : null}

@@ -31,8 +31,8 @@ const HOST_EVENT_KINDS = new Set(['event.published', 'event.in_review', 'event.e
  */
 export function notificationTarget(kind: string, payload: NotificationPayload): Target | null {
   if (kind.startsWith('event.') && payload.event_id) {
-    // `event.removed` goes to the host and RSVP'd members; only the host's copy has the reason.
-    const host = HOST_EVENT_KINDS.has(kind) || (kind === 'event.removed' && !!payload.reason);
+    // `event.removed` goes to the host and RSVP'd members (`role`).
+    const host = HOST_EVENT_KINDS.has(kind) || (kind === 'event.removed' && payload.role === 'host');
     return host
       ? { pathname: '/my-yard-sales/[id]', params: { id: payload.event_id } }
       : { pathname: '/yard-sale/[id]', params: { id: payload.event_id } };

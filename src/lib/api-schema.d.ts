@@ -4089,7 +4089,7 @@ export interface components {
         UploadRequest: {
             /** @description `image/jpeg`, `image/png` or `image/webp`. */
             content_type: string;
-            /** @description `avatar`, `item_photo` or `evidence` (dispute photos). */
+            /** @description `avatar`, `item_photo`, `evidence` (dispute photos) or `event_cover` (yard sale cover). */
             purpose: string;
             /**
              * Format: int64
@@ -7564,7 +7564,7 @@ export interface operations {
     my_events: {
         parameters: {
             query?: {
-                /** @description A status, or `current` (draft, in_review, pending_payment, published). */
+                /** @description A status, `current` (draft, in_review, pending_payment, published) or `past` (ended, cancelled, removed). */
                 status?: string | null;
                 cursor?: string | null;
                 /** @description 1–50, default 20. */

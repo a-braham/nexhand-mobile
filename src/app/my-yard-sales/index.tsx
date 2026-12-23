@@ -11,8 +11,8 @@ import { useI18n } from '@/lib/i18n';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { EventListFilter, SaleEvent } from '@/lib/types';
 
-/** Current = draft, in review, awaiting payment, published; the rest are past. */
-const FILTERS: EventListFilter[] = ['current', 'ended', 'cancelled', 'removed'];
+/** Current = draft, in review, awaiting payment, published; past = ended, cancelled, removed. */
+const FILTERS: EventListFilter[] = ['current', 'past'];
 
 /** Profile → My yard sales (`GET /v1/me/events?status=`, newest first, cursor). */
 export default function MyYardSalesScreen() {
@@ -72,7 +72,7 @@ export default function MyYardSalesScreen() {
         {FILTERS.map((s) => (
           <Chip
             key={s}
-            label={s === 'current' ? t('myYardSales.current') : t(`eventStatus.${s}`)}
+            label={s === 'current' ? t('myYardSales.current') : t('myYardSales.past')}
             selected={status === s}
             onPress={() => {
               setStatus(s);

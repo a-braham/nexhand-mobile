@@ -212,7 +212,8 @@ export type NotificationPayload = {
   order_id?: string;
   dispute_id?: string;
   payout_id?: string;
-  role?: 'buyer' | 'seller';
+  /** Orders: buyer / seller. `event.removed`: host / rsvp. */
+  role?: 'buyer' | 'seller' | 'host' | 'rsvp';
   kind?: string;
   decision?: string;
   note?: string;
@@ -297,10 +298,12 @@ export type ChainTx = Omit<Schemas['ChainTx'], 'action' | 'status'> & {
 };
 export type OrderChain = Omit<Schemas['OrderChain'], 'transactions'> & { transactions: ChainTx[] };
 export type SettlementBackend = 'ledger' | 'solana';
+/** Where an order's escrowed money is, as settled (`Order.escrow_state`). */
+export type EscrowState = 'funded' | 'delivered' | 'released' | 'refunded' | 'disputed' | 'resolved';
 
 export type Order = Omit<
   Schemas['Order'],
-  'status' | 'fulfillment' | 'my_role' | 'payment' | 'dispute' | 'settlement_backend' | 'chain'
+  'status' | 'fulfillment' | 'my_role' | 'payment' | 'dispute' | 'settlement_backend' | 'chain' | 'escrow_state'
 > & {
   status: OrderStatus;
   fulfillment: Fulfillment;
@@ -309,6 +312,7 @@ export type Order = Omit<
   dispute?: OrderDispute | null;
   settlement_backend: SettlementBackend | (string & {});
   chain?: OrderChain | null;
+  escrow_state?: EscrowState | (string & {}) | null;
 };
 
 export type CheckoutFailure = Omit<Schemas['CheckoutFailure'], 'reason'> & {
@@ -344,8 +348,8 @@ export type EventStatus =
   | 'ended'
   | 'cancelled'
   | 'removed';
-/** `GET /v1/me/events?status=`: a status, or `current` (draft, in_review, pending_payment, published). */
-export type EventListFilter = EventStatus | 'current';
+/** `GET /v1/me/events?status=`: a status, `current` (draft, in_review, pending_payment, published) or `past` (ended, cancelled, removed). */
+export type EventListFilter = EventStatus | 'current' | 'past';
 export const CURRENT_EVENT_STATUSES: EventStatus[] = ['draft', 'in_review', 'pending_payment', 'published'];
 /** Why the viewer sees the exact address. */
 export type AddressVisible = 'host' | 'rsvp' | 'order' | 'staff';

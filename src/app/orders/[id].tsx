@@ -340,7 +340,7 @@ export default function OrderScreen() {
         ) : null}
       </View>
 
-      {order.settlement_backend === 'solana' && order.chain ? <ChainEscrow chain={order.chain} status={order.status} /> : null}
+      {order.settlement_backend === 'solana' && order.chain ? <ChainEscrow chain={order.chain} escrowState={order.escrow_state} /> : null}
 
       {order.conversation_id ? (
         <ListRow

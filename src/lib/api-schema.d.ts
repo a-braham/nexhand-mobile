@@ -2741,7 +2741,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Development only (`PAYMENTS_PROVIDER=mock`): settle a pending payment. */
+        /** Development, or staging with `TEST_SHORTCUTS=true` (`PAYMENTS_PROVIDER=mock`): settle a pending payment. */
         post: operations["simulate"];
         delete?: never;
         options?: never;
@@ -5028,7 +5028,7 @@ export interface components {
             phone: string;
         };
         OtpRequested: {
-            /** @description Present only in development/test, where no SMS is sent. */
+            /** @description Present only in development/test (no SMS is sent) and on staging with `TEST_SHORTCUTS=true`. */
             dev_code?: string | null;
             /** Format: int64 */
             expires_in: number;

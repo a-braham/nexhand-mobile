@@ -193,6 +193,19 @@ barcode scanner on). Rebuild native apps after pulling; Expo Go includes expo-ca
 5. Web (`npx expo start --web`) must run on **port 8081**: the API's development CORS only allows that origin.
    Open `http://localhost:8081/login` to log in.
 
+### Against staging
+
+The staging stack (see nexhand-deploy) is reached by IP over plain http, which Expo Go allows.
+
+```bash
+cp .env.staging.example .env.local   # fill in the IP and the search key
+npx expo start                        # scan the QR code with Expo Go
+```
+
+`.env.local` overrides `.env`; delete it to go back to the local API (restart with `npx expo start -c` so the
+values are re-inlined). Staging runs with `TEST_SHORTCUTS=true` until an SMS provider is set up, so the code
+screen shows the OTP and the payment screen keeps the "Simulate payment" box (mock MoMo).
+
 ### Device testing notes
 
 - **Expo Go** includes react-native-maps, expo-location, expo-image-manipulator and expo-image-picker, so the whole

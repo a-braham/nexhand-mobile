@@ -1649,6 +1649,18 @@ const en = {
   'verification.selfieTitle': 'Selfie holding your ID',
   'verification.selfieGuide': 'Face and ID both in frame, good light',
   'verification.takeSelfie': 'Take selfie',
+  'report.heading.item': 'Report this listing',
+  'report.heading.user': 'Report this member',
+  'report.heading.message': 'Report this message',
+  'report.heading.event': 'Report this event',
+  'report.heading.review': 'Report this review',
+  'report.anonymous': 'They won’t see who reported. Our moderators will look at it.',
+  'dispute.bannerMine': 'Opened by you · timers stopped · reason: {reason}',
+  'dispute.bannerTheirs': 'Opened by the other party · timers stopped · reason: {reason}',
+  'dispute.roleShort.buyer': 'Buyer',
+  'dispute.roleShort.seller': 'Seller',
+  'dispute.roleShort.arbiter': 'Arbiter',
+  'dispute.writeArbiter': 'Write to the arbiter',
   // ── end shell ──
 
   // ── M6a · A: offers, chat, Orders & Chat ──
@@ -3303,6 +3315,18 @@ const rw: Record<MessageKey, string> = {
   'verification.selfieTitle': 'Ifoto yawe ufashe indangamuntu',
   'verification.selfieGuide': 'Isura n’indangamuntu bigaragare byombi, ahari urumuri ruhagije',
   'verification.takeSelfie': 'Ifotore',
+  'report.heading.item': 'Tanga raporo kuri iki gicuruzwa',
+  'report.heading.user': 'Tanga raporo kuri uyu munyamuryango',
+  'report.heading.message': 'Tanga raporo kuri ubu butumwa',
+  'report.heading.event': 'Tanga raporo kuri iki gikorwa',
+  'report.heading.review': 'Tanga raporo kuri iki gitekerezo',
+  'report.anonymous': 'Ntibazamenya uwatanze raporo. Abagenzuzi bacu bazayisuzuma.',
+  'dispute.bannerMine': 'Watanze ikirego · igihe cyahagaze · impamvu: {reason}',
+  'dispute.bannerTheirs': 'Cyatanzwe n’undi muntu · igihe cyahagaze · impamvu: {reason}',
+  'dispute.roleShort.buyer': 'Umuguzi',
+  'dispute.roleShort.seller': 'Umugurisha',
+  'dispute.roleShort.arbiter': 'Umukemurampaka',
+  'dispute.writeArbiter': 'Andikira umukemurampaka',
   // ── end shell ──
 
   // ── M6a · A: offers, chat, Orders & Chat ──

@@ -131,7 +131,7 @@ export function OrdersList({ role, header }: { role: OrderRole; header?: ReactEl
 
 const useStyles = makeStyles((c) => ({
   fill: { flex: 1, backgroundColor: c.canvas },
-  list: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.lg },
-  controls: { paddingVertical: Spacing.sm, gap: Spacing.md },
+  list: { paddingBottom: Spacing.lg },
+  controls: { paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md, gap: Spacing.md },
   loading: { marginTop: Spacing.xl },
 }));

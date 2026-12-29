@@ -1661,6 +1661,9 @@ const en = {
   'storefront.tab.markets': 'Markets {count}',
   'storefront.tab.about': 'About',
   'storefront.nextAt': '{day} · {market}',
+  'listings.continue': 'Continue',
+  'listings.payAction': 'Pay',
+  'listings.view': 'View',
   // ── end C ──
 
   // ── M6a · D: cart, checkout, payments, orders ──
@@ -3318,6 +3321,9 @@ const rw: Record<MessageKey, string> = {
   'storefront.tab.markets': 'Amasoko {count}',
   'storefront.tab.about': 'Ibirerekeyeho',
   'storefront.nextAt': '{day} · {market}',
+  'listings.continue': 'Komeza',
+  'listings.payAction': 'Ishyura',
+  'listings.view': 'Reba',
   // ── end C ──
 
   // ── M6a · D: cart, checkout, payments, orders ──

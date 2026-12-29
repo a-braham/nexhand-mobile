@@ -7,7 +7,8 @@ The Nexhand member app (iOS / Android) — Expo SDK 58, React Native, Expo Route
   [`../nexhand-docs/API-M1.md`](../nexhand-docs/API-M1.md) (M1a), [`../nexhand-docs/API-M2.md`](../nexhand-docs/API-M2.md)
   (M2a, Buyer Protection), [`../nexhand-docs/API-M3.md`](../nexhand-docs/API-M3.md) (M3, yard sales),
   [`../nexhand-docs/API-M4.md`](../nexhand-docs/API-M4.md) (M4, pop-ups and organizers),
-  [`../nexhand-docs/API-M5.md`](../nexhand-docs/API-M5.md) (M5, markets and storefronts); M1b endpoints are in nexhand-api's `openapi.json` (authoritative) and the handler docs in
+  [`../nexhand-docs/API-M5.md`](../nexhand-docs/API-M5.md) (M5, markets and storefronts), `API-M6.md` (M6a: counter-offers,
+  reviews and reputation, stall labels, preferences; on the nexhand-docs `m6a` branch); M1b endpoints are in nexhand-api's `openapi.json` (authoritative) and the handler docs in
   `chat.rs`, `notifications.rs`, `realtime.rs`, `momo.rs`
 
 ## What's in M0
@@ -167,6 +168,29 @@ console, like M4.
 Camera: `expo-camera` is configured in `app.json` (camera usage string shared with expo-image-picker, no microphone,
 barcode scanner on). Rebuild native apps after pulling; Expo Go includes expo-camera.
 
+## What's in M6a (round-2 designs)
+
+The app follows the round-2 frames (`nexhand-docs/Designs/NexHand Mobile/`), DESIGN-REVIEW D1–D11 and
+DESIGN-BRIEF §2–§3 ([API-M6.md](../nexhand-docs/API-M6.md) for the new endpoints).
+
+| Area | Where |
+|---|---|
+| **Theme (D7):** light and dark token sets with the same names as web and dashboard (`canvas`, `surface`, `muted`, `ink`, `ink-muted`, `border`, `primary`, `brand`, `primary-soft`, `accent`, `danger`, `success`, `warning`, …). `ThemeProvider` + `useTheme()` / `useColors()` / `makeStyles((c) => …)`; no raw hex in components. **Light / Dark / System**: System follows the phone (`useColorScheme`); members save the choice with `PATCH /v1/me { theme }` (it follows them to every device), guests keep a device value (`nexhand.theme`). Status bar, navigation theme and headers follow it; `app.json` has `userInterfaceStyle: automatic` | `constants/theme.ts`, `lib/theme.tsx` |
+| **Brand:** full-bleed app icon, Android adaptive + monochrome icon, splash (mark on the canvas, dark variant) and favicon, rasterised from `eight.svg` / `nine.svg` (copies in `assets/brand/`). `Wordmark` / `Mark` components (react-native-svg; the ink follows the theme) | `assets/images/`, `components/brand.tsx` |
+| **Navigation (D1):** Discover · Map · **(+)** · Orders & Chat · Profile. The yellow (+) opens the **Sell menu** sheet (post an item → `/post`, start a yard sale, book a pop-up table, create an event / apply). Cart and bell with count badges in the Discover header | `(tabs)/_layout.tsx`, `sell-menu.tsx`, `components/sell-menu.tsx`, `post.tsx` |
+| **Counter-offers (D5):** offer cards follow the turn rules (`proposer_id` / `made_by`): the member who made the open offer can only withdraw; the other side accepts, declines or counters (`POST /v1/offers/{id}/counter`, the offer sheet in counter mode). Pending (your turn / their turn, time left), countered, accepted (agreed price + **Buy now**), declined, withdrawn, expired with the time; TTL from `/v1/pricing` `offers`. 409 `not_your_turn`, `offer_not_pending`, `not_negotiable` translated; realtime `offer.updated`; `offer.countered` notifications open the chat. Chat header: compact reputation, no call button or presence | `chat/[id].tsx`, `offer.tsx`, `components/chat-bits.tsx` |
+| **Reviews (D6):** leave a review from the order when `actions.review` (stars + text; limit and window from `/v1/pricing` `reviews`), the review on the order with the seller's one reply, the seller's reviews list (`GET /v1/users/{id}/reviews`), report a review (`target_type: review`), `review.received` / `review.replied` notifications | `review/[id].tsx`, `reviews/[id].tsx`, `components/review-bits.tsx`, `lib/reviews.ts` |
+| **Reputation (DESIGN-BRIEF §2.2)** from `PublicUser.reputation`: sales, disputes lost, followers (public storefronts only), member since, Verified on the seller row, the average once `min_to_show` is reached, otherwise "New seller". Full on the item seller row, seller profile and storefront; compact in the chat header and the cart / checkout seller groups | `components/reputation.tsx`, `lib/public-users.ts` |
+| **Stall labels (D11):** "sign · number · type" on the storefront's markets, My stalls, market vendors and the stall screen. The vendor edits the trader's sign, the organizer sets the stall number (`PATCH /v1/stalls/{id}`, `number_taken`) | `components/stall-label-editor.tsx`, `stalls/*`, `organizer/market/[id].tsx` |
+| **Settings (D2: preferences only):** language, appearance (Theme picker), notifications (`GET/PUT /v1/me/notification-preferences`; orders and money always on), blocked members, edit profile, verification, payout number, terms, log out. Guests get language and appearance | `settings/*`, `lib/preferences.ts` |
+| **Orders & Chat tab:** Chats / Buying / Selling; the orders list is shared with `/orders` | `(tabs)/messages.tsx`, `components/orders-list.tsx` |
+| **Restyled screens:** Discover (skeleton, error, open-now banner and Items / Happening segment from the `events` index), Item (guest log-in sheet, large text and 360 px safe), Happening (`/yard-sales`), Map (event pins, list panel), Cart, Checkout, every payment state, Payments history, Orders states, Order (pickup code kept awake with `expo-keep-awake`, mark delivered + cancel), seller code entry (wrong / locked), Profile hub, Saved, Notifications, Storefront, My listings, My stalls, Welcome (first launch), phone / code / create profile, Sell photos, listing fee, boost, Start yard sale, Book table, My booking, Check-in scanner, Apply organizer, Verification, Open dispute, Dispute thread, Report sheet, empty and offline states | `src/app/**`, `components/states.tsx`, `components/guest-sheet.tsx`, `components/happening.tsx` |
+| **i18n:** ICU plurals in `t()` (`{count, plural, one {# item} other {# items}}`, `=N`; `Intl.PluralRules` with a `one` = 1 fallback for `rw`); count strings converted in EN and RW. New M6a strings sit in marked blocks in both dictionaries | `lib/i18n.tsx` |
+| **Placeholders:** image slots that aren't API photos show a labelled `PlaceholderArt` box; the SVGs and what each should become are listed in `assets/placeholders/README.md` | `components/placeholder-art.tsx`, `assets/placeholders/` |
+
+New setting: `EXPO_PUBLIC_MEILI_INDEX_PREFIX` (optional, default empty) prefixes the Meilisearch index names, e.g.
+`m6a_` to browse a branch API that writes `m6a_items`, `m6a_events`, `m6a_storefronts`.
+
 ## Run it
 
 1. Start the backend: in nexhand-api run `make up` (Docker services) and `make run` (API on :8080).
@@ -181,6 +205,7 @@ barcode scanner on). Rebuild native apps after pulling; Expo Go includes expo-ca
    `nexhand-api/.env` to the LAN IP too (e.g. `http://192.168.1.20:9000`), or photo uploads will fail on the phone
    (and seeded photo URLs in Meilisearch point at `localhost:9000`, so they won't load on a phone either).
    `EXPO_PUBLIC_MEILI_SEARCH_KEY` is required for browsing: `make -s search-key` in nexhand-api.
+   `EXPO_PUBLIC_MEILI_INDEX_PREFIX` (optional) prefixes the index names (`m6a_` for the m6a branch API).
    `EXPO_PUBLIC_WEB_URL` (default `http://localhost:3000`) is where the organizer links open (nexhand-web).
 3. Install and start:
    ```bash
@@ -298,7 +323,12 @@ src/
 
 ## Known gaps
 
-- The pickup code screen doesn't keep the phone awake, and there's no QR code yet.
+- M6a: the pickup code has no QR, and the seller can't scan one (`Order · Seller scans QR`): orders carry no QR
+  payload. Sell Camera opens the phone's camera (no in-app viewfinder) and the sell form is still one page, not a
+  4-step wizard. Settings has no "Report a problem", terms page or "Check for updates" (no API / content). Saved has
+  no "Price dropped". Seller reviews have no star breakdown (the API returns none). The M6a screens were
+  type-checked, linted and bundled for web; a few were checked in the web build (light and dark), none on a device.
+- M6a Kinyarwanda strings (the marked blocks in `lib/i18n.tsx`) are a draft and need native-speaker review.
 - Push needs an EAS projectId and a development build on a real phone (see above); not exercised end to end.
 - `telerivet` and `momo_openapi` payment screens were written against the contract but not run live (the dev API
   uses the `mock` provider).

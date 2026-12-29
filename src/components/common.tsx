@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { EmptyState, OfflineState } from '@/components/states';
 import { Button, Centered, Label } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useI18n } from '@/lib/i18n';
@@ -25,9 +26,13 @@ export function ErrorView({ message, onRetry }: { message: string; onRetry?: () 
   const colors = useColors();
   const styles = useStyles();
   const { t } = useI18n();
+  // Can't reach Nexhand at all: the offline state (`Mobile · Empty & Offline`) instead of a bare error.
+  if (message === t('error.network_error') || /network request failed|failed to fetch/i.test(message)) {
+    return <OfflineState onRetry={onRetry} />;
+  }
   return (
     <Centered>
-      <Ionicons name="cloud-offline-outline" size={40} color={colors.inkMuted} />
+      <Ionicons name="alert-circle-outline" size={40} color={colors.inkMuted} />
       <Label variant="error" style={styles.center}>
         {message}
       </Label>
@@ -36,33 +41,9 @@ export function ErrorView({ message, onRetry }: { message: string; onRetry?: () 
   );
 }
 
-export function EmptyView({
-  icon = 'file-tray-outline',
-  title,
-  body,
-  action,
-}: {
-  icon?: IconName;
-  title: string;
-  body?: string;
-  action?: ReactNode;
-}) {
-  const colors = useColors();
-  const styles = useStyles();
-  return (
-    <View style={styles.empty}>
-      <Ionicons name={icon} size={40} color={colors.inkMuted} />
-      <Label variant="subtitle" style={styles.center}>
-        {title}
-      </Label>
-      {body ? (
-        <Label variant="muted" style={styles.center}>
-          {body}
-        </Label>
-      ) : null}
-      {action}
-    </View>
-  );
+/** Empty list or page: the shared empty state (`Mobile · Empty & Offline`). */
+export function EmptyView(props: { icon?: IconName; title: string; body?: string; action?: ReactNode }) {
+  return <EmptyState {...props} />;
 }
 
 export function Chip({

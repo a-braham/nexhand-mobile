@@ -33,12 +33,16 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   const styles = useStyles();
-  const colors = useColors();
   return (
     <View style={styles.empty}>
-      <View style={styles.circle}>
-        <Ionicons name={icon} size={40} color={colors.primary} />
-      </View>
+      <PlaceholderArt
+        file="empty-illustration.svg"
+        label="Empty state illustration"
+        size="480×360"
+        icon={icon}
+        compact
+        style={styles.circle}
+      />
       <Label variant="subtitle" style={styles.center}>
         {title}
       </Label>
@@ -91,15 +95,7 @@ export function OfflineState({ onRetry }: { onRetry?: () => void }) {
 const useStyles = makeStyles((c) => ({
   center: { textAlign: 'center' },
   empty: { alignItems: 'center', gap: Spacing.sm, padding: Spacing.xl },
-  circle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: c.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.sm,
-  },
+  circle: { width: 160, height: 120, padding: Spacing.sm, marginBottom: Spacing.sm },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',

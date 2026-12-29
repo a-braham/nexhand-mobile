@@ -3556,7 +3556,7 @@ const rw: Record<MessageKey, string> = {
   'notif.stall.ended.systemRefund.body': '{title}: ikibanza cyawe cyarangiye. {refund} zirasubizwa.',
   'notif.stall.ended.systemRefund.bodyReason': '{title}: {reason} {refund} zirasubizwa.',
 
-  // ── M6a · shell: theme, navigation, brand, placeholders ──
+  // ── M6a · shell: theme, navigation, brand, placeholders (new RW: draft, needs native review) ──
   'tabs.orders': 'Amatumiza',
   'sellMenu.open': 'Gurisha: shyiraho igicuruzwa, tangiza isoko ryo mu rugo cyangwa ufate ameza',
   'sellMenu.title': 'Urashaka gukora iki?',
@@ -3664,7 +3664,7 @@ const rw: Record<MessageKey, string> = {
   'states.offlineBody': 'Reba ko ufite umurandasi wongere ugerageze. Nta cyo wakoze cyatakaye.',
   // ── end shell ──
 
-  // ── M6a · A: offers, chat, Orders & Chat ──
+  // ── M6a · A: offers, chat, Orders & Chat (new RW: draft, needs native review) ──
   'offer.card.yourOffer': 'Igiciro utanze',
   'offer.card.yourCounter': 'Ikindi giciro watanze',
   'offer.card.theirOffer': 'Igiciro {name} yatanze',
@@ -3711,7 +3711,7 @@ const rw: Record<MessageKey, string> = {
   'ordersChat.selling': 'Ibyo ugurisha',
   // ── end A ──
 
-  // ── M6a · B: reviews, reputation, seller pages ──
+  // ── M6a · B: reviews, reputation, seller pages (new RW: draft, needs native review) ──
   'review.star1': 'Bibi cyane',
   'review.star2': 'Bibi',
   'review.star3': 'Biringaniye',
@@ -3759,7 +3759,7 @@ const rw: Record<MessageKey, string> = {
   'notif.review.replied.body': 'Umugurisha yasubije igitekerezo cyawe kuri {title}',
   // ── end B ──
 
-  // ── M6a · C: settings, profile, stalls, storefront, saved, notifications ──
+  // ── M6a · C: settings, profile, stalls, storefront, saved, notifications (new RW: draft, needs native review) ──
   'settings.title': 'Igenamiterere',
   'settings.guestLink': 'Igenamiterere: ururimi n’isura',
   'settings.editProfile': 'Hindura umwirondoro',
@@ -3836,7 +3836,7 @@ const rw: Record<MessageKey, string> = {
   'listings.view': 'Reba',
   // ── end C ──
 
-  // ── M6a · D: cart, checkout, payments, orders ──
+  // ── M6a · D: cart, checkout, payments, orders (new RW: draft, needs native review) ──
   'cart.goneRemove': 'Ntikikiboneka · Kuramo',
   'cart.justSoldRemove': 'Kimaze kugurwa · Kuramo',
   'cart.itemsCount': '{count, plural, one {igicuruzwa 1} other {ibicuruzwa #}}',
@@ -3962,7 +3962,7 @@ const rw: Record<MessageKey, string> = {
   'order.reasonShownTo': 'Impamvu ({name} arayibona)',
   // ── end D ──
 
-  // ── M6a · E: discover, item, map, happening, sell, auth, events, disputes ──
+  // ── M6a · E: discover, item, map, happening, sell, auth, events, disputes (new RW: draft, needs native review) ──
   'eventBadge.yard_sale': 'Mu rugo',
   'eventBadge.pop_up': 'Pop-up',
   'eventBadge.market': 'Isoko',

@@ -338,8 +338,7 @@ src/
   type-checked, linted and bundled for web; a few were checked in the web build (light and dark), none on a device.
 - M6a and M6a.1 Kinyarwanda strings (the marked blocks in `lib/i18n.tsx`) are a draft and need native-speaker review.
 - M6a.1: the QR scanner was type-checked, linted and bundled, and the `{ qr }` handover was tested against the API
-  with curl; it hasn't been run on a device. Compact seller rows (cart, checkout, order) no longer show the Verified
-  badge: `CartSeller` / `OrderParty` carry `reputation` but not `verified`.
+  with curl; it hasn't been run on a device.
 - Push needs an EAS projectId and a development build on a real phone (see above); not exercised end to end.
 - `telerivet` and `momo_openapi` payment screens were written against the contract but not run live (the dev API
   uses the `mock` provider).

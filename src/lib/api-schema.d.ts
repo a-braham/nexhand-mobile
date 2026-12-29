@@ -6137,6 +6137,11 @@ export interface components {
              * @description Visible reviews.
              */
             reviews_count: number;
+            /**
+             * @description Holds the verified-seller badge (same as `PublicUser.verified`), so seller rows on carts,
+             *     orders and storefronts can show it without fetching the profile.
+             */
+            verified: boolean;
         };
         RequestToPay: {
             /** @description The MoMo number to charge; defaults to the account phone. */

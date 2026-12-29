@@ -1,12 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 
-import { EmptyView, ErrorView } from '@/components/common';
+import { Avatar, EmptyView, ErrorView } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { users } from '@/lib/chat';
 import { notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
@@ -55,6 +53,7 @@ export default function BlockedScreen() {
   return (
     <FlatList
       style={styles.fill}
+      contentContainerStyle={styles.list}
       data={items ?? []}
       keyExtractor={(u) => u.id}
       ListHeaderComponent={<Label variant="muted" style={styles.hint}>{t('blocked.hint')}</Label>}
@@ -71,16 +70,10 @@ export default function BlockedScreen() {
             accessibilityRole="button"
             style={styles.who}
             onPress={() => router.push({ pathname: '/seller/[id]', params: { id: u.id, name: u.name ?? '' } })}>
-            {u.avatar_url ? (
-              <Image source={{ uri: u.avatar_url }} style={styles.avatar} />
-            ) : (
-              <View style={[styles.avatar, styles.avatarEmpty]}>
-                <Ionicons name="person" size={20} color={colors.inkMuted} />
-              </View>
-            )}
+            <Avatar uri={u.avatar_url} name={u.name} size={44} />
             <Label style={styles.name}>{u.name || t('chat.someone')}</Label>
           </Pressable>
-          <Button variant="secondary" title={t('block.unblock')} onPress={() => unblock(u)} loading={busy === u.id} />
+          <Button variant="soft" title={t('block.unblock')} onPress={() => unblock(u)} loading={busy === u.id} />
         </View>
       )}
     />
@@ -88,20 +81,21 @@ export default function BlockedScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
-  fill: { flex: 1, backgroundColor: c.surface },
-  hint: { padding: Spacing.md },
+  fill: { flex: 1, backgroundColor: c.canvas },
+  list: { padding: Spacing.md, gap: Spacing.sm, flexGrow: 1 },
+  hint: { marginBottom: Spacing.sm },
   loading: { marginTop: Spacing.xl },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: Spacing.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.border,
+    padding: Spacing.md,
+    backgroundColor: c.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
   },
-  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  avatar: { width: 40, height: 40, borderRadius: 20 },
-  avatarEmpty: { backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' },
-  name: { flex: 1 },
+  who: { flex: 1, minWidth: 160, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  name: { flex: 1, fontWeight: '600' },
 }));

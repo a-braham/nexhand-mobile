@@ -97,6 +97,17 @@ function RootNavigator() {
       <Stack.Screen name="reviews/[id]" options={{ ...pushed, title: t('review.statReviews') }} />
 
       {/* M6a public routes · C */}
+      <Stack.Screen name="settings/index" options={{ ...pushed, title: t('settings.title') }} />
+      <Stack.Screen
+        name="settings/theme"
+        options={{
+          presentation: 'formSheet',
+          sheetAllowedDetents: 'fitToContents',
+          sheetGrabberVisible: true,
+          sheetCornerRadius: 24,
+          contentStyle: { backgroundColor: colors.surface },
+        }}
+      />
 
       {/* M6a public routes · D */}
 
@@ -152,6 +163,8 @@ function RootNavigator() {
         <Stack.Screen name="review/[id]" options={{ ...pushed, title: t('review.leave') }} />
 
         {/* M6a signed-in routes · C */}
+        <Stack.Screen name="settings/profile" options={{ ...pushed, title: t('settings.editProfile') }} />
+        <Stack.Screen name="settings/notifications" options={{ ...pushed, title: t('settings.notifications') }} />
 
         {/* M6a signed-in routes · D */}
 

@@ -138,7 +138,7 @@ export default function FollowingScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
-  fill: { flex: 1, backgroundColor: c.surface },
+  fill: { flex: 1, backgroundColor: c.canvas },
   list: { padding: Spacing.md, paddingBottom: Spacing.xl, flexGrow: 1 },
   hint: { marginBottom: Spacing.sm },
   loading: { marginVertical: Spacing.lg },

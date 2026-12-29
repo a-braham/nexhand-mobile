@@ -2,12 +2,15 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
+import Ionicons from '@expo/vector-icons/Ionicons';
+
 import { Chip, EmptyView, ErrorView } from '@/components/common';
 import { StallRow } from '@/components/market-bits';
-import { Button } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Button, Label } from '@/components/ui';
+import { Radius, Spacing } from '@/constants/theme';
+import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { marketErrorMessage, stallsApi } from '@/lib/markets';
+import { formatDay, marketErrorMessage, stallsApi } from '@/lib/markets';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Stall } from '@/lib/types';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -66,6 +69,14 @@ export default function MyStallsScreen() {
     }
   };
 
+  // The stall whose next month is due soonest: a banner on top (`Mobile · My Stalls`).
+  const due =
+    status === 'current'
+      ? (stalls ?? [])
+          .filter((s) => s.renewal && !s.cancel_at_period_end)
+          .sort((a, b) => (a.renewal!.due_on < b.renewal!.due_on ? -1 : 1))[0]
+      : undefined;
+
   return (
     <View style={styles.fill}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabsContent}>
@@ -89,6 +100,25 @@ export default function MyStallsScreen() {
           data={stalls ?? []}
           keyExtractor={(b) => b.id}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            due?.renewal ? (
+              <View style={styles.banner}>
+                <View style={styles.bannerHead}>
+                  <Ionicons name="alarm-outline" size={22} color={colors.warning} />
+                  <View style={styles.fillText}>
+                    <Label style={styles.bannerTitle}>
+                      {t('stalls.dueTitle', { market: due.market.title, date: formatDay(t, due.renewal.due_on) })}
+                    </Label>
+                    <Label variant="small">{t('stalls.dueBody', { label: due.label })}</Label>
+                  </View>
+                </View>
+                <Button
+                  title={t('stalls.payNext', { amount: formatRwf(due.renewal.amount_rwf) })}
+                  onPress={() => router.push({ pathname: '/stalls/[id]', params: { id: due.id } })}
+                />
+              </View>
+            ) : undefined
+          }
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
           refreshControl={
@@ -136,7 +166,17 @@ export default function MyStallsScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
-  fill: { flex: 1, backgroundColor: c.surface },
+  fill: { flex: 1, backgroundColor: c.canvas },
+  fillText: { flex: 1, gap: 2 },
+  banner: {
+    backgroundColor: c.warningSoft,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    gap: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  bannerHead: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-start' },
+  bannerTitle: { fontWeight: '800', color: c.ink },
   tabs: { flexGrow: 0 },
   tabsContent: { gap: Spacing.sm, padding: Spacing.md },
   list: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xl, flexGrow: 1 },

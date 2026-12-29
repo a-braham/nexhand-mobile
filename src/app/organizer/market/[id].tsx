@@ -16,6 +16,7 @@ import { useI18n } from '@/lib/i18n';
 import { formatDay, marketErrorMessage, marketsApi, stallsApi, upcomingMarketDays, type MarketDay } from '@/lib/markets';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { SaleEvent, Stall, StallStatus } from '@/lib/types';
+import { StallFieldEditor } from '@/components/stall-label-editor';
 import { makeStyles, useColors } from '@/lib/theme';
 
 /** Stall filters on the organizer view (null = all). */
@@ -268,13 +269,26 @@ export default function OrganizerMarketScreen() {
       }
       ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined}
       renderItem={({ item }) => (
-        <StallRow
-          stall={item}
-          side="organizer"
-          onPress={() => router.push({ pathname: '/stalls/[id]', params: { id: item.id } })}
-          onApprove={() => approve(item)}
-          approving={approving === item.id}
-        />
+        <View>
+          <StallRow
+            stall={item}
+            side="organizer"
+            onPress={() => router.push({ pathname: '/stalls/[id]', params: { id: item.id } })}
+            onApprove={() => approve(item)}
+            approving={approving === item.id}
+          />
+          {/* D11: the organizer numbers the stalls of their market. */}
+          {item.status !== 'ended' && item.status !== 'cancelled' && item.status !== 'rejected' ? (
+            <View style={styles.numberRow}>
+              <StallFieldEditor
+                compact
+                stall={item}
+                field="number"
+                onSaved={(updated) => setStalls((list) => list?.map((s) => (s.id === updated.id ? updated : s)) ?? list)}
+              />
+            </View>
+          ) : null}
+        </View>
       )}
     />
   );
@@ -291,6 +305,7 @@ function Line({ label, value, bold }: { label: string; value: string; bold?: boo
 }
 
 const useStyles = makeStyles((c) => ({
+  numberRow: { paddingLeft: 64, paddingBottom: Spacing.sm },
   screen: { flex: 1, backgroundColor: c.surface },
   fill: { flex: 1 },
   list: { padding: Spacing.md, paddingBottom: Spacing.xl, flexGrow: 1 },

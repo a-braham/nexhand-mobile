@@ -18,6 +18,7 @@ import { useI18n } from '@/lib/i18n';
 import { formatDay, marketErrorMessage, stallReasonText, stallsApi } from '@/lib/markets';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Item, Stall, StallPeriod } from '@/lib/types';
+import { StallFieldEditor } from '@/components/stall-label-editor';
 import { makeStyles, useColors } from '@/lib/theme';
 
 const PERIOD_TONE: Record<StallPeriod['status'], 'neutral' | 'brand' | 'warning' | 'info'> = {
@@ -224,10 +225,17 @@ export default function StallScreen() {
 
       <View style={styles.statusRow}>
         <Label variant="subtitle" style={styles.fill}>
-          {stall.stall_type.name}
+          {stall.label || stall.stall_type.name}
         </Label>
         <StallStatusBadge status={status} />
       </View>
+      {/* D11: the vendor names the trader's sign, the organizer numbers the stall. */}
+      {isVendor && status !== 'ended' && status !== 'cancelled' && status !== 'rejected' ? (
+        <StallFieldEditor stall={stall} field="sign_name" onSaved={setStall} />
+      ) : null}
+      {isOrganizer && status !== 'ended' && status !== 'cancelled' && status !== 'rejected' ? (
+        <StallFieldEditor stall={stall} field="number" onSaved={setStall} />
+      ) : null}
       <Label>{t('market.perMonth', { amount: formatRwf(stall.price_rwf) })}</Label>
       <Label>{t(explainKey)}</Label>
 

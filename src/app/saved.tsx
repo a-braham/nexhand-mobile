@@ -1,9 +1,11 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
 
-import { Badge, EmptyView, ErrorView, IconButton } from '@/components/common';
+import Ionicons from '@expo/vector-icons/Ionicons';
+
+import { Chip, EmptyView, ErrorView } from '@/components/common';
 import { Label } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { notify } from '@/lib/dialog';
@@ -15,7 +17,7 @@ import { favorites as favoritesApi } from '@/lib/listings';
 import type { FavoriteCard } from '@/lib/types';
 import { makeStyles, useColors } from '@/lib/theme';
 
-/** Profile → Saved (`GET /v1/me/favorites`). */
+/** Profile → Saved (`GET /v1/me/favorites`, `Mobile · Saved · Default`): a grid of saved items; Sellers opens Following. */
 export default function SavedScreen() {
   const colors = useColors();
   const styles = useStyles();
@@ -57,7 +59,18 @@ export default function SavedScreen() {
       style={styles.fill}
       data={items ?? []}
       keyExtractor={(f) => f.item_id}
+      numColumns={2}
+      columnWrapperStyle={styles.columns}
       contentContainerStyle={styles.list}
+      ListHeaderComponent={
+        <View style={styles.chips}>
+          <Chip
+            label={items ? t('saved.tabItems', { count: items.length }) : t('profile.savedItems')}
+            selected
+          />
+          <Chip label={t('saved.tabSellers')} onPress={() => router.push('/following')} />
+        </View>
+      }
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -76,29 +89,42 @@ export default function SavedScreen() {
         )
       }
       renderItem={({ item }) => (
-        <View style={styles.row}>
+        <View style={styles.card}>
           <Pressable
             accessibilityRole="button"
             disabled={!item.available}
             onPress={() => router.push({ pathname: '/item/[id]', params: { id: item.item_id } })}
-            style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
-            {item.photo_url ? (
-              <Image source={{ uri: item.photo_url }} style={styles.thumb} contentFit="cover" />
-            ) : (
-              <View style={styles.thumb} />
-            )}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <View style={styles.photoBox}>
+              {item.photo_url ? (
+                <Image source={{ uri: item.photo_url }} style={styles.photo} contentFit="cover" />
+              ) : (
+                <View style={[styles.photo, styles.photoEmpty]}>
+                  <Ionicons name="image-outline" size={28} color={colors.inkMuted} />
+                </View>
+              )}
+              {!item.available ? (
+                <View style={styles.flag}>
+                  <Ionicons name="ban-outline" size={13} color={colors.onAccent} />
+                  <Label style={styles.flagText}>{t('saved.unavailable')}</Label>
+                </View>
+              ) : null}
+            </View>
             <View style={styles.text}>
-              <Label numberOfLines={1} style={styles.bold}>
-                {item.title}
-              </Label>
-              <Label variant="muted">
-                {formatRwf(item.price_rwf)} · {item.sector}
-              </Label>
-              {!item.available ? <Badge label={t('saved.unavailable')} /> : null}
+              <Label style={styles.price}>{formatRwf(item.price_rwf)}</Label>
+              <Label numberOfLines={2}>{item.title}</Label>
+              {item.sector ? <Label variant="small">{item.sector}</Label> : null}
             </View>
           </Pressable>
           {/* Sibling, not child: nested buttons are invalid HTML on web. */}
-          <IconButton icon="heart" color={colors.danger} label={t('item.unsave')} onPress={() => unsave(item.item_id)} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('item.unsave')}
+            onPress={() => unsave(item.item_id)}
+            hitSlop={6}
+            style={styles.heart}>
+            <Ionicons name="heart" size={20} color={colors.danger} />
+          </Pressable>
         </View>
       )}
     />
@@ -106,20 +132,49 @@ export default function SavedScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
-  fill: { flex: 1, backgroundColor: c.surface },
-  list: { padding: Spacing.md, flexGrow: 1 },
+  fill: { flex: 1, backgroundColor: c.canvas },
+  list: { padding: Spacing.md, gap: Spacing.md, flexGrow: 1 },
+  columns: { gap: Spacing.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   loading: { marginVertical: Spacing.lg },
-  row: {
+  card: {
+    flex: 1,
+    maxWidth: '50%',
+    backgroundColor: c.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    overflow: 'hidden',
+  },
+  pressed: { opacity: 0.7 },
+  photoBox: { aspectRatio: 1 },
+  photo: { width: '100%', height: '100%', backgroundColor: c.muted },
+  photoEmpty: { alignItems: 'center', justifyContent: 'center' },
+  flag: {
+    position: 'absolute',
+    top: Spacing.sm,
+    left: Spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.border,
+    gap: 4,
+    backgroundColor: c.accent,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    maxWidth: '75%',
   },
-  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  pressed: { opacity: 0.7 },
-  thumb: { width: 64, height: 64, borderRadius: Radius.sm, backgroundColor: c.muted },
-  text: { flex: 1, gap: 4 },
-  bold: { fontWeight: '600' },
+  flagText: { color: c.onAccent, fontSize: 12, fontWeight: '700', flexShrink: 1 },
+  heart: {
+    position: 'absolute',
+    top: Spacing.sm,
+    right: Spacing.sm,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: c.scrim,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: { padding: Spacing.sm + 4, gap: 2 },
+  price: { fontSize: 17, fontWeight: '800' },
 }));

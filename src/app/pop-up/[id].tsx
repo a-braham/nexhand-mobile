@@ -45,7 +45,10 @@ export default function PopUpScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [tableId, setTableId] = useState<string | null>(null);
-  const holdMinutes = usePricing().data?.pop_up.booking_hold_minutes;
+  const pricing = usePricing().data;
+  const holdMinutes = pricing?.pop_up.booking_hold_minutes;
+  // `event.starting` goes out this long before the start (`events.reminder_hours`, M6a.1).
+  const reminderHours = pricing?.events.reminder_hours;
 
   const load = useCallback(async () => {
     try {
@@ -348,7 +351,9 @@ export default function PopUpScreen() {
           <>
             <Button title={t('yardSale.rsvp')} onPress={rsvp} loading={busy === 'rsvp'} />
             <Label variant="muted" style={styles.center}>
-              {t('popUp.rsvpHint')}
+              {reminderHours != null
+                ? t('popUp.rsvpHintHours', { when: t('time.hours', { count: reminderHours }) })
+                : t('popUp.rsvpHint')}
             </Label>
           </>
         ) : null}

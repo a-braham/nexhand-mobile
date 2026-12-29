@@ -9,6 +9,7 @@ import { Button, Label } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { formatKigaliDay } from '@/lib/events';
 import { formatRwf } from '@/lib/format';
+import { usePricing } from '@/lib/catalog';
 import { useI18n } from '@/lib/i18n';
 import type { Booking, BookingStatus, TableType } from '@/lib/types';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -100,6 +101,7 @@ export function CheckInPass({ qr, code, status }: { qr: string; code: string; st
   const colors = useColors();
   const styles = useStyles();
   const { t } = useI18n();
+  const checkInHours = usePricing().data?.events.check_in_opens_hours;
   return (
     <View style={styles.pass}>
       <View style={styles.passStatus}>
@@ -116,7 +118,10 @@ export function CheckInPass({ qr, code, status }: { qr: string; code: string; st
           </View>
         ))}
       </View>
-      <Label style={styles.passHint}>{t('booking.checkInHint')}</Label>
+      <Label style={styles.passHint}>
+        {t('booking.checkInHint')}
+        {checkInHours != null ? ` ${t('booking.checkInOpens', { count: checkInHours })}` : ''}
+      </Label>
     </View>
   );
 }

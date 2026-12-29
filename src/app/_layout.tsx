@@ -12,6 +12,7 @@ import { FavoritesProvider } from '@/lib/favorites';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { registerForPush, usePushNavigation } from '@/lib/push';
 import { RealtimeProvider } from '@/lib/realtime';
+import { useWelcomeOnFirstLaunch } from '@/lib/welcome';
 import { ThemeProvider, useTheme } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -35,6 +36,7 @@ function RootNavigator() {
     if (userId) registerForPush();
   }, [userId]);
   usePushNavigation(!!userId);
+  useWelcomeOnFirstLaunch(ready, !!userId);
 
   if (!ready) return null;
   const statusBar = <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
@@ -91,6 +93,7 @@ function RootNavigator() {
         }}
       />
       {/* M6a public routes · shell */}
+      <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       {/* M6a public routes · A */}
 
       {/* M6a public routes · B */}

@@ -25,6 +25,8 @@ export type ThemeColors = {
   primarySoft: string;
   /** Logo, deep accents. Same in both modes. */
   brand: string;
+  /** The hands "x" in the logo: brand teal in light mode, accent yellow in dark mode. */
+  logoMark: string;
   /** Sell (+), event badges, the "open now" banner, count badges. Text on it is `onAccent`. */
   accent: string;
   onAccent: string;
@@ -63,6 +65,7 @@ export const LightColors: ThemeColors = {
   primaryStrong: '#2C6B62',
   primarySoft: '#E3F0EC',
   brand: '#0F6E66',
+  logoMark: '#0F6E66',
   accent: '#F5B700',
   onAccent: '#0E1E1B',
   onPrimary: '#FFFFFF',
@@ -94,6 +97,7 @@ export const DarkColors: ThemeColors = {
   primaryStrong: '#8FD0C5',
   primarySoft: '#1B3A35',
   brand: '#0F6E66',
+  logoMark: '#F5B700',
   accent: '#F5B700',
   onAccent: '#0E1E1B',
   onPrimary: '#FFFFFF',

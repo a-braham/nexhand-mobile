@@ -17,6 +17,7 @@ import {
   dismissSuggestion,
   eventsApi,
   formatKigaliDay,
+  formatKigaliTime,
   formatSession,
   isSuggestionDismissed,
   kigaliWeekday,
@@ -117,14 +118,18 @@ export function EventBadge({
 export function YardSaleBadge({
   event,
   pressable = false,
+  withTime = false,
 }: {
   event: { id: string; starts_at: string | number; type?: string; title?: string };
   pressable?: boolean;
+  /** "Sat 9:00" instead of "Sat" (item page). */
+  withTime?: boolean;
 }) {
   const colors = useColors();
   const styles = useStyles();
   const { t } = useI18n();
-  const day = kigaliWeekday(t, event.starts_at);
+  const weekday = kigaliWeekday(t, event.starts_at);
+  const day = withTime ? `${weekday} ${formatKigaliTime(event.starts_at)}` : weekday;
   const label =
     event.type === 'market'
       ? t('market.itemBadge', { title: event.title ?? t('market.one') })

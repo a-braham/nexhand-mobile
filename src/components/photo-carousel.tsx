@@ -7,6 +7,9 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { makeStyles, useColors } from '@/lib/theme';
 
+/** Photo height / width: close to square, as in the item frames, while leaving room for the details. */
+const RATIO = 0.9;
+
 export function PhotoCarousel({ photos }: { photos: { url: string }[] }) {
   const colors = useColors();
   const styles = useStyles();
@@ -16,7 +19,7 @@ export function PhotoCarousel({ photos }: { photos: { url: string }[] }) {
 
   if (photos.length === 0) {
     return (
-      <View style={[styles.empty, { width, height: width * 0.75 }]}>
+      <View style={[styles.empty, { width, height: width * RATIO }]}>
         <Ionicons name="image-outline" size={48} color={colors.inkMuted} />
       </View>
     );
@@ -35,7 +38,7 @@ export function PhotoCarousel({ photos }: { photos: { url: string }[] }) {
           <Image
             key={`${photo.url}-${i}`}
             source={{ uri: photo.url }}
-            style={{ width, height: width * 0.75, backgroundColor: colors.muted }}
+            style={{ width, height: width * RATIO, backgroundColor: colors.muted }}
             contentFit="cover"
             transition={150}
           />
@@ -56,13 +59,13 @@ const useStyles = makeStyles((c) => ({
   empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.muted },
   dots: {
     position: 'absolute',
-    bottom: Spacing.sm,
+    bottom: Spacing.md,
     left: 0,
     right: 0,
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 6,
   },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
-  dotActive: { backgroundColor: c.onPrimary },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.scrim, opacity: 0.7 },
+  dotActive: { width: 20, backgroundColor: c.scrim, opacity: 1 },
 }));

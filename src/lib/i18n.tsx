@@ -1631,6 +1631,16 @@ const en = {
   'map.cluster': '{count, plural, one {# item here} other {# items here}}',
   'map.showList': 'Show as a list',
   'map.showMap': 'Show the map',
+  'item.areaAfterRsvp': '{sector} · exact address after RSVP',
+  'item.areaAfterPay': '{sector} · approximate area. The exact place is shared after you pay.',
+  'item.outOfStock': 'Out of stock',
+  'item.protectionBox': 'Buyer Protection +{fee}. Held until you confirm pickup.',
+  'item.protectionHow': 'How Buyer Protection works',
+  'item.follow': 'Follow',
+  'item.following': 'Following',
+  'item.offer': 'Offer',
+  'item.addToCart': 'Add to cart · {amount}',
+  'item.addToCartLabel': 'Add to cart, {amount} with Buyer Protection',
   // ── end E ──
 } as const;
 
@@ -3252,6 +3262,16 @@ const rw: Record<MessageKey, string> = {
   'map.cluster': '{count, plural, one {Igicuruzwa 1 hano} other {Ibicuruzwa # hano}}',
   'map.showList': 'Urutonde',
   'map.showMap': 'Ikarita',
+  'item.areaAfterRsvp': '{sector} · aderesi nyuma yo gukanda “Nzaza”',
+  'item.areaAfterPay': '{sector} · agace kegereye. Aho nyirizina umenyeshwa umaze kwishyura.',
+  'item.outOfStock': 'Byashize',
+  'item.protectionBox': 'Uburinzi bw’Umuguzi +{fee}. Amafaranga abikwa kugeza wemeje ko wakiriye.',
+  'item.protectionHow': 'Uko Uburinzi bw’Umuguzi bukora',
+  'item.follow': 'Kurikira',
+  'item.following': 'Urakurikira',
+  'item.offer': 'Igiciro',
+  'item.addToCart': 'Shyira mu gitebo · {amount}',
+  'item.addToCartLabel': 'Shyira mu gitebo, {amount} hamwe n’Uburinzi bw’Umuguzi',
   // ── end E ──
 };
 

@@ -1,50 +1,53 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
-import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AreaMap } from '@/components/area-map';
-import { Badge, EmptyView, ErrorView, IconButton, LoadingView } from '@/components/common';
+import { Badge, EmptyView, ErrorView, RoundButton, Skeleton } from '@/components/common';
 import { YardSaleBadge } from '@/components/event-bits';
-import { CartButton } from '@/components/order-bits';
+import { useGuestGate } from '@/components/guest-sheet';
 import { PhotoCarousel } from '@/components/photo-carousel';
+import { SellerRow } from '@/components/reputation';
 import { Button, Label } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
 import { categoryName, useCategories, usePricing } from '@/lib/catalog';
-import { conversations } from '@/lib/chat';
+import { conversations, users } from '@/lib/chat';
 import { notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
 import { useFavorites } from '@/lib/favorites';
 import { formatDate, formatRwf } from '@/lib/format';
-import { eventPath } from '@/lib/bookings';
 import { useI18n } from '@/lib/i18n';
+import { storefrontsApi } from '@/lib/markets';
 import { cartApi, protectionFee } from '@/lib/orders';
-import { useRequireLogin } from '@/lib/require-login';
 import { getItemDocument, type ItemDocument } from '@/lib/search';
 import { makeStyles, useColors } from '@/lib/theme';
+import type { PublicUser } from '@/lib/types';
 
-/** Public item page, read from Meilisearch (`filter: id = "…"`), API-M1.md "Browsing". */
+/** "68,250" (the amount on the Add to cart button, where "RWF" would crowd it). */
+function digits(amount: number): string {
+  return Math.round(amount)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/**
+ * Public item page (`Mobile · Item · Default`), read from Meilisearch (`filter: id = "…"`), API-M1.md
+ * "Browsing". Photo with floating buttons; badges, title, price; Buyer Protection; the seller row with
+ * reputation (`GET /v1/users/{id}`); approximate area; sticky Chat · Offer · Add to cart. Guests get the
+ * "Log in to continue" sheet for actions.
+ */
 export default function ItemScreen() {
-  const colors = useColors();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, locale } = useI18n();
-  const { user } = useAuth();
-  const requireLogin = useRequireLogin();
-  const favorites = useFavorites();
-  const categories = useCategories();
-  const pricing = usePricing();
-  const cart = useCart();
-  const [adding, setAdding] = useState(false);
+  const { t } = useI18n();
   const [item, setItem] = useState<ItemDocument | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [opening, setOpening] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -70,34 +73,143 @@ export default function ItemScreen() {
     };
   }, [id, t]);
 
-  if (error && item === undefined) return <ErrorView message={error} onRetry={load} />;
-  if (item === undefined) return <LoadingView />;
-  if (item === null) {
+  const header = <Stack.Screen options={{ headerShown: false }} />;
+
+  if (error && item === undefined) {
     return (
-      <EmptyView
-        icon="eye-off-outline"
-        title={t('item.unavailable')}
-        body={t('item.unavailableHint')}
-        action={<Button variant="link" title={t('common.back')} onPress={() => router.back()} />}
-      />
+      <View style={styles.fill}>
+        {header}
+        <FloatingBar />
+        <ErrorView message={error} onRetry={load} />
+      </View>
     );
   }
+  if (item === undefined) {
+    return (
+      <View style={styles.fill}>
+        {header}
+        <ItemSkeleton />
+      </View>
+    );
+  }
+  if (item === null) {
+    return (
+      <View style={styles.fill}>
+        {header}
+        <FloatingBar />
+        <EmptyView
+          icon="eye-off-outline"
+          title={t('item.unavailable')}
+          body={t('item.unavailableHint')}
+          action={<Button variant="link" title={t('common.back')} onPress={() => router.back()} />}
+        />
+      </View>
+    );
+  }
+  return (
+    <>
+      {header}
+      <ItemBody item={item} />
+    </>
+  );
+}
+
+/** Back (and, with an item, cart · share · heart) floating over the photo. */
+function FloatingBar({ children }: { children?: React.ReactNode }) {
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  const { t } = useI18n();
+  return (
+    <View style={[styles.floating, { top: insets.top + Spacing.sm }]} pointerEvents="box-none">
+      <RoundButton
+        icon="chevron-back"
+        label={t('common.back')}
+        tone="scrim"
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      />
+      <View style={styles.floatingRight}>{children}</View>
+    </View>
+  );
+}
+
+function ItemSkeleton() {
+  const styles = useStyles();
+  return (
+    <View>
+      <Skeleton style={styles.skeletonPhoto} />
+      <View style={styles.body}>
+        <Skeleton style={styles.skeletonBadge} />
+        <Skeleton style={styles.skeletonTitle} />
+        <Skeleton style={styles.skeletonPrice} />
+        <Skeleton style={styles.skeletonText} />
+        <Skeleton style={styles.skeletonText} />
+      </View>
+    </View>
+  );
+}
+
+function ItemBody({ item }: { item: ItemDocument }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  const { t, locale } = useI18n();
+  const { user } = useAuth();
+  const [gate, guestSheet] = useGuestGate();
+  const favorites = useFavorites();
+  const categories = useCategories();
+  const pricing = usePricing();
+  const cart = useCart();
+  const [adding, setAdding] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [seller, setSeller] = useState<PublicUser | null>(null);
+  const [following, setFollowing] = useState<boolean | null>(null);
+  const [followBusy, setFollowBusy] = useState(false);
+
+  const sellerId = item.seller.id;
+  const slug = item.seller.storefront_slug;
+  const userId = user?.id;
+  useEffect(() => {
+    let cancelled = false;
+    users.get(sellerId).then(
+      (next) => {
+        if (!cancelled) setSeller(next);
+      },
+      () => undefined
+    );
+    // Follow is only for sellers with a public storefront (404 otherwise); signed in, it says if I follow.
+    if (slug && userId) {
+      storefrontsApi.get(slug).then(
+        (store) => {
+          if (!cancelled) setFollowing(!!store.following);
+        },
+        () => undefined
+      );
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [sellerId, slug, userId]);
 
   const mine = !!user && item.seller.id === user.id;
   const saved = favorites.isSaved(item.id);
   const leaf = item.category[item.category.length - 1];
   const category = categories.data?.find((c) => c.slug === leaf);
+  const outOfStock = item.quantity_available <= 0;
+  const canBuy = !mine && !outOfStock;
+  const fee = protectionFee(pricing.data, item.price_rwf);
 
-  const toggleSave = async () => {
-    setSaving(true);
-    try {
-      await favorites.toggle(item.id);
-    } catch (e) {
-      notify(t('common.error'), errorMessage(t, e));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const toggleSave = () =>
+    gate(async () => {
+      setSaving(true);
+      try {
+        await favorites.toggle(item.id);
+      } catch (e) {
+        notify(t('common.error'), errorMessage(t, e));
+      } finally {
+        setSaving(false);
+      }
+    });
 
   const share = async () => {
     const url = Linking.createURL(`/item/${item.id}`);
@@ -115,12 +227,10 @@ export default function ItemScreen() {
   };
 
   const report = () =>
-    requireLogin(() =>
-      router.push({ pathname: '/report', params: { targetType: 'item', targetId: item.id } })
-    );
+    gate(() => router.push({ pathname: '/report', params: { targetType: 'item', targetId: item.id } }));
 
   const messageSeller = () =>
-    requireLogin(async () => {
+    gate(async () => {
       setOpening(true);
       try {
         const conversation = await conversations.start(item.id);
@@ -133,21 +243,12 @@ export default function ItemScreen() {
     });
 
   const makeOffer = () =>
-    requireLogin(() =>
-      router.push({
-        pathname: '/offer',
-        params: { itemId: item.id, price: String(item.price_rwf), title: item.title },
-      })
+    gate(() =>
+      router.push({ pathname: '/offer', params: { itemId: item.id, price: String(item.price_rwf), title: item.title } })
     );
 
-  // Buyer Protection (API-M2.md): only for someone else's item with stock left.
-  const canBuy = !mine && item.quantity_available > 0;
-  const fee = protectionFee(pricing.data, item.price_rwf);
-  const recommended =
-    !item.seller.verified || (pricing.data ? item.price_rwf > pricing.data.protection.recommend_over_rwf : false);
-
   const buy = () =>
-    requireLogin(async () => {
+    gate(async () => {
       setAdding(true);
       try {
         cart.set(await cartApi.add(item.id));
@@ -159,59 +260,49 @@ export default function ItemScreen() {
       }
     });
 
-  const buyButton = canBuy ? (
-    <Button
-      key="buy"
-      variant={recommended ? 'primary' : 'secondary'}
-      title={t('item.buyProtected')}
-      onPress={buy}
-      loading={adding}
-    />
-  ) : null;
+  const toggleFollow = () =>
+    gate(async () => {
+      setFollowBusy(true);
+      try {
+        const state = following
+          ? await storefrontsApi.unfollow(item.seller.id)
+          : await storefrontsApi.follow(item.seller.id);
+        setFollowing(state.following);
+      } catch (e) {
+        notify(t('common.error'), errorMessage(t, e));
+      } finally {
+        setFollowBusy(false);
+      }
+    });
+
+  const facts = [
+    item.negotiable ? t('item.negotiable') : null,
+    t(`condition.${item.condition}`),
+  ].filter(Boolean);
+  const meta = [
+    category ? categoryName(category, locale) : null,
+    formatDate(new Date(item.created_at * 1000).toISOString(), locale),
+  ].filter(Boolean);
+  const exactHint =
+    item.event?.type === 'yard_sale' ? t('item.areaAfterRsvp', { sector: item.sector }) : t('item.areaAfterPay', { sector: item.sector });
 
   return (
     <View style={styles.fill}>
-      <Stack.Screen
-        options={{
-          title: '',
-          headerRight: () => (
-            <View style={styles.headerActions}>
-              <CartButton />
-              <IconButton icon="share-outline" label={t('item.share')} onPress={share} />
-              {!mine ? (
-                <IconButton
-                  icon={saved ? 'heart' : 'heart-outline'}
-                  color={saved ? colors.danger : colors.ink}
-                  label={saved ? t('item.unsave') : t('item.save')}
-                  onPress={() => requireLogin(toggleSave)}
-                  disabled={saving}
-                />
-              ) : null}
-            </View>
-          ),
-        }}
-      />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <PhotoCarousel photos={item.photos} />
+        <View>
+          <PhotoCarousel photos={item.photos} />
+        </View>
         <View style={styles.body}>
           <View style={styles.badges}>
-            {item.boost_score > 0 ? <Badge label={t('item.boosted')} tone="warning" /> : null}
-            <Badge label={t(`condition.${item.condition}`)} />
-            {item.negotiable ? <Badge label={t('item.negotiable')} tone="brand" /> : null}
+            {item.event ? (
+              <YardSaleBadge event={item.event} withTime pressable />
+            ) : null}
+            {item.boost_score > 0 ? <Badge label={t('item.boosted')} tone="accent" /> : null}
+            {outOfStock ? <Badge label={t('item.outOfStock')} tone="neutral" /> : null}
           </View>
-          <Label variant="title">{item.title}</Label>
-          {item.event ? (
-            <Pressable
-              accessibilityRole="link"
-              onPress={() => router.push({ pathname: eventPath(item.event!.type), params: { id: item.event!.id } })}
-              style={({ pressed }) => [styles.event, pressed && styles.pressed]}>
-              <YardSaleBadge event={item.event} />
-              <Label style={styles.eventTitle} numberOfLines={1}>
-                {item.event.title}
-              </Label>
-              <Ionicons name="chevron-forward" size={16} color={colors.inkMuted} />
-            </Pressable>
-          ) : null}
+          <Label variant="title" style={styles.title}>
+            {item.title}
+          </Label>
           <View style={styles.priceRow}>
             <Label style={styles.price}>{formatRwf(item.price_rwf)}</Label>
             {item.original_price_rwf ? (
@@ -219,144 +310,205 @@ export default function ItemScreen() {
                 {formatRwf(item.original_price_rwf)}
               </Label>
             ) : null}
+            <Label variant="muted" style={styles.facts}>
+              {facts.join(' · ')}
+            </Label>
           </View>
-          <Label variant="muted">
-            {[
-              category ? categoryName(category, locale) : null,
-              `${item.sector}, ${item.district}`,
-              formatDate(new Date(item.created_at * 1000).toISOString(), locale),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Label>
           {item.quantity_available > 1 ? (
             <Label variant="muted">{t('item.available', { count: item.quantity_available })}</Label>
           ) : null}
-
           {item.description ? <Label style={styles.description}>{item.description}</Label> : null}
+          {meta.length ? <Label variant="small">{meta.join(' · ')}</Label> : null}
 
-          <Label variant="label">{t('item.seller')}</Label>
-          <Pressable
-            accessibilityRole="button"
+          {canBuy ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint={t('item.protectionHow')}
+              onPress={() => router.push('/protection')}
+              style={({ pressed }) => [styles.protection, pressed && styles.pressed]}>
+              <Ionicons name="shield-checkmark-outline" size={22} color={colors.primaryStrong} />
+              <View style={styles.protectionText}>
+                <Label style={styles.protectionTitle}>
+                  {fee != null ? t('item.protectionBox', { fee: formatRwf(fee) }) : t('protection.line1')}
+                </Label>
+                <Label style={styles.protectionLink}>{t('item.protectionHow')}</Label>
+              </View>
+            </Pressable>
+          ) : null}
+
+          <SellerRow
+            seller={{
+              id: item.seller.id,
+              name: seller?.name ?? item.seller.name,
+              avatar_url: seller?.avatar_url ?? item.seller.avatar_url,
+              verified: seller?.verified ?? item.seller.verified,
+              member_since: seller?.member_since,
+              reputation: seller?.reputation,
+            }}
+            showFollowers={false}
             onPress={() =>
-              router.push({
-                pathname: '/seller/[id]',
-                params: { id: item.seller.id, name: item.seller.name },
-              })
+              router.push({ pathname: '/seller/[id]', params: { id: item.seller.id, name: item.seller.name } })
             }
-            style={({ pressed }) => [styles.seller, pressed && styles.pressed]}>
-            {item.seller.avatar_url ? (
-              <Image source={{ uri: item.seller.avatar_url }} style={styles.avatar} />
-            ) : (
-              <View style={[styles.avatar, styles.avatarEmpty]}>
-                <Ionicons name="person" size={22} color={colors.inkMuted} />
-              </View>
-            )}
-            <View style={styles.sellerText}>
-              <View style={styles.sellerName}>
-                <Label style={styles.bold}>{item.seller.name}</Label>
-                {item.seller.verified ? (
-                  <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
-                ) : null}
-              </View>
-              <Label variant="muted">
-                {item.seller.rating != null
-                  ? t('seller.ratingSales', {
-                      rating: item.seller.rating.toFixed(1),
-                      count: item.seller.completed_sales,
-                    })
-                  : t('seller.sales', { count: item.seller.completed_sales })}
-              </Label>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
-          </Pressable>
-          {item.seller.storefront_slug ? (
+            right={
+              slug && !mine ? (
+                <Button
+                  variant="soft"
+                  title={following ? t('item.following') : t('item.follow')}
+                  onPress={toggleFollow}
+                  loading={followBusy}
+                  style={styles.follow}
+                />
+              ) : null
+            }
+          />
+          {slug ? (
             <Button
               variant="link"
               title={t('storefront.visit')}
-              onPress={() => router.push({ pathname: '/s/[slug]', params: { slug: item.seller.storefront_slug! } })}
+              onPress={() => router.push({ pathname: '/s/[slug]', params: { slug } })}
+              style={styles.linkLeft}
             />
           ) : null}
 
-          <Label variant="label">{t('item.area')}</Label>
+          <View style={styles.areaLine}>
+            <Ionicons name="location-outline" size={18} color={colors.inkMuted} />
+            <Label variant="muted" style={styles.flex}>
+              {exactHint}
+            </Label>
+          </View>
           <AreaMap lat={item._geo.lat} lng={item._geo.lng} />
-          <Label variant="muted">{t('item.areaHint', { sector: item.sector })}</Label>
 
           {!mine ? (
-            <Button variant="link" title={t('item.report')} onPress={report} />
+            <Button variant="link" icon="flag-outline" title={t('item.report')} onPress={report} style={styles.linkLeft} />
           ) : null}
         </View>
       </ScrollView>
-      <View style={styles.footer}>
+
+      <FloatingBar>
+        {user ? (
+          <RoundButton
+            icon="bag-handle-outline"
+            label={cart.count > 0 ? t('cart.iconCount', { count: cart.count }) : t('cart.title')}
+            count={cart.count}
+            tone="scrim"
+            onPress={() => router.push('/cart')}
+          />
+        ) : null}
+        <RoundButton icon="share-social-outline" label={t('item.share')} tone="scrim" onPress={share} />
+        {!mine ? (
+          <RoundButton
+            icon={saved ? 'heart' : 'heart-outline'}
+            label={saved ? t('item.unsave') : t('item.save')}
+            tone="scrim"
+            onPress={saving ? () => undefined : toggleSave}
+          />
+        ) : null}
+      </FloatingBar>
+
+      <View style={[styles.footer, { paddingBottom: Spacing.md + insets.bottom }]}>
         {mine ? (
-          <Button title={t('item.manage')} onPress={() => router.push('/listings')} />
+          <Button title={t('item.manage')} onPress={() => router.push('/listings')} style={styles.flex} />
         ) : (
           <>
-            {recommended ? buyButton : null}
-            <Button
-              variant={recommended && canBuy ? 'secondary' : 'primary'}
-              title={t('item.messageSeller')}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('item.messageSeller')}
+              accessibilityState={{ busy: opening }}
               onPress={messageSeller}
-              loading={opening}
-            />
-            {!recommended ? buyButton : null}
-            {item.negotiable ? (
-              <Button variant="secondary" title={t('item.makeOffer')} onPress={makeOffer} />
+              disabled={opening}
+              style={({ pressed }) => [styles.chat, pressed && styles.pressed]}>
+              <Ionicons name="chatbubble-outline" size={22} color={colors.ink} />
+            </Pressable>
+            {item.negotiable && canBuy ? (
+              <Button variant="outline" title={t('item.offer')} onPress={makeOffer} style={styles.offer} />
             ) : null}
             {canBuy ? (
-              <Pressable accessibilityRole="link" onPress={() => router.push('/protection')} hitSlop={4}>
-                <Label variant="muted" style={styles.protection}>
-                  <Ionicons name="shield-checkmark" size={13} color={colors.primary} />{' '}
-                  {fee != null ? t('item.protectionHint', { fee: formatRwf(fee) }) : t('protection.line1')}
-                </Label>
-              </Pressable>
-            ) : null}
+              <Button
+                title={t('item.addToCart', { amount: digits(item.price_rwf + (fee ?? 0)) })}
+                accessibilityLabel={t('item.addToCartLabel', {
+                  amount: formatRwf(item.price_rwf + (fee ?? 0)),
+                })}
+                onPress={buy}
+                loading={adding}
+                style={styles.buy}
+              />
+            ) : (
+              <Button
+                variant="secondary"
+                title={t('item.messageSeller')}
+                onPress={messageSeller}
+                loading={opening}
+                style={styles.buy}
+              />
+            )}
           </>
         )}
       </View>
+      {guestSheet}
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  fill: { flex: 1, backgroundColor: c.surface },
+  fill: { flex: 1, backgroundColor: c.canvas },
+  flex: { flex: 1 },
   scroll: { paddingBottom: Spacing.xl },
-  body: { padding: Spacing.md, gap: Spacing.sm },
-  headerActions: { flexDirection: 'row', gap: Spacing.sm },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.sm },
-  price: { fontSize: 22, fontWeight: '700', color: c.primaryStrong },
+  body: { padding: Spacing.md, gap: Spacing.sm + 4 },
+  floating: {
+    position: 'absolute',
+    left: Spacing.md,
+    right: Spacing.md,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  floatingRight: { flexDirection: 'row', gap: Spacing.sm },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.xs },
+  title: { fontSize: 26 },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: Spacing.sm, rowGap: 2 },
+  price: { fontSize: 28, fontWeight: '800', color: c.primary },
   original: { textDecorationLine: 'line-through' },
-  description: { marginVertical: Spacing.sm, lineHeight: 22 },
-  seller: {
+  facts: { flexShrink: 1 },
+  description: { lineHeight: 23, color: c.inkMuted },
+  protection: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
     padding: Spacing.md,
-    borderRadius: Radius.md,
-    backgroundColor: c.muted,
+    borderRadius: Radius.lg,
+    backgroundColor: c.primarySoft,
   },
-  sellerText: { flex: 1 },
-  sellerName: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-  bold: { fontWeight: '600' },
-  avatar: { width: 44, height: 44, borderRadius: 22 },
-  avatarEmpty: { backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
+  protectionText: { flex: 1, gap: 2 },
+  protectionTitle: { color: c.primaryStrong, fontWeight: '700', fontSize: 15 },
+  protectionLink: { color: c.primaryStrong, fontSize: 13, textDecorationLine: 'underline' },
+  follow: { minHeight: 44, paddingHorizontal: Spacing.lg },
+  linkLeft: { alignSelf: 'flex-start', paddingHorizontal: 0 },
+  areaLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   pressed: { opacity: 0.7 },
-  event: {
+  footer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing.sm,
-    padding: Spacing.sm,
-    borderRadius: Radius.md,
-    backgroundColor: c.warningSoft,
-  },
-  eventTitle: { flex: 1, fontWeight: '600' },
-  protection: { fontSize: 13, textAlign: 'center' },
-  footer: {
-    padding: Spacing.md,
-    gap: Spacing.xs,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.md,
+    borderTopWidth: 1,
     borderTopColor: c.border,
     backgroundColor: c.surface,
   },
+  chat: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: c.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  offer: { minHeight: 52, paddingHorizontal: Spacing.lg },
+  buy: { flexGrow: 1, flexBasis: 170, minHeight: 52 },
+  skeletonPhoto: { width: '100%', aspectRatio: 4 / 3, borderRadius: 0 },
+  skeletonBadge: { height: 24, width: 160, borderRadius: Radius.pill },
+  skeletonTitle: { height: 28, width: '80%' },
+  skeletonPrice: { height: 28, width: '45%' },
+  skeletonText: { height: 14, width: '95%' },
 }));

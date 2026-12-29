@@ -28,7 +28,9 @@ export function LoginPrompt({
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.content}>
-        <Ionicons name={icon} size={48} color={colors.primary} />
+        <View style={styles.icon}>
+          <Ionicons name={icon} size={40} color={colors.primaryStrong} />
+        </View>
         <Label variant="title" style={styles.center}>
           {title}
         </Label>
@@ -45,7 +47,16 @@ export function LoginPrompt({
 }
 
 const useStyles = makeStyles((c) => ({
-  safe: { flex: 1, backgroundColor: c.surface },
+  safe: { flex: 1, backgroundColor: c.canvas },
+  icon: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.sm,
+  },
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, padding: Spacing.lg },
   center: { textAlign: 'center' },
   button: { alignSelf: 'stretch', marginTop: Spacing.md },

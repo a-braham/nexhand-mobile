@@ -1635,6 +1635,12 @@ const en = {
   'popUp.requestPay': 'Request booking · pay with MoMo',
   'yardSale.form.sessions': 'Sessions · 1 to {max} days',
   'yardSale.passName': 'Yard Sale Pass',
+  'checkIn.progress': 'Checked in',
+  'checkIn.progressCount': '{done} of {total}',
+  'checkIn.modeScan': 'Scan QR',
+  'checkIn.modeCode': 'Enter code',
+  'checkIn.next.title': 'Next to check in',
+  'checkIn.notYet': 'Not yet',
   // ── end shell ──
 
   // ── M6a · A: offers, chat, Orders & Chat ──
@@ -3275,6 +3281,12 @@ const rw: Record<MessageKey, string> = {
   'popUp.requestPay': 'Saba gufata · ishyura na MoMo',
   'yardSale.form.sessions': 'Igihe · umunsi 1 kugeza kuri {max}',
   'yardSale.passName': 'Uruhushya rw’isoko ryo mu rugo',
+  'checkIn.progress': 'Abahageze',
+  'checkIn.progressCount': '{done} kuri {total}',
+  'checkIn.modeScan': 'Sikana QR',
+  'checkIn.modeCode': 'Andika kode',
+  'checkIn.next.title': 'Abategerejwe',
+  'checkIn.notYet': 'Ntaraza',
   // ── end shell ──
 
   // ── M6a · A: offers, chat, Orders & Chat ──

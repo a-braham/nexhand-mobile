@@ -258,7 +258,11 @@ export default function BookingScreen() {
 
       {/* The check-in pass. */}
       {isSeller && status === 'confirmed' && booking.check_in_qr && booking.check_in_code ? (
-        <CheckInPass qr={booking.check_in_qr} code={booking.check_in_code} />
+        <CheckInPass
+          qr={booking.check_in_qr}
+          code={booking.check_in_code}
+          status={`${t('bookingStatus.confirmed')} · ${booking.table_type.name}`}
+        />
       ) : null}
       {status === 'checked_in' && booking.checked_in_at ? (
         <Notice tone="success">

@@ -92,29 +92,35 @@ export function BookingRow({
   );
 }
 
-/** The seller's check-in pass: the QR the organizer scans and the 6-digit code to read out. */
-export function CheckInPass({ qr, code }: { qr: string; code: string }) {
+/**
+ * The seller's check-in pass (`My Booking`): status line, the QR the organizer scans and the 6-digit code to
+ * read out, on the dark brand card. The QR stays dark on white in both themes.
+ */
+export function CheckInPass({ qr, code, status }: { qr: string; code: string; status?: string }) {
   const colors = useColors();
   const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={styles.pass}>
-      <Label variant="subtitle">{t('booking.checkInTitle')}</Label>
-      <View style={styles.qr} accessible accessibilityLabel={t('booking.qrLabel')}>
-        <QRCode value={qr} size={220} color={colors.qrDark} backgroundColor={colors.qrLight} quietZone={12} />
+      <View style={styles.passStatus}>
+        <Ionicons name="checkmark-circle-outline" size={18} color={colors.accent} />
+        <Label style={styles.passStatusText}>{status ?? t('booking.checkInTitle')}</Label>
       </View>
-      <Label variant="label">{t('booking.codeLabel')}</Label>
-      <Label style={styles.code} accessibilityLabel={code.split('').join(' ')}>
-        {`${code.slice(0, 3)} ${code.slice(3)}`}
-      </Label>
-      <Label variant="muted" style={styles.center}>
-        {t('booking.checkInHint')}
-      </Label>
+      <View style={styles.qr} accessible accessibilityLabel={t('booking.qrLabel')}>
+        <QRCode value={qr} size={180} color={colors.qrDark} backgroundColor={colors.qrLight} quietZone={8} />
+      </View>
+      <View style={styles.digits} accessible accessibilityLabel={`${t('booking.codeLabel')}: ${code.split('').join(' ')}`}>
+        {code.split('').map((digit, i) => (
+          <View key={i} style={styles.digit}>
+            <Label style={styles.digitText}>{digit}</Label>
+          </View>
+        ))}
+      </View>
+      <Label style={styles.passHint}>{t('booking.checkInHint')}</Label>
     </View>
   );
 }
 
-/** A table type on the pop-up page: price, deposit, availability, and Book. */
 /** A table type as a radio card (`Book Table`): name, left / Full, deposit, fee. Full types are disabled. */
 export function TableTypeRow({
   table,
@@ -183,14 +189,25 @@ const useStyles = makeStyles((c) => ({
   approve: { minWidth: 100 },
   pass: {
     alignItems: 'center',
-    gap: Spacing.sm,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: 2,
-    borderColor: c.primary,
+    gap: Spacing.md,
+    padding: Spacing.lg,
+    borderRadius: Radius.lg,
+    backgroundColor: c.brand,
   },
-  qr: { padding: Spacing.sm, backgroundColor: c.qrLight, borderRadius: Radius.sm },
-  code: { fontSize: 36, fontWeight: '700', letterSpacing: 6, color: c.ink },
+  passStatus: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' },
+  passStatusText: { color: c.accent, fontWeight: '700', fontSize: 15 },
+  qr: { padding: Spacing.sm, backgroundColor: c.qrLight, borderRadius: Radius.md },
+  digits: { flexDirection: 'row', gap: Spacing.sm, flexWrap: 'wrap', justifyContent: 'center' },
+  digit: {
+    width: 42,
+    height: 52,
+    borderRadius: Radius.md,
+    backgroundColor: c.overlay,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  digitText: { color: c.onPrimary, fontSize: 26, fontWeight: '800' },
+  passHint: { color: c.onPrimary, opacity: 0.85, textAlign: 'center', fontSize: 14 },
   table: {
     flexDirection: 'row',
     alignItems: 'center',

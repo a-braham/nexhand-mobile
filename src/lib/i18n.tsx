@@ -392,6 +392,7 @@ const en = {
   'offer.status.declined': 'Declined',
   'offer.status.withdrawn': 'Withdrawn',
   'offer.status.expired': 'Expired',
+  'offer.status.countered': 'Countered',
   'report.messageHint': 'Why are you reporting this message? Our moderators will see it and the chat around it.',
   'notifications.title': 'Notifications',
   'notifications.empty': 'No notifications yet',
@@ -1556,6 +1557,46 @@ const en = {
   'notif.stall.ended.systemRefund.title': 'Stall ended',
   'notif.stall.ended.systemRefund.body': '{title}: your stall has ended. {refund} is refunded.',
   'notif.stall.ended.systemRefund.bodyReason': '{title}: {reason} {refund} is refunded.',
+
+  // ── M6a · shell: theme, navigation, brand, placeholders ──
+  'tabs.orders': 'Orders',
+  'sellMenu.open': 'Sell: post an item, start a yard sale or book a table',
+  'sellMenu.title': 'What do you want to do?',
+  'sellMenu.post': 'Post an item',
+  'sellMenu.postHint': 'Camera first · fee shown before you publish',
+  'sellMenu.yardSale': 'Start a yard sale',
+  'sellMenu.yardSaleHint': '{amount} pass · up to {max} items for the weekend',
+  'sellMenu.yardSaleHintShort': 'Sell many things from home in one weekend',
+  'sellMenu.table': 'Book a pop-up table',
+  'sellMenu.tableHint': 'Sell at a venue near you',
+  'sellMenu.event': 'Create an event',
+  'sellMenu.eventHint': 'Pop-ups and markets · organizers only',
+  'sellMenu.apply': 'Apply',
+  'reputation.newSeller': 'New seller',
+  'reputation.rating': '★ {rating} ({count, plural, one {# review} other {# reviews}})',
+  'reputation.ratingShort': '★ {rating} ({count})',
+  'reputation.sales': '{count, plural, one {# sale} other {# sales}}',
+  'reputation.disputesLost': '{count, plural, one {# dispute lost} other {# disputes lost}}',
+  'reputation.followers': '{count, plural, one {# follower} other {# followers}}',
+  'reputation.memberSince': 'Member since {date}',
+  'reputation.verified': 'Verified',
+  'reputation.verifiedSeller': 'Verified seller',
+  // ── end shell ──
+
+  // ── M6a · A: offers, chat, Orders & Chat ──
+  // ── end A ──
+
+  // ── M6a · B: reviews, reputation, seller pages ──
+  // ── end B ──
+
+  // ── M6a · C: settings, profile, stalls, storefront, saved, notifications ──
+  // ── end C ──
+
+  // ── M6a · D: cart, checkout, payments, orders ──
+  // ── end D ──
+
+  // ── M6a · E: discover, item, map, happening, sell, auth, events, disputes ──
+  // ── end E ──
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1937,6 +1978,7 @@ const rw: Record<MessageKey, string> = {
   'offer.status.declined': 'Cyanzwe',
   'offer.status.withdrawn': 'Cyakuweho',
   'offer.status.expired': 'Cyarangiye',
+  'offer.status.countered': 'Cyasubijwe',
   'report.messageHint': 'Kuki utanga raporo kuri ubu butumwa? Abagenzuzi bazabubona hamwe n’ikiganiro bukurikiye.',
   'notifications.title': 'Imenyesha',
   'notifications.empty': 'Nta menyesha rirahari',
@@ -3101,6 +3143,46 @@ const rw: Record<MessageKey, string> = {
   'notif.stall.ended.systemRefund.title': 'Ikibanza cyarangiye',
   'notif.stall.ended.systemRefund.body': '{title}: ikibanza cyawe cyarangiye. {refund} zirasubizwa.',
   'notif.stall.ended.systemRefund.bodyReason': '{title}: {reason} {refund} zirasubizwa.',
+
+  // ── M6a · shell: theme, navigation, brand, placeholders ──
+  'tabs.orders': 'Amatumiza',
+  'sellMenu.open': 'Gurisha: shyiraho igicuruzwa, tangiza isoko ryo mu rugo cyangwa ufate ameza',
+  'sellMenu.title': 'Urashaka gukora iki?',
+  'sellMenu.post': 'Shyiraho igicuruzwa',
+  'sellMenu.postHint': 'Banza ufate amafoto · amafaranga uyabona mbere yo gushyira ahagaragara',
+  'sellMenu.yardSale': 'Tangiza isoko ryo mu rugo',
+  'sellMenu.yardSaleHint': 'Uruhushya rwa {amount} · ibicuruzwa bigera kuri {max} muri wikendi',
+  'sellMenu.yardSaleHintShort': 'Gurisha ibintu byinshi uri mu rugo muri wikendi imwe',
+  'sellMenu.table': 'Fata ameza kuri Pop-up',
+  'sellMenu.tableHint': 'Curuza ahantu hafi yawe',
+  'sellMenu.event': 'Tegura igikorwa',
+  'sellMenu.eventHint': 'Pop-up n’amasoko · ku bategura gusa',
+  'sellMenu.apply': 'Saba',
+  'reputation.newSeller': 'Umugurisha mushya',
+  'reputation.rating': '★ {rating} ({count, plural, one {igitekerezo 1} other {ibitekerezo #}})',
+  'reputation.ratingShort': '★ {rating} ({count})',
+  'reputation.sales': '{count, plural, one {igurisha 1} other {amagurisha #}}',
+  'reputation.disputesLost': '{count, plural, one {ikirego 1 yatsinzwe} other {ibirego # yatsinzwe}}',
+  'reputation.followers': '{count, plural, one {ukurikira 1} other {abakurikira #}}',
+  'reputation.memberSince': 'Kuva {date}',
+  'reputation.verified': 'Yemejwe',
+  'reputation.verifiedSeller': 'Umugurisha wemejwe',
+  // ── end shell ──
+
+  // ── M6a · A: offers, chat, Orders & Chat ──
+  // ── end A ──
+
+  // ── M6a · B: reviews, reputation, seller pages ──
+  // ── end B ──
+
+  // ── M6a · C: settings, profile, stalls, storefront, saved, notifications ──
+  // ── end C ──
+
+  // ── M6a · D: cart, checkout, payments, orders ──
+  // ── end D ──
+
+  // ── M6a · E: discover, item, map, happening, sell, auth, events, disputes ──
+  // ── end E ──
 };
 
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { en, rw };

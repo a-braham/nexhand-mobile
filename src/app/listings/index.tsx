@@ -112,7 +112,7 @@ export default function MyListingsScreen() {
               <EmptyView
                 icon="pricetags-outline"
                 title={t('listings.empty')}
-                action={<Button title={t('listings.post')} onPress={() => router.navigate('/sell')} />}
+                action={<Button title={t('listings.post')} onPress={() => router.push('/post')} />}
               />
             ) : (
               <ActivityIndicator color={colors.primary} style={styles.loading} />

@@ -19,6 +19,7 @@ const OFFER_TONE: Record<OfferStatus, 'neutral' | 'brand' | 'warning' | 'danger'
   declined: 'danger',
   withdrawn: 'neutral',
   expired: 'neutral',
+  countered: 'neutral',
 };
 
 export function OfferStatusBadge({ offer }: { offer: Offer }) {

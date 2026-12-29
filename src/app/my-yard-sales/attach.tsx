@@ -112,7 +112,7 @@ export default function AttachItemsScreen() {
           <EmptyView
             icon="pricetags-outline"
             title={t('yardSale.attach.empty')}
-            action={<Button variant="link" title={t('listings.post')} onPress={() => router.navigate('/sell')} />}
+            action={<Button variant="link" title={t('listings.post')} onPress={() => router.push('/post')} />}
           />
         }
         renderItem={({ item }) => {

@@ -5,14 +5,14 @@
  */
 import { Meilisearch } from 'meilisearch';
 
-import { MEILI_HOST, MEILI_SEARCH_KEY } from './config';
+import { MEILI_HOST, MEILI_INDEX_PREFIX, MEILI_SEARCH_KEY } from './config';
 
 export const search = new Meilisearch({ host: MEILI_HOST, apiKey: MEILI_SEARCH_KEY });
 
 export const INDEXES = {
-  items: 'items',
-  events: 'events',
-  storefronts: 'storefronts',
+  items: `${MEILI_INDEX_PREFIX}items`,
+  events: `${MEILI_INDEX_PREFIX}events`,
+  storefronts: `${MEILI_INDEX_PREFIX}storefronts`,
 } as const;
 
 export type ItemCondition = 'new' | 'like_new' | 'good' | 'fair' | 'for_parts';

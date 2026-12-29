@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { ChainEscrow } from '@/components/chain-escrow';
+import { OrderReviewSection } from '@/components/review-bits';
 import { ErrorView, ListRow, LoadingView, Notice } from '@/components/common';
 import { ScheduleLines } from '@/components/event-bits';
 import { eventPath } from '@/lib/bookings';
@@ -352,6 +353,8 @@ export default function OrderScreen() {
       </View>
 
       {order.settlement_backend === 'solana' && order.chain ? <ChainEscrow chain={order.chain} escrowState={order.escrow_state} /> : null}
+
+      <OrderReviewSection order={order} onChanged={load} />
 
       {order.conversation_id ? (
         <ListRow

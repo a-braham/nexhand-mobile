@@ -124,6 +124,10 @@ export function notificationTarget(kind: string, payload: NotificationPayload): 
   if (kind.startsWith('payment.') && payload.order_id) {
     return { pathname: '/orders/[id]', params: { id: payload.order_id } };
   }
+  // M6a: review.received (seller) and review.replied (buyer) open the order with the review.
+  if (kind.startsWith('review.') && payload.order_id) {
+    return { pathname: '/orders/[id]', params: { id: payload.order_id } };
+  }
   return null;
 }
 
@@ -197,6 +201,8 @@ const KNOWN = new Set([
   'stall.grace',
   'stall.ended',
   'stall.late_payment',
+  'review.received',
+  'review.replied',
 ]);
 
 /** Kinds whose text depends on who receives them (`payload.role`). */
@@ -233,6 +239,7 @@ export function notificationText(t: T, kind: string, p: NotificationPayload): { 
     name: p.name ?? '',
     count: p.count ?? 0,
     first: p.titles?.[0] ?? '',
+    rating: p.rating ?? 0,
   };
   let base = BY_ROLE.has(kind) && p.role === 'seller' ? `notif.${kind}.seller` : `notif.${kind}`;
   // event.* for a pop-up or market has its own wording (`notif.event.<x>.pop_up.*`, `.market.*`) where it differs.

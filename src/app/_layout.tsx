@@ -94,6 +94,7 @@ function RootNavigator() {
       {/* M6a public routes · A */}
 
       {/* M6a public routes · B */}
+      <Stack.Screen name="reviews/[id]" options={{ ...pushed, title: t('review.statReviews') }} />
 
       {/* M6a public routes · C */}
 
@@ -148,6 +149,7 @@ function RootNavigator() {
         {/* M6a signed-in routes · A */}
 
         {/* M6a signed-in routes · B */}
+        <Stack.Screen name="review/[id]" options={{ ...pushed, title: t('review.leave') }} />
 
         {/* M6a signed-in routes · C */}
 

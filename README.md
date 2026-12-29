@@ -93,8 +93,7 @@ and the escrow's transactions (action, status, short signature; tap opens the ex
 before. Links use `cluster=custom` against a local validator and only open on the machine running it
 (`components/chain-escrow.tsx`).
 
-Not done: keeping the screen awake while the pickup code is shown (would need `expo-keep-awake`), QR display/scan
-of the code (SPEC §10).
+(Keeping the screen awake while the code is shown came in M6a; the pickup QR and the seller's scanner in M6a.1.)
 
 ## What's in M3 (yard sales)
 
@@ -180,13 +179,23 @@ DESIGN-BRIEF §2–§3 ([API-M6.md](../nexhand-docs/API-M6.md) for the new endpo
 | **Navigation (D1):** Discover · Map · **(+)** · Orders & Chat · Profile. The yellow (+) opens the **Sell menu** sheet (post an item → `/post`, start a yard sale, book a pop-up table, create an event / apply). Cart and bell with count badges in the Discover header | `(tabs)/_layout.tsx`, `sell-menu.tsx`, `components/sell-menu.tsx`, `post.tsx` |
 | **Counter-offers (D5):** offer cards follow the turn rules (`proposer_id` / `made_by`): the member who made the open offer can only withdraw; the other side accepts, declines or counters (`POST /v1/offers/{id}/counter`, the offer sheet in counter mode). Pending (your turn / their turn, time left), countered, accepted (agreed price + **Buy now**), declined, withdrawn, expired with the time; TTL from `/v1/pricing` `offers`. 409 `not_your_turn`, `offer_not_pending`, `not_negotiable` translated; realtime `offer.updated`; `offer.countered` notifications open the chat. Chat header: compact reputation, no call button or presence | `chat/[id].tsx`, `offer.tsx`, `components/chat-bits.tsx` |
 | **Reviews (D6):** leave a review from the order when `actions.review` (stars + text; limit and window from `/v1/pricing` `reviews`), the review on the order with the seller's one reply, the seller's reviews list (`GET /v1/users/{id}/reviews`), report a review (`target_type: review`), `review.received` / `review.replied` notifications | `review/[id].tsx`, `reviews/[id].tsx`, `components/review-bits.tsx`, `lib/reviews.ts` |
-| **Reputation (DESIGN-BRIEF §2.2)** from `PublicUser.reputation`: sales, disputes lost, followers (public storefronts only), member since, Verified on the seller row, the average once `min_to_show` is reached, otherwise "New seller". Full on the item seller row, seller profile and storefront; compact in the chat header and the cart / checkout seller groups | `components/reputation.tsx`, `lib/public-users.ts` |
+| **Reputation (DESIGN-BRIEF §2.2)**: sales, disputes lost, followers (public storefronts only), member since, Verified on the seller row, the average once `min_to_show` is reached, otherwise "New seller". Full on the item seller row, seller profile and storefront; compact in the chat header and the cart / checkout / order seller rows. Since M6a.1 it comes with the response (see below) | `components/reputation.tsx` |
 | **Stall labels (D11):** "sign · number · type" on the storefront's markets, My stalls, market vendors and the stall screen. The vendor edits the trader's sign, the organizer sets the stall number (`PATCH /v1/stalls/{id}`, `number_taken`) | `components/stall-label-editor.tsx`, `stalls/*`, `organizer/market/[id].tsx` |
 | **Settings (D2: preferences only):** language, appearance (Theme picker), notifications (`GET/PUT /v1/me/notification-preferences`; orders and money always on), blocked members, edit profile, verification, payout number, terms, log out. Guests get language and appearance | `settings/*`, `lib/preferences.ts` |
 | **Orders & Chat tab:** Chats / Buying / Selling; the orders list is shared with `/orders` | `(tabs)/messages.tsx`, `components/orders-list.tsx` |
 | **Restyled screens:** Discover (skeleton, error, open-now banner and Items / Happening segment from the `events` index), Item (guest log-in sheet, large text and 360 px safe), Happening (`/yard-sales`), Map (event pins, list panel), Cart, Checkout, every payment state, Payments history, Orders states, Order (pickup code kept awake with `expo-keep-awake`, mark delivered + cancel), seller code entry (wrong / locked), Profile hub, Saved, Notifications, Storefront, My listings, My stalls, Welcome (first launch), phone / code / create profile, Sell photos, listing fee, boost, Start yard sale, Book table, My booking, Check-in scanner, Apply organizer, Verification, Open dispute, Dispute thread, Report sheet, empty and offline states | `src/app/**`, `components/states.tsx`, `components/guest-sheet.tsx`, `components/happening.tsx` |
 | **i18n:** ICU plurals in `t()` (`{count, plural, one {# item} other {# items}}`, `=N`; `Intl.PluralRules` with a `one` = 1 fallback for `rw`); count strings converted in EN and RW. New M6a strings sit in marked blocks in both dictionaries | `lib/i18n.tsx` |
 | **Placeholders:** image slots that aren't API photos show a labelled `PlaceholderArt` box; the SVGs and what each should become are listed in `assets/placeholders/README.md` | `components/placeholder-art.tsx`, `assets/placeholders/` |
+
+### M6a.1 (API OpenAPI 0.10.0, [API-M6.md](../nexhand-docs/API-M6.md) §7)
+
+| Area | Where |
+|---|---|
+| **Pickup QR (buyer, frame `Order Pickup · Default`):** while the order is `funded` the code card shows `Order.pickup_qr` as a QR (black on white in both themes, so it scans from a dark screen) with the 6-digit code above it and the lock rule ("5 wrong tries lock handover for 15 minutes", from `/v1/pricing`); the screen stays awake | `orders/[id].tsx` |
+| **Seller scans the QR (frame `Order · Seller scans QR`):** **Scan <buyer>'s QR** on the order (or **Scan QR** on the code screen) opens the handover step in scan mode (`expo-camera`, as the check-in scanner). Text that isn't `nexhand://pickup/<order_id>/<token>`, or is for another order, is refused locally (no try used); otherwise `POST /v1/orders/{id}/handover { qr }`, with the same `wrong_code` (`tries_left`), `code_locked` and `validation_error` handling as the code. **Type the 6-digit code instead**; a refused camera explains itself and falls back to the code | `handover.tsx`, `lib/orders.ts` (`parsePickupQr`) |
+| **Reputation from the response:** cart groups (`groups[].seller.reputation`), checkout and order (`seller.reputation`) and the storefront (`reputation`); the per-seller `GET /v1/users/{id}` calls and their cache are gone (the item, seller and chat screens still load the profile) | `components/order-bits.tsx` (`CompactSeller`), `s/[slug].tsx` |
+| **Review summary:** the seller reviews page's stats use `summary { count, average }` (null average: "New seller"). The frame has no per-star bars, so `summary.stars` isn't drawn | `reviews/[id].tsx`, `components/review-bits.tsx` |
+| **Timings from `/v1/pricing`:** wrong-code / lock copy (`pickup_code.max_attempts`, `lock_minutes`), the check-in window (`events.check_in_opens_hours`: organizer page, check-in hint, seller pass) and the RSVP reminder copy (`events.reminder_hours`). Nothing hardcoded; copy that needs a number waits for `/v1/pricing` | `handover.tsx`, `organizer/*`, `components/booking-bits.tsx`, `yard-sale/[id].tsx`, `pop-up/[id].tsx` |
 
 New setting: `EXPO_PUBLIC_MEILI_INDEX_PREFIX` (optional, default empty) prefixes the Meilisearch index names, e.g.
 `m6a_` to browse a branch API that writes `m6a_items`, `m6a_events`, `m6a_storefronts`.
@@ -323,12 +332,14 @@ src/
 
 ## Known gaps
 
-- M6a: the pickup code has no QR, and the seller can't scan one (`Order · Seller scans QR`): orders carry no QR
-  payload. Sell Camera opens the phone's camera (no in-app viewfinder) and the sell form is still one page, not a
+- M6a: Sell Camera opens the phone's camera (no in-app viewfinder) and the sell form is still one page, not a
   4-step wizard. Settings has no "Report a problem", terms page or "Check for updates" (no API / content). Saved has
-  no "Price dropped". Seller reviews have no star breakdown (the API returns none). The M6a screens were
+  no "Price dropped". The M6a screens were
   type-checked, linted and bundled for web; a few were checked in the web build (light and dark), none on a device.
-- M6a Kinyarwanda strings (the marked blocks in `lib/i18n.tsx`) are a draft and need native-speaker review.
+- M6a and M6a.1 Kinyarwanda strings (the marked blocks in `lib/i18n.tsx`) are a draft and need native-speaker review.
+- M6a.1: the QR scanner was type-checked, linted and bundled, and the `{ qr }` handover was tested against the API
+  with curl; it hasn't been run on a device. Compact seller rows (cart, checkout, order) no longer show the Verified
+  badge: `CartSeller` / `OrderParty` carry `reputation` but not `verified`.
 - Push needs an EAS projectId and a development build on a real phone (see above); not exercised end to end.
 - `telerivet` and `momo_openapi` payment screens were written against the contract but not run live (the dev API
   uses the `mock` provider).

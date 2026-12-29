@@ -51,7 +51,7 @@ export interface paths {
          * Confirm the app with its first code. Turns 2FA on, verifies this session, and returns eight
          *     recovery codes (shown once).
          */
-        post: operations["confirm"];
+        post: operations["admin_2fa_confirm"];
         delete?: never;
         options?: never;
         head?: never;
@@ -224,6 +224,23 @@ export interface paths {
         };
         /** On-chain escrow health. */
         get: operations["admin_chain_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Queue counts for the sidebar, filtered to what the caller may see (null otherwise). */
+        get: operations["admin_counts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -756,6 +773,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/payouts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One payout or refund, whatever its status (held, sent, or not tied to an order). */
+        get: operations["admin_get_payout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/payouts/{id}/fail": {
         parameters: {
             query?: never;
@@ -996,6 +1030,23 @@ export interface paths {
         };
         /** Reviews, newest first (reports on reviews are in `/admin/reports?target_type=review`). */
         get: operations["admin_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One review, hidden or not (for a report or a link). */
+        get: operations["admin_get_review"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1375,7 +1426,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find members by phone or name. Phones are masked except for admins and moderators. */
+        /** Find members by phone or name, optionally by `role`. Phones are masked except for admins and moderators. */
         get: operations["list_users"];
         put?: never;
         post?: never;
@@ -2908,7 +2959,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Buyer: you have the item. Releases the money to the seller. */
-        post: operations["confirm"];
+        post: operations["confirm_order"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2964,7 +3015,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Seller: enter the buyer's pickup code at handover. Releases the money to you. */
+        /**
+         * Seller: enter the buyer's pickup code, or scan their pickup QR, at handover. Releases the money
+         *     to you.
+         */
         post: operations["handover"];
         delete?: never;
         options?: never;
@@ -3648,6 +3702,74 @@ export interface components {
         AdminCategoryList: {
             data: components["schemas"]["AdminCategory"][];
         };
+        /** @description What each staff queue holds now. Same filters as the queue's default list. */
+        AdminCounts: {
+            /**
+             * Format: int64
+             * @description Contested no-shows waiting for a decision (`/admin/bookings?contested=true`). `orders_view`.
+             */
+            contests_open?: number | null;
+            /**
+             * Format: int64
+             * @description Open disputes (`/admin/disputes`). `disputes_view`.
+             */
+            disputes_open?: number | null;
+            /**
+             * Format: int64
+             * @description Yard sales and pop-ups held for review (`/admin/events?status=in_review`). `listings_view`.
+             */
+            events_in_review?: number | null;
+            /**
+             * Format: int64
+             * @description Fee changes waiting for a second person (`/admin/fee-changes?status=pending`). `fees_view`.
+             */
+            fee_changes_pending?: number | null;
+            /**
+             * Format: int64
+             * @description Admin role grants waiting for a second admin (`/admin/staff`). `staff_manage`.
+             */
+            grant_requests_pending?: number | null;
+            /**
+             * Format: int64
+             * @description Listings held for review (`/admin/listings?status=in_review`). `listings_view`.
+             */
+            listings_in_review?: number | null;
+            /**
+             * Format: int64
+             * @description Organizer applications waiting (`/admin/organizer-applications?status=pending`). `organizers_view`.
+             */
+            organizer_applications_pending?: number | null;
+            /**
+             * Format: int64
+             * @description Manual payments with a transaction id to check (`/admin/payments`, queue `verification`). `payments_view`.
+             */
+            payments_to_verify?: number | null;
+            /**
+             * Format: int64
+             * @description Payouts on hold (`/admin/payouts?status=held`). `payouts_view`.
+             */
+            payouts_held?: number | null;
+            /**
+             * Format: int64
+             * @description Pending manual and failed payouts, not held (`/admin/payouts`, `to_handle`). `payouts_view`.
+             */
+            payouts_to_handle?: number | null;
+            /**
+             * Format: int64
+             * @description Money received that matched no payment (`/admin/receipts`). `payments_view`.
+             */
+            receipts_unmatched?: number | null;
+            /**
+             * Format: int64
+             * @description Open reports on listings, events, members and reviews (`/admin/reports`). `reports_handle`.
+             */
+            reports_open?: number | null;
+            /**
+             * Format: int64
+             * @description Seller verification requests waiting (`/admin/verifications?status=pending`). `verifications_view`.
+             */
+            verifications_pending?: number | null;
+        };
         AdminDispute: {
             dispute: components["schemas"]["Dispute"];
             order: components["schemas"]["Order"];
@@ -4198,6 +4320,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name?: string | null;
+            /** @description Same as `PublicUser.reputation`, so the cart needs no `/users/{id}` call per seller. */
+            reputation: components["schemas"]["Reputation"];
         };
         Category: {
             /** Format: int32 */
@@ -4647,6 +4771,19 @@ export interface components {
             title: string;
             type: string;
         };
+        /** @description Yard sale and pop-up timings. */
+        EventTimes: {
+            /**
+             * Format: int64
+             * @description Pop-up check-in opens this many hours before the start (and closes at the end).
+             */
+            check_in_opens_hours: number;
+            /**
+             * Format: int64
+             * @description RSVP'd members, and sellers with a table, are reminded this many hours before the start.
+             */
+            reminder_hours: number;
+        };
         FailPayout: {
             reason: string;
         };
@@ -4735,7 +4872,12 @@ export interface components {
         };
         Handover: {
             /** @description The buyer's 6-digit pickup code. */
-            code: string;
+            code?: string | null;
+            /**
+             * @description Or the scanned text of the buyer's pickup QR (`nexhand://pickup/<order_id>/<token>`). A QR
+             *     for another order, or a wrong token, counts as a wrong try like a wrong code.
+             */
+            qr?: string | null;
         };
         Health: {
             meilisearch: string;
@@ -5297,6 +5439,12 @@ export interface components {
             /** @description Buyer only, once paid: show it to the seller at handover, never before. */
             pickup_code?: string | null;
             pickup_location?: components["schemas"]["PickupLocation"] | null;
+            /**
+             * @description Buyer only, while the order waits for handover (`funded`): the text to show as a QR code.
+             *     The seller scans it and sends it to `POST /orders/{id}/handover` as `qr`, instead of typing
+             *     the code. It doesn't contain the code. Format `nexhand://pickup/<order_id>/<token>`.
+             */
+            pickup_qr?: string | null;
             /** Format: int64 */
             price_rwf: number;
             /** Format: int64 */
@@ -5391,6 +5539,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name?: string | null;
+            reputation?: components["schemas"]["Reputation"] | null;
         };
         /** @description Order timings (SPEC §5.2). */
         OrderTimes: {
@@ -5681,6 +5830,19 @@ export interface components {
             /** Format: int32 */
             width?: number | null;
         };
+        /** @description The pickup code at handover (SPEC §5.2): wrong codes or QR scans allowed before handover locks. */
+        PickupCode: {
+            /**
+             * Format: int64
+             * @description How long the lock lasts.
+             */
+            lock_minutes: number;
+            /**
+             * Format: int32
+             * @description Wrong tries before the seller is locked out.
+             */
+            max_attempts: number;
+        };
         PickupLocation: {
             /** Format: double */
             lat: number;
@@ -5731,6 +5893,7 @@ export interface components {
             /** @description Sorted by `min_rwf`. */
             bands: components["schemas"]["Band"][];
             boost_options: components["schemas"]["BoostOption"][];
+            events: components["schemas"]["EventTimes"];
             free_quota: components["schemas"]["FreeQuota"];
             market: components["schemas"]["Market"];
             offers: components["schemas"]["Offers"];
@@ -5738,6 +5901,7 @@ export interface components {
             payment_expiry: components["schemas"]["PaymentExpiry"];
             /** Format: int32 */
             period_days: number;
+            pickup_code: components["schemas"]["PickupCode"];
             pop_up: components["schemas"]["PopUp"];
             protection: components["schemas"]["Protection"];
             reviews: components["schemas"]["Reviews"];
@@ -6050,6 +6214,21 @@ export interface components {
             /** Format: uuid */
             seller_id: string;
         };
+        /** @description The rating summary for a seller's reviews page. */
+        ReviewSummary: {
+            /**
+             * Format: double
+             * @description Average stars, one decimal; null until `count` reaches `reviews.min_to_show` (like
+             *     `reputation.rating_average`).
+             */
+            average?: number | null;
+            /**
+             * Format: int64
+             * @description Visible reviews (same as `reputation.reviews_count`).
+             */
+            count: number;
+            stars?: components["schemas"]["StarCounts"] | null;
+        };
         /** @description Reviews (design brief §2.2). */
         Reviews: {
             /** @description Longest review or reply text, in characters. */
@@ -6166,7 +6345,7 @@ export interface components {
             starts_at: string;
         };
         SessionList: {
-            data: components["schemas"]["Session"][];
+            data: components["schemas"]["StaffSession"][];
         };
         SetOpen: {
             open: boolean;
@@ -6207,6 +6386,21 @@ export interface components {
             two_factor: boolean;
             /** Format: uuid */
             user_id: string;
+        };
+        /** @description One sign-in on one device (named `StaffSession` so it doesn't clash with the event `Session`). */
+        StaffSession: {
+            /** Format: date-time */
+            created_at: string;
+            /** @description The session this request comes from. */
+            current: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            last_active_at: string;
+            /** Format: date-time */
+            mfa_verified_at?: string | null;
+            /** @description Browser or app, as sent at sign-in or last refresh. */
+            user_agent?: string | null;
         };
         Stall: {
             /**
@@ -6348,6 +6542,19 @@ export interface components {
              */
             price_rwf: number;
         };
+        /** @description Visible reviews per star rating. */
+        StarCounts: {
+            /** Format: int64 */
+            1: number;
+            /** Format: int64 */
+            2: number;
+            /** Format: int64 */
+            3: number;
+            /** Format: int64 */
+            4: number;
+            /** Format: int64 */
+            5: number;
+        };
         Storefront: {
             avatar_url?: string | null;
             banner_url?: string | null;
@@ -6371,6 +6578,8 @@ export interface components {
             name: string;
             /** @description Shown to others (the owner also sees a hidden one through `/me/storefront`). */
             public: boolean;
+            /** @description Same as `PublicUser.reputation` (reviews, average, disputes lost). */
+            reputation: components["schemas"]["Reputation"];
             sector?: components["schemas"]["StorefrontSector"] | null;
             slug: string;
             /** Format: uuid */
@@ -6586,6 +6795,7 @@ export interface components {
             data: components["schemas"]["Review"][];
             next_cursor?: string | null;
             reputation: components["schemas"]["Reputation"];
+            summary: components["schemas"]["ReviewSummary"];
         };
         /** @description A vendor with a stall (active, or in its grace days). */
         Vendor: {
@@ -6753,7 +6963,7 @@ export interface operations {
             };
         };
     };
-    confirm: {
+    admin_2fa_confirm: {
         parameters: {
             query?: never;
             header?: never;
@@ -7165,6 +7375,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChainStatus"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCounts"];
                 };
             };
             403: {
@@ -8201,6 +8438,43 @@ export interface operations {
             };
         };
     };
+    admin_get_payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayout"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     admin_fail_payout: {
         parameters: {
             query?: never;
@@ -8696,6 +8970,43 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_get_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9404,6 +9715,11 @@ export interface operations {
                 /** @description A phone number, 4+ digits of one, or part of a name. */
                 q?: string | null;
                 status?: string | null;
+                /**
+                 * @description `staff` (any staff role), `seller` (has published at least one listing), `organizer`,
+                 *     `verified` (verified seller) or `unverified` (not a verified seller).
+                 */
+                role?: string | null;
                 cursor?: string | null;
                 /** @description 1–100, default 50. */
                 limit?: number | null;
@@ -12705,7 +13021,7 @@ export interface operations {
             };
         };
     };
-    confirm: {
+    confirm_order: {
         parameters: {
             query?: never;
             header?: never;
@@ -12822,7 +13138,7 @@ export interface operations {
                     "application/json": components["schemas"]["Order"];
                 };
             };
-            /** @description wrong_code */
+            /** @description wrong_code; validation_error (neither code nor qr, or text that isn't a pickup QR) */
             400: {
                 headers: {
                     [name: string]: unknown;

@@ -96,6 +96,17 @@ function RootNavigator() {
       {/* M6a public routes · B */}
 
       {/* M6a public routes · C */}
+      <Stack.Screen name="settings/index" options={{ ...pushed, title: t('settings.title') }} />
+      <Stack.Screen
+        name="settings/theme"
+        options={{
+          presentation: 'formSheet',
+          sheetAllowedDetents: 'fitToContents',
+          sheetGrabberVisible: true,
+          sheetCornerRadius: 24,
+          contentStyle: { backgroundColor: colors.surface },
+        }}
+      />
 
       {/* M6a public routes · D */}
 
@@ -150,6 +161,8 @@ function RootNavigator() {
         {/* M6a signed-in routes · B */}
 
         {/* M6a signed-in routes · C */}
+        <Stack.Screen name="settings/profile" options={{ ...pushed, title: t('settings.editProfile') }} />
+        <Stack.Screen name="settings/notifications" options={{ ...pushed, title: t('settings.notifications') }} />
 
         {/* M6a signed-in routes · D */}
 

@@ -1,241 +1,284 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ListRow } from '@/components/common';
+import { Avatar, type IconName, RoundButton } from '@/components/common';
 import { LoginPrompt } from '@/components/login-prompt';
-import { Button, Input, Label, Screen } from '@/components/ui';
+import { useMonthYear, VerifiedBadge } from '@/components/reputation';
+import { Button, Label } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth, useUser } from '@/lib/auth';
-import { LOCALES, useI18n } from '@/lib/i18n';
+import { users } from '@/lib/chat';
+import { useI18n } from '@/lib/i18n';
 import { formatPhone } from '@/lib/phone';
-import type { Locale } from '@/lib/types';
-import { compressPhoto, uploadImage } from '@/lib/upload';
 import { makeStyles, useColors } from '@/lib/theme';
+import type { PublicUser } from '@/lib/types';
 
+/** Profile (`Mobile · Profile · Default`): who I am, my reputation, and the account hub (D2). */
 export default function ProfileScreen() {
   const { user } = useAuth();
   return user ? <MemberProfile /> : <GuestProfile />;
 }
 
-function LanguagePicker({ value, onChange }: { value: Locale; onChange: (locale: Locale) => void }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.segment}>
-      {LOCALES.map((option) => {
-        const selected = value === option.value;
-        return (
-          <Pressable
-            key={option.value}
-            onPress={() => onChange(option.value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            style={[styles.segmentItem, selected && styles.segmentSelected]}>
-            <Label style={selected ? styles.segmentTextSelected : undefined}>{option.label}</Label>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 function GuestProfile() {
   const styles = useStyles();
-  const { t, locale, setLocale } = useI18n();
+  const { t } = useI18n();
   return (
     <LoginPrompt icon="person-circle-outline" title={t('tabs.profile')} body={t('auth.toProfile')}>
-      <View style={styles.guestLanguage}>
-        <Label variant="label">{t('profile.language')}</Label>
-        <LanguagePicker value={locale} onChange={setLocale} />
+      <View style={styles.guestSettings}>
+        <Button
+          variant="outline"
+          icon="settings-outline"
+          title={t('settings.guestLink')}
+          onPress={() => router.push('/settings')}
+        />
       </View>
     </LoginPrompt>
   );
 }
 
 function MemberProfile() {
-  const colors = useColors();
   const styles = useStyles();
   const user = useUser();
-  const { updateMe, logOut } = useAuth();
-  const { t, setLocale } = useI18n();
+  const { t } = useI18n();
+  const monthYear = useMonthYear();
+  const [me, setMe] = useState<PublicUser | null>(null);
+  const verified = user.roles.includes('verified_seller');
+  const organizer = user.roles.includes('organizer');
 
-  const [name, setName] = useState(user.name ?? '');
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // My public profile carries the reputation counts and the storefront link.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      users.get(user.id).then(
+        (profile) => {
+          if (!cancelled) setMe(profile);
+        },
+        () => undefined
+      );
+      return () => {
+        cancelled = true;
+      };
+    }, [user.id])
+  );
 
-  const run = async (task: () => Promise<void>) => {
-    setError(null);
-    try {
-      await task();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.error'));
-    }
-  };
-
-  const saveName = () =>
-    run(async () => {
-      setSaving(true);
-      setSaved(false);
-      try {
-        await updateMe({ name: name.trim() });
-        setSaved(true);
-      } finally {
-        setSaving(false);
-      }
-    });
-
-  const changeLocale = (locale: Locale) =>
-    run(async () => {
-      setLocale(locale); // instant feedback; updateMe confirms it
-      await updateMe({ locale });
-    });
-
-  const changePhoto = () =>
-    run(async () => {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        setError(t('profile.photoPermission'));
-        return;
-      }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      if (result.canceled) return;
-      const asset = result.assets[0];
-      setUploading(true);
-      try {
-        // Square crop from the picker; 512 px JPEG keeps avatars well under the 5 MB limit.
-        const small = await compressPhoto(asset.uri, asset.width, asset.height, 512);
-        const url = await uploadImage(small.uri, 'avatar', 'image/jpeg');
-        await updateMe({ avatar_url: url });
-      } finally {
-        setUploading(false);
-      }
-    });
-
-  const nameChanged = name.trim() !== (user.name ?? '') && name.trim().length > 0;
+  const rep = me?.reputation;
+  const stats: { value: number; label: string }[] = rep
+    ? [
+        { value: rep.completed_sales, label: t('profile.stat.sales') },
+        { value: me.active_listings, label: t('profile.stat.listings') },
+        ...(rep.followers != null ? [{ value: rep.followers, label: t('profile.stat.followers') }] : []),
+        { value: rep.disputes_lost, label: t('profile.stat.disputesLost') },
+      ]
+    : [];
 
   return (
-    <Screen scroll>
-      <View style={styles.header}>
-        <Pressable onPress={changePhoto} disabled={uploading} accessibilityLabel={t('profile.changePhoto')}>
-          {user.avatar_url ? (
-            <Image source={{ uri: user.avatar_url }} style={styles.avatar} contentFit="cover" />
-          ) : (
-            <View style={[styles.avatar, styles.avatarEmpty]}>
-              <Ionicons name="person" size={40} color={colors.inkMuted} />
-            </View>
-          )}
-        </Pressable>
-        <Button
-          variant="link"
-          title={uploading ? t('profile.uploading') : t('profile.changePhoto')}
-          onPress={changePhoto}
-          disabled={uploading}
-        />
-        <Label variant="subtitle">{user.name || formatPhone(user.phone)}</Label>
-        <Label variant="muted">{formatPhone(user.phone)}</Label>
-      </View>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.topBar}>
+          <RoundButton icon="settings-outline" label={t('settings.title')} onPress={() => router.push('/settings')} />
+        </View>
+        <View style={styles.header}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('settings.editProfile')}
+            onPress={() => router.push('/settings/profile')}>
+            <Avatar uri={user.avatar_url} name={user.name} size={104} />
+          </Pressable>
+          <View style={styles.nameRow}>
+            <Label variant="title" style={styles.name}>
+              {user.name || formatPhone(user.phone)}
+            </Label>
+            {verified ? <VerifiedBadge /> : null}
+          </View>
+          {me ? (
+            <Label variant="muted" style={styles.center}>
+              {t('reputation.memberSince', { date: monthYear(me.member_since) })}
+            </Label>
+          ) : null}
+        </View>
 
-      <View>
-        <ListRow icon="receipt-outline" title={t('orders.title')} onPress={() => router.push('/orders')} />
-        <ListRow icon="bag-handle-outline" title={t('cart.title')} onPress={() => router.push('/cart')} />
-        <ListRow icon="pricetags-outline" title={t('profile.myListings')} onPress={() => router.push('/listings')} />
-        <ListRow icon="storefront-outline" title={t('myYardSales.title')} onPress={() => router.push('/my-yard-sales')} />
-        <ListRow icon="calendar-outline" title={t('rsvps.title')} onPress={() => router.push('/rsvps')} />
-        <ListRow icon="grid-outline" title={t('bookings.title')} onPress={() => router.push('/bookings')} />
-        <ListRow icon="storefront-outline" title={t('stalls.title')} onPress={() => router.push('/stalls')} />
-        <ListRow
-          icon="shield-checkmark-outline"
-          title={t('verification.title')}
-          subtitle={user.roles.includes('verified_seller') ? t('verification.rowVerified') : t('verification.rowHint')}
-          onPress={() => router.push('/verification')}
+        {stats.length ? (
+          <View style={styles.stats}>
+            {stats.map((stat) => (
+              <View key={stat.label} style={styles.stat}>
+                <Label style={styles.statValue}>{stat.value}</Label>
+                <Label variant="small" style={styles.center} numberOfLines={2}>
+                  {stat.label}
+                </Label>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        <HubCard
+          icon="pricetag-outline"
+          title={t('profile.myListings')}
+          subtitle={me ? t('profile.listingsActive', { count: me.active_listings }) : undefined}
+          onPress={() => router.push('/listings')}
         />
-        <ListRow
+        <HubCard icon="home-outline" title={t('myYardSales.title')} onPress={() => router.push('/my-yard-sales')} />
+        <HubCard icon="storefront-outline" title={t('stalls.title')} onPress={() => router.push('/stalls')} />
+        <HubCard
           icon="storefront"
           title={t('storefront.mine')}
-          subtitle={t('storefront.rowHint')}
+          subtitle={me?.storefront_slug ? t('profile.storefrontPublic') : t('storefront.rowHint')}
           onPress={() => router.push('/my-storefront')}
         />
-        <ListRow icon="people-outline" title={t('following.title')} onPress={() => router.push('/following')} />
-        <ListRow
-          icon="megaphone-outline"
-          title={t('organizer.title')}
-          subtitle={user.roles.includes('organizer') ? t('organizer.rowHint') : t('organizer.rowHintApply')}
-          onPress={() => router.push('/organizer')}
+        <HubCard
+          icon="wallet-outline"
+          title={t('payouts.title')}
+          subtitle={t('payouts.rowHint')}
+          onPress={() => router.push('/payouts')}
         />
-        <ListRow icon="heart-outline" title={t('profile.savedItems')} onPress={() => router.push('/saved')} />
-        <ListRow icon="card-outline" title={t('profile.payments')} onPress={() => router.push('/payments')} />
-        <ListRow icon="cash-outline" title={t('payouts.title')} subtitle={t('payouts.rowHint')} onPress={() => router.push('/payouts')} />
-        <ListRow
-          icon="notifications-outline"
-          title={t('notifications.title')}
-          onPress={() => router.push('/notifications')}
+        <HubCard
+          icon="shield-checkmark-outline"
+          title={t('verification.title')}
+          subtitle={verified ? t('verification.rowVerified') : t('verification.rowHint')}
+          onPress={() => router.push('/verification')}
         />
-        <ListRow icon="ban-outline" title={t('blocked.title')} onPress={() => router.push('/blocked')} />
+
+        <Label variant="label" style={styles.section}>
+          {t('profile.more')}
+        </Label>
+        <View style={styles.list}>
+          <MoreRow icon="receipt-outline" title={t('orders.title')} onPress={() => router.push('/orders')} />
+          <MoreRow icon="bag-handle-outline" title={t('cart.title')} onPress={() => router.push('/cart')} />
+          <MoreRow icon="heart-outline" title={t('profile.savedItems')} onPress={() => router.push('/saved')} />
+          <MoreRow icon="people-outline" title={t('following.title')} onPress={() => router.push('/following')} />
+          <MoreRow icon="calendar-outline" title={t('rsvps.title')} onPress={() => router.push('/rsvps')} />
+          <MoreRow icon="grid-outline" title={t('bookings.title')} onPress={() => router.push('/bookings')} />
+          <MoreRow
+            icon="megaphone-outline"
+            title={t('organizer.title')}
+            subtitle={organizer ? t('organizer.rowHint') : t('organizer.rowHintApply')}
+            onPress={() => router.push('/organizer')}
+          />
+          <MoreRow icon="card-outline" title={t('profile.payments')} onPress={() => router.push('/payments')} />
+          <MoreRow
+            icon="notifications-outline"
+            title={t('notifications.title')}
+            onPress={() => router.push('/notifications')}
+            last
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function HubCard({
+  icon,
+  title,
+  subtitle,
+  onPress,
+}: {
+  icon: IconName;
+  title: string;
+  subtitle?: string;
+  onPress: () => void;
+}) {
+  const styles = useStyles();
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      <View style={styles.cardIcon}>
+        <Ionicons name={icon} size={22} color={colors.primaryStrong} />
       </View>
+      <View style={styles.cardText}>
+        <Label style={styles.cardTitle}>{title}</Label>
+        {subtitle ? <Label variant="small">{subtitle}</Label> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
+    </Pressable>
+  );
+}
 
-      <Label variant="label">{t('profile.name')}</Label>
-      <Input
-        value={name}
-        onChangeText={(value) => {
-          setName(value);
-          setSaved(false);
-        }}
-        placeholder={t('profile.namePlaceholder')}
-        maxLength={80}
-        autoComplete="name"
-        textContentType="name"
-      />
-      <Button
-        title={saved ? t('profile.saved') : t('profile.save')}
-        onPress={saveName}
-        loading={saving}
-        disabled={!nameChanged}
-      />
-
-      <Label variant="label">{t('profile.language')}</Label>
-      <LanguagePicker value={user.locale} onChange={changeLocale} />
-
-      {error ? <Label variant="error">{error}</Label> : null}
-
-      <View style={styles.spacer} />
-      <Button
-        variant="secondary"
-        title={t('profile.logout')}
-        loading={loggingOut}
-        onPress={async () => {
-          setLoggingOut(true);
-          await logOut();
-        }}
-      />
-    </Screen>
+function MoreRow({
+  icon,
+  title,
+  subtitle,
+  onPress,
+  last,
+}: {
+  icon: IconName;
+  title: string;
+  subtitle?: string;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  const styles = useStyles();
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.moreRow, !last && styles.divider, pressed && styles.pressed]}>
+      <Ionicons name={icon} size={20} color={colors.primary} />
+      <View style={styles.cardText}>
+        <Label>{title}</Label>
+        {subtitle ? <Label variant="small">{subtitle}</Label> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={colors.inkMuted} />
+    </Pressable>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  header: { alignItems: 'center', gap: Spacing.xs, marginBottom: Spacing.md },
-  avatar: { width: 96, height: 96, borderRadius: 48 },
-  avatarEmpty: { backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' },
-  segment: {
+  safe: { flex: 1, backgroundColor: c.canvas },
+  content: { padding: Spacing.md, gap: Spacing.sm + 4, paddingBottom: Spacing.xl },
+  topBar: { flexDirection: 'row', justifyContent: 'flex-end' },
+  header: { alignItems: 'center', gap: Spacing.xs, marginTop: -Spacing.lg, marginBottom: Spacing.sm },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: Spacing.sm, flexShrink: 1 },
+  name: { fontSize: 24, textAlign: 'center', flexShrink: 1 },
+  center: { textAlign: 'center' },
+  stats: {
     flexDirection: 'row',
-    backgroundColor: c.muted,
-    borderRadius: Radius.md,
-    padding: Spacing.xs,
-    gap: Spacing.xs,
+    flexWrap: 'wrap',
+    backgroundColor: c.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.xs,
   },
-  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: Spacing.sm, borderRadius: Radius.sm },
-  segmentSelected: { backgroundColor: c.primary },
-  segmentTextSelected: { color: c.onPrimary, fontWeight: '600' },
-  spacer: { height: Spacing.lg },
-  guestLanguage: { alignSelf: 'stretch', gap: Spacing.sm, marginTop: Spacing.lg },
+  stat: { flexGrow: 1, flexBasis: 72, alignItems: 'center', gap: 2, paddingHorizontal: 4 },
+  statValue: { fontSize: 20, fontWeight: '800' },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    padding: Spacing.md,
+    backgroundColor: c.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  pressed: { opacity: 0.7 },
+  cardIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.md,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardText: { flex: 1, gap: 2 },
+  cardTitle: { fontSize: 17, fontWeight: '700' },
+  section: { marginTop: Spacing.md },
+  list: {
+    backgroundColor: c.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    paddingHorizontal: Spacing.md,
+  },
+  moreRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, minHeight: 52, paddingVertical: Spacing.sm },
+  divider: { borderBottomWidth: 1, borderBottomColor: c.border },
+  guestSettings: { alignSelf: 'stretch', marginTop: Spacing.sm },
 }));

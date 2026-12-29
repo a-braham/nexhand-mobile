@@ -60,13 +60,24 @@ export function newIdempotencyKey(): string {
 
 export type OrderFilter = 'open' | 'done';
 
+/**
+ * The buyer's pickup QR (`Order.pickup_qr`): `nexhand://pickup/<order_id>/<token>` (API-M6.md §7.3). Returns the
+ * order id and token, or null for anything else (another app's code, a URL), so a mis-scan is caught before the API.
+ */
+export function parsePickupQr(text: string): { orderId: string; token: string } | null {
+  const match = /^nexhand:\/\/pickup\/([0-9a-fA-F-]{36})\/([A-Za-z0-9_-]+)$/.exec(text.trim());
+  return match ? { orderId: match[1].toLowerCase(), token: match[2] } : null;
+}
+
 export const ordersApi = {
   list: (params: { role: OrderRole; status?: OrderFilter | string; cursor?: string | null; limit?: number }) =>
     api.get<Page<Order>>(`/v1/orders${query(params)}`),
   get: (id: string) => api.get<Order>(`/v1/orders/${enc(id)}`),
   /** The open payment again (or a new one) while the hold lasts. */
   pay: (id: string) => api.post<Payment>(`/v1/orders/${enc(id)}/pay`),
-  handover: (id: string, code: string) => api.post<Order>(`/v1/orders/${enc(id)}/handover`, { code }),
+  /** Seller at handover: the buyer's 6-digit `code`, or the scanned `qr` text (API-M6.md §7.3). Same lock for both. */
+  handover: (id: string, body: { code: string } | { qr: string }) =>
+    api.post<Order>(`/v1/orders/${enc(id)}/handover`, body),
   delivered: (id: string) => api.post<Order>(`/v1/orders/${enc(id)}/delivered`),
   confirm: (id: string) => api.post<Order>(`/v1/orders/${enc(id)}/confirm`),
   cancel: (id: string, reason?: string) =>

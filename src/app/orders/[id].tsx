@@ -5,13 +5,22 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useKeepAwake } from 'expo-keep-awake';
 import { useCallback, useState } from 'react';
 import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
 
 import { ChainEscrow } from '@/components/chain-escrow';
 import { OrderReviewSection } from '@/components/review-bits';
 import { ErrorView, type IconName, ListRow, LoadingView, Notice } from '@/components/common';
 import { ScheduleLines } from '@/components/event-bits';
 import { eventPath } from '@/lib/bookings';
-import { cancelReason, decisionText, HeaderTitle, HeldPill, MoneyRow, OrderStatusBadge } from '@/components/order-bits';
+import {
+  cancelReason,
+  CompactSeller,
+  decisionText,
+  HeaderTitle,
+  HeldPill,
+  MoneyRow,
+  OrderStatusBadge,
+} from '@/components/order-bits';
 import { Button, Input, Label } from '@/components/ui';
 import { usePricing } from '@/lib/catalog';
 import { Radius, Spacing } from '@/constants/theme';
@@ -27,8 +36,9 @@ import type { Order } from '@/lib/types';
 import { makeStyles, useColors } from '@/lib/theme';
 
 /**
- * One order, driven by `actions` (what I can do now; API-M2.md): pay, pickup code and
- * location (buyer), enter the code / mark delivered (seller), confirm, dispute, cancel.
+ * One order, driven by `actions` (what I can do now; API-M2.md): pay, pickup code + QR and
+ * location (buyer), enter the code or scan the buyer's QR / mark delivered (seller), confirm, dispute, cancel.
+ * The seller row reads `seller.reputation` from the order itself (M6a.1).
  * Refreshes on `order.updated` over realtime.
  */
 export default function OrderScreen() {
@@ -184,6 +194,9 @@ export default function OrderScreen() {
   const first = order.items[0];
   const pricingConfirmHours = pricing?.orders.confirm_hours;
   const showCode = role === 'buyer' && !!order.pickup_code && order.status === 'funded';
+  // `pickup_qr` is the buyer's, only while funded (API-M6.md §7.3).
+  const pickupQr = role === 'buyer' && order.status === 'funded' ? order.pickup_qr : null;
+  const pickupRules = pricing?.pickup_code;
   const canSheet = role === 'seller' && (order.actions.mark_delivered || order.actions.cancel);
   const daysLeft = (iso?: string | null) =>
     iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - now) / 86_400_000)) : 0;
@@ -205,7 +218,7 @@ export default function OrderScreen() {
           headerRight: () => <OrderStatusBadge status={order.status} />,
         }}
       />
-      {showCode ? <KeepScreenAwake /> : null}
+      {showCode || pickupQr ? <KeepScreenAwake /> : null}
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -218,18 +231,46 @@ export default function OrderScreen() {
             }}
           />
         }>
-        {/* Buyer: pickup code, kept on screen (the screen stays awake). No QR: orders have no QR payload. */}
-        {showCode && order.pickup_code ? (
+        {/* Buyer: pickup code and QR (frame `Order Pickup · Default`), kept on screen (the screen stays awake).
+            The QR is black on white in both themes so it scans from a dark screen too. */}
+        {(showCode && order.pickup_code) || pickupQr ? (
           <View style={styles.codeCard}>
             <Label style={styles.codeTitle}>{t('order.showTo', { name: otherName })}</Label>
-            <View style={styles.codeDigits} accessible accessibilityLabel={`${t('order.pickupCode')}: ${order.pickup_code.split('').join(' ')}`}>
-              {order.pickup_code.split('').map((digit, i) => (
-                <View key={i} style={styles.codeDigit}>
-                  <Label style={styles.codeDigitText}>{digit}</Label>
-                </View>
-              ))}
-            </View>
+            {showCode && order.pickup_code ? (
+              <View style={styles.codeDigits} accessible accessibilityLabel={`${t('order.pickupCode')}: ${order.pickup_code.split('').join(' ')}`}>
+                {order.pickup_code.split('').map((digit, i) => (
+                  <View key={i} style={styles.codeDigit}>
+                    <Label style={styles.codeDigitText}>{digit}</Label>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            {pickupQr ? (
+              <View style={styles.qrBox} accessible accessibilityRole="image" accessibilityLabel={t('order.qrLabel', { name: otherName })}>
+                <QRCode value={pickupQr} size={200} color={colors.qrDark} backgroundColor={colors.qrLight} ecl="M" />
+              </View>
+            ) : null}
+            {pickupRules ? (
+              <Label style={styles.codeRule}>
+                {t('order.lockRule', {
+                  count: pickupRules.max_attempts,
+                  lock: t('time.minutes', { count: pickupRules.lock_minutes }),
+                })}
+              </Label>
+            ) : null}
             <Label style={styles.codeHint}>{t('order.codeWarning', { name: otherName })}</Label>
+          </View>
+        ) : null}
+
+        {/* Buyer: who's selling, with reputation from the order (no `/users/{id}` call) */}
+        {role === 'buyer' ? (
+          <View style={styles.card}>
+            <CompactSeller
+              seller={order.seller}
+              onPress={() =>
+                router.push({ pathname: '/seller/[id]', params: { id: order.seller.id, name: order.seller.name ?? '' } })
+              }
+            />
           </View>
         ) : null}
 
@@ -431,11 +472,22 @@ export default function OrderScreen() {
             <Button title={t('checkout.pay', { amount: formatRwf(order.total_rwf) })} onPress={pay} loading={busy === 'pay'} />
           ) : null}
           {order.actions.handover ? (
-            <Button
-              title={t('order.enterNamedCode', { name: otherName })}
-              disabled={!!lockedUntil}
-              onPress={() => router.push({ pathname: '/handover', params: { orderId: order.id } })}
-            />
+            <View style={styles.row}>
+              <Button
+                icon="qr-code-outline"
+                title={t('order.scanNamedQr', { name: otherName })}
+                disabled={!!lockedUntil}
+                onPress={() => router.push({ pathname: '/handover', params: { orderId: order.id, mode: 'scan' } })}
+                style={styles.fill}
+              />
+              <Button
+                variant="outline"
+                title={t('order.enterNamedCode', { name: otherName })}
+                disabled={!!lockedUntil}
+                onPress={() => router.push({ pathname: '/handover', params: { orderId: order.id } })}
+                style={styles.fill}
+              />
+            </View>
           ) : null}
           {order.actions.confirm ? (
             <Button
@@ -613,6 +665,9 @@ const useStyles = makeStyles((c) => ({
   },
   codeDigitText: { color: c.onPrimary, fontSize: 32, fontWeight: '800', fontVariant: ['tabular-nums'] },
   codeHint: { color: c.onPrimary, opacity: 0.85, fontSize: 14, textAlign: 'center' },
+  codeRule: { color: c.onPrimary, fontSize: 15, fontWeight: '600', textAlign: 'center' },
+  qrBox: { backgroundColor: c.qrLight, borderRadius: Radius.lg, padding: Spacing.md },
+  row: { flexDirection: 'row', gap: Spacing.sm },
   receive: {
     flexDirection: 'row',
     alignItems: 'center',

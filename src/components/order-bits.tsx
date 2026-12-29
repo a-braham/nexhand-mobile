@@ -15,8 +15,7 @@ import { useNow } from '@/lib/clock';
 import { formatDateTime, formatRwf } from '@/lib/format';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import { formatCountdown, remainingMs } from '@/lib/orders';
-import { usePublicUser } from '@/lib/public-users';
-import type { Locale, Order, OrderStatus, PayoutStatus } from '@/lib/types';
+import type { Locale, Order, OrderStatus, PayoutStatus, Reputation } from '@/lib/types';
 import { makeStyles, useColors } from '@/lib/theme';
 
 type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
@@ -242,28 +241,21 @@ export function HeldPill({ until, label, expired }: { until: string | null | und
 }
 
 /**
- * Seller of a cart group / checkout order with compact reputation (DESIGN-BRIEF §2.2). The cart and order
- * only carry name and avatar, so reputation comes from `GET /v1/users/{id}` (cached).
+ * Seller of a cart group / checkout order / order with compact reputation (DESIGN-BRIEF §2.2). Reputation comes
+ * with the seller in the response (`groups[].seller.reputation`, `Order.seller.reputation`; M6a.1).
  */
 export function CompactSeller({
   seller,
   onPress,
 }: {
-  seller: { id: string; name?: string | null; avatar_url?: string | null };
+  seller: { id: string; name?: string | null; avatar_url?: string | null; reputation?: Reputation | null };
   onPress?: () => void;
 }) {
-  const profile = usePublicUser(seller.id);
   return (
     <SellerRow
       compact
       onPress={onPress}
-      seller={{
-        id: seller.id,
-        name: profile?.name ?? seller.name,
-        avatar_url: profile?.avatar_url ?? seller.avatar_url,
-        verified: profile?.verified,
-        reputation: profile?.reputation ?? null,
-      }}
+      seller={{ id: seller.id, name: seller.name, avatar_url: seller.avatar_url, reputation: seller.reputation ?? null }}
     />
   );
 }

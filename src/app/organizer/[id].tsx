@@ -8,6 +8,7 @@ import { EventStatusBadge, ScheduleLines } from '@/components/event-bits';
 import { Button, Label } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { bookingErrorMessage, bookingsApi, openOrganizerConsole } from '@/lib/bookings';
+import { usePricing } from '@/lib/catalog';
 import { notify } from '@/lib/dialog';
 import { eventsApi } from '@/lib/events';
 import { formatDateTime, formatRwf } from '@/lib/format';
@@ -19,9 +20,6 @@ import { makeStyles, useColors } from '@/lib/theme';
 
 /** Booking filters on the organizer view (null = all). */
 const FILTERS: (BookingStatus | null)[] = [null, 'pending_approval', 'confirmed', 'checked_in', 'no_show', 'cancelled'];
-
-/** How early check-in opens before the first session (API-M4.md §4). */
-const CHECK_IN_EARLY_MS = 2 * 60 * 60 * 1000;
 
 /**
  * Organizer view of one pop-up (API-M4.md): status, the organizer summary (bookings, tables, fees,
@@ -44,6 +42,8 @@ export default function OrganizerPopUpScreen() {
   const generation = useRef(0);
   // Re-render now and then so time-based buttons (cancel, contest, check-in) follow the clock.
   const now = useNow(true, 30_000);
+  // Check-in opens this long before the start (`events.check_in_opens_hours`, M6a.1).
+  const checkInHours = usePricing().data?.events.check_in_opens_hours;
 
   const load = useCallback(async () => {
     const gen = ++generation.current;
@@ -114,7 +114,8 @@ export default function OrganizerPopUpScreen() {
   const summary = event.organizer_summary;
   const checkInWindow =
     event.status === 'published' &&
-    now >= new Date(event.starts_at).getTime() - CHECK_IN_EARLY_MS &&
+    checkInHours != null &&
+    now >= new Date(event.starts_at).getTime() - checkInHours * 3_600_000 &&
     now < new Date(event.ends_at).getTime();
 
   const header = (
@@ -154,9 +155,9 @@ export default function OrganizerPopUpScreen() {
             title={t('organizer.checkIn')}
             onPress={() => router.push({ pathname: '/organizer/check-in', params: { eventId: event.id, title: event.title } })}
           />
-          {!checkInWindow ? (
+          {checkInHours != null && !checkInWindow ? (
             <Label variant="muted" style={styles.small}>
-              {t('organizer.checkInWindow')}
+              {t('organizer.checkInWindow', { count: checkInHours })}
             </Label>
           ) : null}
         </>

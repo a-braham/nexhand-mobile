@@ -617,6 +617,8 @@ export type Problem = {
 export type Reputation = Schemas['Reputation'];
 export type Review = Schemas['Review'];
 export type UserReviews = Schemas['UserReviews'];
+/** `GET /users/{id}/reviews` → `summary` (M6a.1): average and `stars` are null below `reviews.min_to_show`. */
+export type ReviewSummary = Schemas['ReviewSummary'];
 export type ReviewsConfig = Schemas['Reviews'];
 
 export type NotificationCategory = 'messages' | 'offers' | 'listings' | 'events' | 'following' | 'reviews';

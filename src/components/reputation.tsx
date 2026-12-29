@@ -142,7 +142,7 @@ export function SellerRow({
             <Label style={[styles.name, compact && styles.nameCompact]} numberOfLines={1}>
               {seller.name || t('chat.someone')}
             </Label>
-            {seller.verified ? <VerifiedBadge /> : null}
+            {(seller.verified ?? seller.reputation?.verified) ? <VerifiedBadge /> : null}
           </View>
           {seller.reputation ? (
             <ReputationLine

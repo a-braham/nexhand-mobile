@@ -10,6 +10,7 @@ import { Button, Input, Label } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { ApiError } from '@/lib/api';
 import { bookingErrorMessage, bookingsApi, CHECK_IN_ERRORS, parseCheckInQr } from '@/lib/bookings';
+import { usePricing } from '@/lib/catalog';
 import { formatRwf } from '@/lib/format';
 import { isMessageKey, useI18n, type MessageKey } from '@/lib/i18n';
 import type { Booking } from '@/lib/types';
@@ -34,6 +35,8 @@ export default function CheckInScreen() {
   const { eventId, title } = useLocalSearchParams<{ eventId: string; title?: string }>();
   const { t } = useI18n();
   const [permission, requestPermission] = useCameraPermissions();
+  // The check-in window (`events.check_in_opens_hours`, M6a.1) for the `check_in_closed` hint.
+  const checkInHours = usePricing().data?.events.check_in_opens_hours;
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
@@ -205,9 +208,10 @@ export default function CheckInScreen() {
                 {result.title}
               </Label>
               {result.body ? <Label style={styles.center}>{result.body}</Label> : null}
-              {isMessageKey(`checkIn.error.${result.code}.hint`) ? (
+              {isMessageKey(`checkIn.error.${result.code}.hint`) &&
+              (result.code !== 'check_in_closed' || checkInHours != null) ? (
                 <Label variant="muted" style={styles.center}>
-                  {t(`checkIn.error.${result.code}.hint` as MessageKey)}
+                  {t(`checkIn.error.${result.code}.hint` as MessageKey, { count: checkInHours ?? 0 })}
                 </Label>
               ) : null}
             </>

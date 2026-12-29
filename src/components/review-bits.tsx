@@ -19,7 +19,7 @@ import { useRequireLogin } from '@/lib/require-login';
 import { reviewDaysLeft, reviewsApi } from '@/lib/reviews';
 import { makeStyles, useColors } from '@/lib/theme';
 import { formatRating } from '@/components/reputation';
-import type { Order, Reputation, Review } from '@/lib/types';
+import type { Order, Reputation, Review, ReviewSummary } from '@/lib/types';
 
 /** Words for 1–5 stars ("Poor" … "Great"). */
 export const STAR_WORDS: Record<number, MessageKey> = {
@@ -255,16 +255,18 @@ function ReplyBox({
  * Stat cards: Rating (average, or "New" before `reviews.min_to_show`), Reviews, Sales, Disputes lost, and
  * Followers for sellers with a public storefront. Wraps on narrow phones and with large text.
  */
-export function RatingStats({ reputation }: { reputation: Reputation }) {
+export function RatingStats({ reputation, summary }: { reputation: Reputation; summary?: ReviewSummary | null }) {
   const styles = useStyles();
   const { t, locale } = useI18n();
-  const rated = !reputation.new_seller && reputation.rating_average != null;
+  // The reviews page's `summary` (M6a.1) when there is one; a null average means "New seller".
+  const average = summary ? summary.average : reputation.new_seller ? null : reputation.rating_average;
+  const count = summary ? summary.count : reputation.reviews_count;
   const stats: { value: string; label: string }[] = [
     {
-      value: rated ? `${formatRating(reputation.rating_average!, locale)} ★` : t('review.statNew'),
+      value: average != null ? `${formatRating(average, locale)} ★` : t('review.statNew'),
       label: t('review.statRating'),
     },
-    { value: String(reputation.reviews_count), label: t('review.statReviews') },
+    { value: String(count), label: t('review.statReviews') },
     { value: String(reputation.completed_sales), label: t('review.statSales') },
     { value: String(reputation.disputes_lost), label: t('review.statDisputesLost') },
   ];

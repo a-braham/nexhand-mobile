@@ -1,38 +1,52 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
+import * as Linking from 'expo-linking';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { Notice } from '@/components/common';
 import { HeaderTitle } from '@/components/order-bits';
 import { Button, Label } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
+import { usePricing } from '@/lib/catalog';
 import { useNow } from '@/lib/clock';
 import { errorMessage } from '@/lib/errors';
 import { formatRwf, formatTime } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { ordersApi } from '@/lib/orders';
+import { ordersApi, parsePickupQr } from '@/lib/orders';
 import type { Order } from '@/lib/types';
 import { makeStyles, useColors } from '@/lib/theme';
 
 const LENGTH = 6;
 
 /**
- * Seller: enter the buyer's 6-digit pickup code at handover (`POST /v1/orders/{id}/handover`).
- * One labelled number input (system keypad, paste and SMS autofill work) drawn as six boxes. Wrong codes
- * say how many tries are left; too many lock the handover until `locked_until`.
+ * Seller at handover (`POST /v1/orders/{id}/handover`), two ways:
  *
- * Scanning the buyer's QR (frame `Order · Seller scans QR`) isn't built: orders have no QR payload in the
- * API and the only scanner is organizer check-in.
+ * - **Code** (frames `Order · Seller enters code / wrong code / locked`): one labelled number input (system
+ *   keypad, paste and SMS autofill work) drawn as six boxes.
+ * - **Scan** (frame `Order · Seller scans QR`, `?mode=scan`): the camera reads the buyer's `pickup_qr`
+ *   (`nexhand://pickup/<order_id>/<token>`, API-M6.md §7.3) and sends it as `{ qr }`. Text that isn't a pickup
+ *   QR, or a QR for another order, is caught here without calling the API (no try used). No camera, or
+ *   permission refused: say so and fall back to the code.
+ *
+ * Both share one lock (`pickup_code.max_attempts` wrong tries, then `lock_minutes`, from `/v1/pricing`): wrong
+ * tries say how many are left; too many lock the handover until `locked_until`.
  */
 export default function HandoverScreen() {
   const styles = useStyles();
   const colors = useColors();
-  const { orderId } = useLocalSearchParams<{ orderId: string }>();
+  const params = useLocalSearchParams<{ orderId: string; mode?: string }>();
+  const orderId = params.orderId;
   const { t } = useI18n();
+  const pickupRules = usePricing().data?.pickup_code;
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [order, setOrder] = useState<Order | null>(null);
+  const [mode, setMode] = useState<'code' | 'scan'>(params.mode === 'scan' ? 'scan' : 'code');
+  const [permission, requestPermission] = useCameraPermissions();
+  const [cameraRefused, setCameraRefused] = useState(false);
+  const [scanning, setScanning] = useState(true);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,17 +74,25 @@ export default function HandoverScreen() {
   const locked = !!lockedUntil && new Date(lockedUntil).getTime() > now;
   const buyerName = order?.buyer.name || t('chat.someone');
 
-  const submit = async () => {
-    if (code.length !== LENGTH || locked) return;
+  const lockFor = pickupRules ? t('time.minutes', { count: pickupRules.lock_minutes }) : null;
+
+  /** Sends the code or the scanned QR; both answer with the same errors on the same counter. */
+  const send = async (body: { code: string } | { qr: string }) => {
     setBusy(true);
     setError(null);
     try {
-      await ordersApi.handover(orderId, code);
+      await ordersApi.handover(orderId, body);
       setDone(true);
     } catch (e) {
       setCode('');
+      const qr = 'qr' in body;
       if (isApiError(e, 'wrong_code') && e.triesLeft != null && e.triesLeft > 0) {
-        setError(t('handover.wrongCode', { count: e.triesLeft }));
+        const count = e.triesLeft;
+        setError(
+          lockFor
+            ? t(qr ? 'handover.wrongQrLock' : 'handover.wrongCodeLock', { count, lock: lockFor })
+            : t(qr ? 'handover.wrongQr' : 'handover.wrongCode', { count })
+        );
       } else if (isApiError(e, 'wrong_code') || isApiError(e, 'code_locked')) {
         // tries_left 0 (just locked) or already locked: say until when. The order has it if the error doesn't.
         const until =
@@ -86,18 +108,78 @@ export default function HandoverScreen() {
     }
   };
 
+  const submit = () => {
+    if (code.length !== LENGTH || locked) return;
+    send({ code });
+  };
+
+  /** One read at a time: scanning pauses until the result is in, and stays paused after an error until "Scan again". */
+  const onScanned = ({ data }: BarcodeScanningResult) => {
+    if (!scanning || busy || locked) return;
+    setScanning(false);
+    const parsed = parsePickupQr(data);
+    if (!parsed) {
+      setError(t('handover.notPickupQr', { name: buyerName }));
+      return;
+    }
+    if (parsed.orderId !== orderId.toLowerCase()) {
+      setError(t('handover.otherOrderQr', { name: buyerName }));
+      return;
+    }
+    send({ qr: data.trim() });
+  };
+
+  const scanAgain = () => {
+    setError(null);
+    setScanning(true);
+  };
+
+  const showCode = () => {
+    setError(null);
+    setMode('code');
+  };
+
+  const showScan = () => {
+    setError(null);
+    setScanning(true);
+    setMode('scan');
+  };
+
+  const askCamera = async () => {
+    const next = await requestPermission();
+    if (!next.granted) {
+      // Refused: explain on the code screen, which works without the camera.
+      setCameraRefused(true);
+      setMode('code');
+    }
+  };
+
   const header = (
     <Stack.Screen
       options={{
-        headerTitle: () => (
-          <HeaderTitle
-            title={order?.items[0]?.title ?? t('handover.title')}
-            subtitle={order ? t('handover.sellingTo', { name: buyerName }) : undefined}
-          />
-        ),
+        headerTitle: () =>
+          mode === 'scan' && !done ? (
+            <HeaderTitle
+              title={order ? t('handover.scanTitle', { name: buyerName }) : t('handover.scanTitleNoName')}
+              subtitle={order?.items[0]?.title}
+            />
+          ) : (
+            <HeaderTitle
+              title={order?.items[0]?.title ?? t('handover.title')}
+              subtitle={order ? t('handover.sellingTo', { name: buyerName }) : undefined}
+            />
+          ),
       }}
     />
   );
+
+  const lockedRow =
+    locked && lockedUntil ? (
+      <View style={styles.lockedRow}>
+        <Ionicons name="lock-closed-outline" size={18} color={colors.warning} />
+        <Label style={styles.lockedText}>{t('handover.lockedShort', { time: formatTime(lockedUntil), name: buyerName })}</Label>
+      </View>
+    ) : null;
 
   if (done) {
     return (
@@ -116,6 +198,69 @@ export default function HandoverScreen() {
             </Label>
           </View>
           <Button title={t('common.done')} onPress={() => router.back()} />
+        </View>
+      </View>
+    );
+  }
+
+  if (mode === 'scan') {
+    const granted = !!permission?.granted;
+    return (
+      <View style={styles.fill}>
+        {header}
+        <View style={styles.camera}>
+          {granted && !locked ? (
+            <CameraView
+              style={StyleSheet.absoluteFill}
+              facing="back"
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={scanning && !busy ? onScanned : undefined}
+            />
+          ) : null}
+          {granted ? (
+            <>
+              <View style={styles.frame} pointerEvents="none">
+                <View style={[styles.corner, styles.cornerTL]} />
+                <View style={[styles.corner, styles.cornerTR]} />
+                <View style={[styles.corner, styles.cornerBL]} />
+                <View style={[styles.corner, styles.cornerBR]} />
+              </View>
+              <View style={styles.cameraHint} pointerEvents="none">
+                <Label style={styles.cameraHintText}>
+                  {busy
+                    ? t('handover.checking')
+                    : scanning && !locked
+                      ? t('handover.pointAt', { name: buyerName })
+                      : t('handover.paused')}
+                </Label>
+              </View>
+            </>
+          ) : permission ? (
+            <View style={styles.cameraOff}>
+              <Ionicons name="videocam-off-outline" size={40} color={colors.onPrimary} />
+              <Label style={styles.cameraOffTitle}>{t('handover.cameraTitle')}</Label>
+              <Label style={styles.cameraOffBody}>{t('handover.cameraBody', { name: buyerName })}</Label>
+              {permission.canAskAgain ? (
+                <Button variant="accent" title={t('checkIn.allowCamera')} onPress={askCamera} />
+              ) : (
+                <Button variant="accent" title={t('checkIn.openSettings')} onPress={() => Linking.openSettings()} />
+              )}
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.sheet}>
+          {error ? (
+            <View accessibilityRole="alert" accessibilityLiveRegion="assertive">
+              <Notice tone="danger">
+                <Label style={styles.noticeText}>{error}</Label>
+              </Notice>
+            </View>
+          ) : null}
+          {lockedRow}
+          {error && !locked && !busy ? <Button title={t('handover.scanAgain')} onPress={scanAgain} /> : null}
+          <Label style={styles.sheetTitle}>{t('handover.cantScan')}</Label>
+          <Button variant="outline" title={t('handover.typeInstead')} onPress={showCode} />
+          {pickupRules ? <Label variant="small">{t('handover.scanLimit', { count: pickupRules.max_attempts })}</Label> : null}
         </View>
       </View>
     );
@@ -176,28 +321,38 @@ export default function HandoverScreen() {
         />
       </Pressable>
 
+      {cameraRefused ? (
+        <Notice tone="info">
+          <Label style={styles.bold}>{t('handover.cameraTitle')}</Label>
+          <Label>{t('handover.cameraBody', { name: buyerName })}</Label>
+        </Notice>
+      ) : null}
       {error ? (
         <Notice tone="danger">
           <Label style={styles.noticeText}>{error}</Label>
         </Notice>
       ) : null}
-      {locked && lockedUntil ? (
-        <View style={styles.lockedRow}>
-          <Ionicons name="lock-closed-outline" size={18} color={colors.warning} />
-          <Label style={styles.lockedText}>
-            {t('handover.lockedShort', { time: formatTime(lockedUntil), name: buyerName })}
-          </Label>
-        </View>
-      ) : null}
+      {lockedRow}
 
       <Button title={t('handover.release')} onPress={submit} loading={busy} disabled={code.length !== LENGTH || locked} />
-      {order?.actions.cancel ? (
+      <View style={styles.row}>
         <Button
-          variant="danger"
-          title={t('payment.cancelOrder')}
-          onPress={() => router.dismissTo({ pathname: '/orders/[id]', params: { id: orderId, sheet: 'actions' } })}
+          variant="outline"
+          icon="qr-code-outline"
+          title={t('handover.scanQr')}
+          onPress={showScan}
+          disabled={locked}
+          style={styles.flex}
         />
-      ) : null}
+        {order?.actions.cancel ? (
+          <Button
+            variant="danger"
+            title={t('payment.cancelOrder')}
+            onPress={() => router.dismissTo({ pathname: '/orders/[id]', params: { id: orderId, sheet: 'actions' } })}
+            style={styles.flex}
+          />
+        ) : null}
+      </View>
     </ScrollView>
   );
 }
@@ -237,6 +392,37 @@ const useStyles = makeStyles((c) => ({
   digit: { fontSize: 26, fontWeight: '800', fontVariant: ['tabular-nums'] },
   hiddenInput: { position: 'absolute', opacity: 0.01, width: '100%', height: '100%' },
   noticeText: { color: c.danger, fontWeight: '600' },
+  bold: { fontWeight: '700' },
+  row: { flexDirection: 'row', gap: Spacing.sm },
+  camera: { flex: 1, backgroundColor: c.qrDark, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  frame: { width: '62%', maxWidth: 320, aspectRatio: 1 },
+  corner: { position: 'absolute', width: 48, height: 48, borderColor: c.accent },
+  cornerTL: { top: 0, left: 0, borderTopWidth: 5, borderLeftWidth: 5, borderTopLeftRadius: 18 },
+  cornerTR: { top: 0, right: 0, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: 18 },
+  cornerBL: { bottom: 0, left: 0, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: 18 },
+  cornerBR: { bottom: 0, right: 0, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 18 },
+  cameraHint: {
+    position: 'absolute',
+    bottom: Spacing.lg,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs + 2,
+    borderRadius: Radius.pill,
+    backgroundColor: c.overlay,
+  },
+  cameraHintText: { color: c.onPrimary, fontWeight: '600' },
+  cameraOff: { alignItems: 'center', gap: Spacing.sm, padding: Spacing.lg, maxWidth: 360 },
+  cameraOffTitle: { color: c.onPrimary, fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  cameraOffBody: { color: c.onPrimary, opacity: 0.85, textAlign: 'center' },
+  sheet: {
+    backgroundColor: c.surface,
+    borderTopLeftRadius: Radius.lg,
+    borderTopRightRadius: Radius.lg,
+    marginTop: -Radius.lg,
+    padding: Spacing.md,
+    paddingBottom: Spacing.xl,
+    gap: Spacing.sm,
+  },
+  sheetTitle: { fontSize: 16, fontWeight: '700' },
   lockedRow: {
     flexDirection: 'row',
     alignItems: 'center',

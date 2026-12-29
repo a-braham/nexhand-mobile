@@ -15,6 +15,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { notify } from '@/lib/dialog';
+import { usePricing } from '@/lib/catalog';
 import { eventErrorMessage, eventsApi } from '@/lib/events';
 import { useI18n } from '@/lib/i18n';
 import { mapsUrl } from '@/lib/location';
@@ -34,6 +35,8 @@ export default function YardSaleScreen() {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
+  // `event.starting` goes out this long before the start (`events.reminder_hours`, M6a.1).
+  const reminderHours = usePricing().data?.events.reminder_hours;
   const { user } = useAuth();
   const requireLogin = useRequireLogin();
   const [event, setEvent] = useState<SaleEvent | null | undefined>(undefined);
@@ -251,7 +254,9 @@ export default function YardSaleScreen() {
           <>
             <Button title={t('yardSale.rsvp')} onPress={rsvp} loading={busy} />
             <Label variant="muted" style={styles.center}>
-              {t('yardSale.rsvpHint')}
+              {reminderHours != null
+                ? t('yardSale.rsvpHintHours', { when: t('time.hours', { count: reminderHours }) })
+                : t('yardSale.rsvpHint')}
             </Label>
           </>
         ) : null}

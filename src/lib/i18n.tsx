@@ -466,10 +466,10 @@ const en = {
   'cart.pickupHint': 'You meet the seller and show your pickup code when you have the item.',
   'cart.deliveryHint': 'The seller sends it. Agree the delivery in the chat; you confirm when it arrives.',
   'cart.price': 'Price',
-  'cart.protectionFee': 'Buyer Protection fee',
+  'cart.protectionFee': 'Buyer Protection',
   'cart.orderTotal': 'Order total',
   'cart.total': 'Total to pay',
-  'cart.checkout': 'Checkout with protection',
+  'cart.checkout': 'Checkout with Protection',
   'cart.retrySafe': 'Tap Try again: you won’t be charged twice.',
   'cart.nothingAvailable': 'Nothing in your cart can be bought right now.',
   'cart.agreedPrice': 'Agreed price',
@@ -1593,6 +1593,12 @@ const en = {
   // ── end C ──
 
   // ── M6a · D: cart, checkout, payments, orders ──
+  'cart.goneRemove': 'No longer available · remove',
+  'cart.justSoldRemove': 'Just sold · remove',
+  'cart.itemsCount': '{count, plural, one {# item} other {# items}}',
+  'cart.sellersCount': '{count, plural, one {# seller} other {# sellers}}',
+  'cart.orderOf': 'Order {n} of {total} · {name}',
+  'cart.qty': 'Qty {count}',
   // ── end D ──
 
   // ── M6a · E: discover, item, map, happening, sell, auth, events, disputes ──
@@ -2052,7 +2058,7 @@ const rw: Record<MessageKey, string> = {
   'cart.pickupHint': 'Uhura n’umugurisha ukamwereka kode yawe umaze kubona igicuruzwa.',
   'cart.deliveryHint': 'Umugurisha arakohereza. Mwumvikane ku iyohereza mu biganiro; wemeze nikigera.',
   'cart.price': 'Igiciro',
-  'cart.protectionFee': 'Amafaranga y’uburinzi',
+  'cart.protectionFee': 'Uburinzi bw’Umuguzi',
   'cart.orderTotal': 'Igiteranyo cy’itumiza',
   'cart.total': 'Igiteranyo cyo kwishyura',
   'cart.checkout': 'Ishyura urinzwe',
@@ -3179,6 +3185,12 @@ const rw: Record<MessageKey, string> = {
   // ── end C ──
 
   // ── M6a · D: cart, checkout, payments, orders ──
+  'cart.goneRemove': 'Ntikikiboneka · Kuramo',
+  'cart.justSoldRemove': 'Kimaze kugurwa · Kuramo',
+  'cart.itemsCount': '{count, plural, one {igicuruzwa 1} other {ibicuruzwa #}}',
+  'cart.sellersCount': '{count, plural, one {umugurisha 1} other {abagurisha #}}',
+  'cart.orderOf': 'Itumiza {n} kuri {total} · {name}',
+  'cart.qty': 'Umubare: {count}',
   // ── end D ──
 
   // ── M6a · E: discover, item, map, happening, sell, auth, events, disputes ──

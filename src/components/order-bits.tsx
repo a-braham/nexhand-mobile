@@ -4,7 +4,8 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Badge } from '@/components/common';
+import { Badge, type BadgeTone } from '@/components/common';
+import { SellerRow } from '@/components/reputation';
 import { CountBadge } from '@/components/notification-bell';
 import { Label } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -14,12 +15,13 @@ import { useNow } from '@/lib/clock';
 import { formatRwf, formatStamp } from '@/lib/format';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import { formatCountdown, remainingMs } from '@/lib/orders';
+import { usePublicUser } from '@/lib/public-users';
 import type { Order, OrderStatus, PayoutStatus } from '@/lib/types';
 import { makeStyles, useColors } from '@/lib/theme';
 
 type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
-type Tone = 'neutral' | 'brand' | 'warning' | 'danger' | 'info';
+type Tone = BadgeTone;
 
 /** Cart icon with the number of lines; logged-in only. */
 export function CartButton({ boxed = false }: { boxed?: boolean }) {
@@ -116,6 +118,96 @@ export function OrderRow({ order, onPress }: { order: Order; onPress: () => void
   );
 }
 
+/** Two-line stack header title: "Cart" over "3 items · 2 sellers". */
+export function HeaderTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.headerTitle} accessibilityRole="header">
+      <Label style={styles.headerTitleText} numberOfLines={1}>
+        {title}
+      </Label>
+      {subtitle ? (
+        <Label variant="small" numberOfLines={1}>
+          {subtitle}
+        </Label>
+      ) : null}
+    </View>
+  );
+}
+
+/** Yellow pill with a live countdown ("Held 11:42"); turns red when the time is up. */
+export function HeldPill({ until, label, expired }: { until: string | null | undefined; label: string; expired: string }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const now = useNow(!!until);
+  const ms = remainingMs(until, now);
+  return (
+    <View style={[styles.held, ms === 0 && styles.heldOver]}>
+      <Ionicons name="stopwatch-outline" size={16} color={ms === 0 ? colors.danger : colors.warning} />
+      <Label style={[styles.heldText, ms === 0 && styles.heldTextOver]}>
+        {ms > 0 ? `${label} ${formatCountdown(ms)}` : expired}
+      </Label>
+    </View>
+  );
+}
+
+/**
+ * Seller of a cart group / checkout order with compact reputation (DESIGN-BRIEF §2.2). The cart and order
+ * only carry name and avatar, so reputation comes from `GET /v1/users/{id}` (cached).
+ */
+export function CompactSeller({
+  seller,
+  onPress,
+}: {
+  seller: { id: string; name?: string | null; avatar_url?: string | null };
+  onPress?: () => void;
+}) {
+  const profile = usePublicUser(seller.id);
+  return (
+    <SellerRow
+      compact
+      onPress={onPress}
+      seller={{
+        id: seller.id,
+        name: profile?.name ?? seller.name,
+        avatar_url: profile?.avatar_url ?? seller.avatar_url,
+        verified: profile?.verified,
+        reputation: profile?.reputation ?? null,
+      }}
+    />
+  );
+}
+
+/** "Label ........ value" money row; `strong` for totals, `muted` for secondary lines. */
+export function MoneyRow({
+  label,
+  value,
+  strong,
+  prefix = '',
+  plain = false,
+}: {
+  label: string;
+  value: number;
+  strong?: boolean;
+  prefix?: string;
+  /** Digits only ("3,250"), without " RWF". */
+  plain?: boolean;
+}) {
+  const styles = useStyles();
+  const text = formatRwf(value);
+  return (
+    <View style={styles.moneyRow}>
+      <Label variant={strong ? 'body' : 'muted'} style={[styles.moneyLabel, strong && styles.moneyStrong]}>
+        {label}
+      </Label>
+      <Label style={[styles.moneyValue, strong && styles.moneyStrong]}>
+        {prefix}
+        {plain ? text.replace(/ RWF$/, '') : text}
+      </Label>
+    </View>
+  );
+}
+
 /** What Buyer Protection is, in three short lines. */
 export function ProtectionNote({ fee }: { fee?: number | null }) {
   const colors = useColors();
@@ -188,4 +280,23 @@ const useStyles = makeStyles((c) => ({
   noteTitle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   bold: { fontWeight: '700', color: c.primaryStrong },
   more: { fontSize: 14, fontWeight: '600', color: c.primary },
+  headerTitle: { gap: 0, maxWidth: 260 },
+  headerTitleText: { fontSize: 20, fontWeight: '800', color: c.ink, letterSpacing: -0.3 },
+  held: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    backgroundColor: c.warningSoft,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  heldOver: { backgroundColor: c.dangerSoft },
+  heldText: { fontWeight: '700', fontSize: 14, color: c.warning, fontVariant: ['tabular-nums'] },
+  heldTextOver: { color: c.danger },
+  moneyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: Spacing.sm, flexWrap: 'wrap' },
+  moneyLabel: { flexShrink: 1, fontSize: 15 },
+  moneyValue: { fontSize: 15, fontWeight: '600', color: c.ink, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  moneyStrong: { fontWeight: '800', color: c.ink },
 }));

@@ -265,7 +265,7 @@ const en = {
   'paymentPurpose.renewal': 'Renewal',
   'paymentPurpose.band_upgrade': 'Price band upgrade',
   'paymentPurpose.boost': 'Boost',
-  'paymentStatus.pending': 'Pending',
+  'paymentStatus.pending': 'Waiting',
   'paymentStatus.confirmed': 'Confirmed',
   'paymentStatus.failed': 'Failed',
   'paymentStatus.expired': 'Expired',
@@ -1659,6 +1659,10 @@ const en = {
   'payment.noReason': 'no reason given',
   'payment.startAgain': 'Start again',
   'payment.backToCart': 'Back to cart',
+  'payments.method.prompt': 'MoMo prompt',
+  'payments.method.code': 'MoMo Pay code',
+  'payments.method.sms': 'MoMo Pay code · SMS',
+  'payments.method.mock': 'Test payment',
   // ── end D ──
 
   // ── M6a · E: discover, item, map, happening, sell, auth, events, disputes ──
@@ -1917,7 +1921,7 @@ const rw: Record<MessageKey, string> = {
   'paymentPurpose.renewal': 'Kongera igihe',
   'paymentPurpose.band_upgrade': 'Kuzamura icyiciro cy’igiciro',
   'paymentPurpose.boost': 'Kuzamura',
-  'paymentStatus.pending': 'Birategerejwe',
+  'paymentStatus.pending': 'Bitegereje',
   'paymentStatus.confirmed': 'Byemejwe',
   'paymentStatus.failed': 'Byanze',
   'paymentStatus.expired': 'Byarangiye',
@@ -3311,6 +3315,10 @@ const rw: Record<MessageKey, string> = {
   'payment.noReason': 'nta mpamvu yatanzwe',
   'payment.startAgain': 'Ongera utangire',
   'payment.backToCart': 'Subira ku gitebo',
+  'payments.method.prompt': 'Ubusabe bwa MoMo',
+  'payments.method.code': 'Kode ya MoMo Pay',
+  'payments.method.sms': 'Kode ya MoMo Pay · SMS',
+  'payments.method.mock': 'Ubwishyu bw’igerageza',
   // ── end D ──
 
   // ── M6a · E: discover, item, map, happening, sell, auth, events, disputes ──

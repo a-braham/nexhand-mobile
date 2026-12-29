@@ -15,12 +15,11 @@ import { isApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { notify } from '@/lib/dialog';
 import { formatSession } from '@/lib/events';
-import { users } from '@/lib/chat';
 import { useI18n } from '@/lib/i18n';
 import { marketErrorMessage, storefrontsApi } from '@/lib/markets';
 import { useRequireLogin } from '@/lib/require-login';
 import { EMPTY_FILTERS, quote } from '@/lib/search';
-import type { PublicUser, Storefront } from '@/lib/types';
+import type { Storefront } from '@/lib/types';
 import { makeStyles, useColors } from '@/lib/theme';
 
 type Tab = 'items' | 'markets' | 'about';
@@ -29,7 +28,7 @@ type Tab = 'items' | 'markets' | 'about';
  * A seller's storefront (API-M5.md §2, `GET /v1/storefronts/{slug}`, login optional; deep link
  * `nexhand://s/<slug>`): banner, avatar, Verified badge, bio, sector, followers, Follow / Unfollow,
  * the markets they're at with the next day, and their live items (Meilisearch `seller.id = "…"`).
- * Round 2 (`Mobile · Storefront · Default / Markets`): reputation from `GET /v1/users/{id}`, tabs Items · Markets ·
+ * Round 2 (`Mobile · Storefront · Default / Markets`): reputation from the storefront itself (M6a.1), tabs Items · Markets ·
  * About, the next market day as a banner, and stall labels ("sign · number · type", D11).
  */
 export default function StorefrontScreen() {
@@ -43,7 +42,6 @@ export default function StorefrontScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>('items');
-  const [owner, setOwner] = useState<PublicUser | null>(null);
   const monthYear = useMonthYear();
   const userId = user?.id;
 
@@ -52,8 +50,6 @@ export default function StorefrontScreen() {
       const next = await storefrontsApi.get(slug);
       setStore(next);
       setError(null);
-      // Reputation (sales, disputes lost, reviews) lives on the owner's public profile.
-      users.get(next.user_id).then(setOwner, () => undefined);
     } catch (e) {
       if (isApiError(e) && e.status === 404) setStore(null);
       else setError(marketErrorMessage(t, e));
@@ -159,13 +155,8 @@ export default function StorefrontScreen() {
         </Label>
         {store.verified ? <VerifiedBadge /> : null}
       </View>
-      {owner?.reputation ? (
-        <ReputationLine reputation={owner.reputation} memberSince={store.member_since} />
-      ) : (
-        <Label variant="small">
-          {t('reputation.followers', { count: store.followers })} · {t('reputation.sales', { count: store.completed_sales })}
-        </Label>
-      )}
+      {/* Follow / Unfollow updates `followers` on the storefront; the reputation copy would lag. */}
+      <ReputationLine reputation={{ ...store.reputation, followers: store.followers }} memberSince={store.member_since} />
       {store.bio ? <Label style={styles.bio}>{store.bio}</Label> : null}
       {!mine && store.public && !store.following ? <Label variant="small">{t('storefront.followHint')}</Label> : null}
 

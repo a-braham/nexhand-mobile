@@ -9,11 +9,15 @@ import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { reviewsApi } from '@/lib/reviews';
 import { makeStyles, useColors } from '@/lib/theme';
-import type { Reputation, Review } from '@/lib/types';
+import type { Reputation, Review, ReviewSummary } from '@/lib/types';
 
 const PAGE = 20;
 
-/** A seller's reviews (`Mobile · Seller · Reviews`, `GET /v1/users/{id}/reviews`, newest first, cursor). */
+/**
+ * A seller's reviews (`Mobile · Seller · Reviews`, `GET /v1/users/{id}/reviews`, newest first, cursor). The stats row
+ * reads the page's `summary` (count, average; null = "New seller"). The frame has no per-star bars, so `summary.stars`
+ * isn't drawn.
+ */
 export default function SellerReviewsScreen() {
   const styles = useStyles();
   const colors = useColors();
@@ -22,6 +26,7 @@ export default function SellerReviewsScreen() {
   const reportReview = useReportReview();
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [reputation, setReputation] = useState<Reputation | null>(null);
+  const [summary, setSummary] = useState<ReviewSummary | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -36,6 +41,7 @@ export default function SellerReviewsScreen() {
       if (gen !== generation.current) return;
       setReviews(page.data);
       setReputation(page.reputation);
+      setSummary(page.summary);
       setCursor(page.next_cursor ?? null);
       setError(null);
     } catch (e) {
@@ -73,7 +79,7 @@ export default function SellerReviewsScreen() {
         contentContainerStyle={styles.content}
         data={reviews ?? []}
         keyExtractor={(r) => r.id}
-        ListHeaderComponent={reputation ? <RatingStats reputation={reputation} /> : undefined}
+        ListHeaderComponent={reputation ? <RatingStats reputation={reputation} summary={summary} /> : undefined}
         renderItem={({ item }) => (
           <ReviewCard review={item} sellerName={sellerName} showItem onReport={() => reportReview(item)} />
         )}

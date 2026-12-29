@@ -9,7 +9,7 @@ import { ErrorView, ItemStatusBadge, LoadingView, Notice } from '@/components/co
 import { ScheduleLines } from '@/components/event-bits';
 import { Countdown } from '@/components/order-bits';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useUser } from '@/lib/auth';
 import { bookingErrorMessage, bookingsApi } from '@/lib/bookings';
@@ -20,6 +20,7 @@ import { useNow } from '@/lib/clock';
 import { useI18n } from '@/lib/i18n';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Booking, BookingStatus, Item } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const CANCELLABLE: BookingStatus[] = ['pending_payment', 'pending_approval', 'confirmed'];
 const CONTEST_MIN = 10;
@@ -32,6 +33,8 @@ const CONTEST_MAX = 2000;
  * no-show. Organizer: approve / reject a request, cancel (full refund). `booking.updated` refreshes.
  */
 export default function BookingScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const me = useUser();
@@ -190,7 +193,7 @@ export default function BookingScreen() {
           <Image source={{ uri: booking.event.venue.photos[0] }} style={styles.thumb} contentFit="cover" />
         ) : (
           <View style={[styles.thumb, styles.empty]}>
-            <Ionicons name="grid-outline" size={22} color={Colors.textSecondary} />
+            <Ionicons name="grid-outline" size={22} color={colors.inkMuted} />
           </View>
         )}
         <View style={styles.fill}>
@@ -203,7 +206,7 @@ export default function BookingScreen() {
             </Label>
           ) : null}
         </View>
-        <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+        <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
       </Pressable>
       <ScheduleLines schedule={booking.event.schedule} muted />
 
@@ -226,7 +229,7 @@ export default function BookingScreen() {
             <Image source={{ uri: booking.seller.avatar_url }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatar, styles.empty]}>
-              <Ionicons name="person" size={20} color={Colors.textSecondary} />
+              <Ionicons name="person" size={20} color={colors.inkMuted} />
             </View>
           )}
           <View style={styles.fill}>
@@ -236,7 +239,7 @@ export default function BookingScreen() {
               {t('booking.itemCount', { count: booking.item_count })}
             </Label>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+          <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
         </Pressable>
       ) : null}
 
@@ -459,7 +462,7 @@ export default function BookingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
   fill: { flex: 1 },
   bold: { fontWeight: '600' },
@@ -471,15 +474,15 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     padding: Spacing.sm,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
   },
   thumb: { width: 56, height: 56, borderRadius: Radius.sm },
   avatar: { width: 44, height: 44, borderRadius: 22 },
-  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.background },
+  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  box: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
+  box: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: c.border },
   line: { flexDirection: 'row', alignItems: 'center' },
-  total: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, paddingTop: Spacing.xs },
+  total: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, paddingTop: Spacing.xs },
   section: { gap: Spacing.sm },
   multiline: { minHeight: 120, textAlignVertical: 'top', paddingTop: Spacing.sm },
   itemRow: {
@@ -488,7 +491,7 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingVertical: Spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
-  itemThumb: { width: 48, height: 48, borderRadius: Radius.sm, backgroundColor: Colors.surface },
-});
+  itemThumb: { width: 48, height: 48, borderRadius: Radius.sm, backgroundColor: c.muted },
+}));

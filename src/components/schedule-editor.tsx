@@ -3,13 +3,14 @@
  * time. Plain text fields so it works the same on phones and web; quick chips fill the date.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Chip, ChipRow, IconButton } from '@/components/common';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { formatKigaliDay, kigaliDateFromToday, kigaliToIso, MAX_SESSIONS, type SessionDraft } from '@/lib/events';
 import { useI18n } from '@/lib/i18n';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export function ScheduleEditor({
   value,
@@ -20,6 +21,8 @@ export function ScheduleEditor({
   onChange: (next: SessionDraft[]) => void;
   disabled?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
 
   const update = (index: number, changes: Partial<SessionDraft>) =>
@@ -55,7 +58,7 @@ export function ScheduleEditor({
                 <IconButton
                   icon="trash-outline"
                   label={t('yardSale.schedule.remove')}
-                  color={Colors.danger}
+                  color={colors.danger}
                   onPress={() => onChange(value.filter((_, i) => i !== index))}
                 />
               ) : null}
@@ -97,7 +100,7 @@ export function ScheduleEditor({
                   accessibilityLabel={t('yardSale.schedule.start')}
                 />
               </View>
-              <Ionicons name="arrow-forward" size={18} color={Colors.textSecondary} style={styles.arrow} />
+              <Ionicons name="arrow-forward" size={18} color={colors.inkMuted} style={styles.arrow} />
               <View style={styles.fill}>
                 <Label variant="label">{t('yardSale.schedule.end')}</Label>
                 <Input
@@ -121,12 +124,12 @@ export function ScheduleEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   wrap: { gap: Spacing.sm },
-  session: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
+  session: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: c.border },
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   bold: { fontWeight: '600' },
   fill: { flex: 1 },
   times: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.sm },
   arrow: { marginBottom: 14 },
-});
+}));

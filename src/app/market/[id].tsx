@@ -12,7 +12,7 @@ import { EventStatusBadge, LiveBadge } from '@/components/event-bits';
 import { ItemFeed } from '@/components/item-feed';
 import { MarketDays, MarketRule, StallStatusBadge, StallTypeRow, VendorRow } from '@/components/market-bits';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { usePricing } from '@/lib/catalog';
@@ -27,6 +27,7 @@ import { useRealtimeEvent } from '@/lib/realtime';
 import { useRequireLogin } from '@/lib/require-login';
 import { EMPTY_FILTERS, eventItemsFilter } from '@/lib/search';
 import type { SaleEvent, TableType } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Defaults from API-M5.md when `GET /v1/pricing` → `market` hasn't loaded. */
 const HOLD_MINUTES = 30;
@@ -40,6 +41,8 @@ const GRACE_DAYS = 3;
  * Refreshes on `event.updated` and `stall.updated`.
  */
 export default function MarketScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const { user } = useAuth();
@@ -216,12 +219,12 @@ export default function MarketScreen() {
           accessibilityRole="button"
           onPress={() => router.push({ pathname: '/stalls/[id]', params: { id: myStall.id } })}
           style={({ pressed }) => [styles.myStall, pressed && styles.pressed]}>
-          <Ionicons name="storefront" size={22} color={Colors.brandDark} />
+          <Ionicons name="storefront" size={22} color={colors.primaryStrong} />
           <View style={styles.fill}>
             <Label style={styles.bold}>{t('market.yourStall')}</Label>
             <StallStatusBadge status={myStall.status} />
           </View>
-          <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+          <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
         </Pressable>
       ) : null}
 
@@ -250,17 +253,17 @@ export default function MarketScreen() {
           <Image source={{ uri: event.host.avatar_url }} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarEmpty]}>
-            <Ionicons name="person" size={22} color={Colors.textSecondary} />
+            <Ionicons name="person" size={22} color={colors.inkMuted} />
           </View>
         )}
         <View style={styles.fill}>
           <View style={styles.hostName}>
             <Label style={styles.bold}>{event.host.name || t('chat.someone')}</Label>
-            {event.host.verified ? <Ionicons name="checkmark-circle" size={16} color={Colors.brand} /> : null}
+            {event.host.verified ? <Ionicons name="checkmark-circle" size={16} color={colors.primary} /> : null}
           </View>
           <Label variant="muted">{t('yardSale.going', { count: event.rsvp_count })}</Label>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+        <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
       </Pressable>
 
       {event.description ? <Label style={styles.description}>{event.description}</Label> : null}
@@ -330,7 +333,7 @@ export default function MarketScreen() {
         ) : event.rsvped ? (
           <>
             <View style={styles.going}>
-              <Ionicons name="checkmark-circle" size={18} color={Colors.brand} />
+              <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
               <Label style={styles.bold}>{t('popUp.interested')}</Label>
             </View>
             <Button variant="secondary" title={t('yardSale.unrsvp')} onPress={unrsvp} loading={busy === 'rsvp'} />
@@ -348,10 +351,10 @@ export default function MarketScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   header: { gap: Spacing.sm, marginBottom: Spacing.sm },
-  cover: { width: '100%', aspectRatio: 2, borderRadius: Radius.md, backgroundColor: Colors.surface },
+  cover: { width: '100%', aspectRatio: 2, borderRadius: Radius.md, backgroundColor: c.muted },
   venuePhoto: { width: '100%', aspectRatio: 2.5, borderRadius: Radius.sm, marginBottom: Spacing.xs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   bold: { fontWeight: '600' },
@@ -364,7 +367,7 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     padding: Spacing.md,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
   },
   myStall: {
     flexDirection: 'row',
@@ -372,18 +375,18 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     padding: Spacing.md,
     borderRadius: Radius.md,
-    backgroundColor: Colors.brandSoft,
+    backgroundColor: c.primarySoft,
   },
   hostName: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   avatar: { width: 44, height: 44, borderRadius: 22 },
-  avatarEmpty: { backgroundColor: Colors.background, alignItems: 'center', justifyContent: 'center' },
+  avatarEmpty: { backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   going: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs },
   footer: {
     padding: Spacing.md,
     gap: Spacing.xs,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
-    backgroundColor: Colors.background,
+    borderTopColor: c.border,
+    backgroundColor: c.surface,
   },
-});
+}));

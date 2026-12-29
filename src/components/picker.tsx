@@ -6,8 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/common';
 import { Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useI18n } from '@/lib/i18n';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export type PickerOption<V> = { value: V; label: string; group?: string };
 
@@ -26,6 +27,8 @@ export function Picker<V extends string | number>({
   onChange: (value: V | null) => void;
   allowClear?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
@@ -53,7 +56,7 @@ export function Picker<V extends string | number>({
         <Label style={selected ? undefined : styles.placeholder} numberOfLines={1}>
           {selected ? (selected.group ? `${selected.label} · ${selected.group}` : selected.label) : placeholder}
         </Label>
-        <Ionicons name="chevron-down" size={18} color={Colors.textSecondary} />
+        <Ionicons name="chevron-down" size={18} color={colors.inkMuted} />
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={styles.modal}>
@@ -67,7 +70,7 @@ export function Picker<V extends string | number>({
             value={filter}
             onChangeText={setFilter}
             placeholder={t('common.search')}
-            placeholderTextColor={Colors.textSecondary}
+            placeholderTextColor={colors.inkMuted}
             style={styles.search}
             autoCorrect={false}
           />
@@ -92,7 +95,7 @@ export function Picker<V extends string | number>({
                   <Label>{item.label}</Label>
                   {item.group ? <Label variant="muted">{item.group}</Label> : null}
                 </View>
-                {item.value === value ? <Ionicons name="checkmark" size={20} color={Colors.brand} /> : null}
+                {item.value === value ? <Ionicons name="checkmark" size={20} color={colors.primary} /> : null}
               </Pressable>
             )}
           />
@@ -102,11 +105,11 @@ export function Picker<V extends string | number>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   field: {
     minHeight: 48,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.border,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
     flexDirection: 'row',
@@ -114,9 +117,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.sm,
   },
-  placeholder: { color: Colors.textSecondary },
+  placeholder: { color: c.inkMuted },
   pressed: { opacity: 0.7 },
-  modal: { flex: 1, backgroundColor: Colors.background },
+  modal: { flex: 1, backgroundColor: c.surface },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -129,10 +132,10 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
     minHeight: 44,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
     paddingHorizontal: Spacing.md,
     fontSize: 16,
-    color: Colors.text,
+    color: c.ink,
   },
   option: {
     flexDirection: 'row',
@@ -140,8 +143,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   optionText: { flex: 1, gap: 2 },
-  clear: { color: Colors.brand, fontWeight: '600' },
-});
+  clear: { color: c.primary, fontWeight: '600' },
+}));

@@ -1,17 +1,18 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
 import { Chip, EmptyView, ErrorView, LoadingView, Notice } from '@/components/common';
 import { EventRow } from '@/components/event-bits';
 import { Button, Label } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useUser } from '@/lib/auth';
 import { bookingErrorMessage, myPopUps, openOrganizerConsole, organizerApi } from '@/lib/bookings';
 import { useI18n } from '@/lib/i18n';
 import { marketsApi } from '@/lib/markets';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { OrganizerApplication, SaleEvent } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Filter = 'current' | 'past';
 type Kind = 'pop_up' | 'market';
@@ -22,6 +23,8 @@ type Kind = 'pop_up' | 'market';
  * markets, venues, table and stall types, and the market's weekly rule is on the web console. Everyone else sees the application status or how to apply.
  */
 export default function OrganizerScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const me = useUser();
   const [application, setApplication] = useState<OrganizerApplication | null | undefined>(undefined);
@@ -122,7 +125,7 @@ export default function OrganizerScreen() {
         contentContainerStyle={styles.list}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
-        ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} style={styles.loading} /> : undefined}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -150,7 +153,7 @@ export default function OrganizerScreen() {
               body={kind === 'market' ? t('organizer.emptyMarketsHint') : t('organizer.emptyHint')}
             />
           ) : (
-            <ActivityIndicator color={Colors.brand} style={styles.loading} />
+            <ActivityIndicator color={colors.primary} style={styles.loading} />
           )
         }
         renderItem={({ item }) => (
@@ -168,6 +171,7 @@ export default function OrganizerScreen() {
 
 /** Not an organizer: the latest application's status, or the pitch and Apply. */
 function ApplicationStatus({ application }: { application: OrganizerApplication | null }) {
+  const styles = useStyles();
   const { t } = useI18n();
   const apply = () => router.push('/organizer/apply');
   if (!application) {
@@ -199,8 +203,8 @@ function ApplicationStatus({ application }: { application: OrganizerApplication 
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   content: { padding: Spacing.md, gap: Spacing.md },
   section: { gap: Spacing.md },
   tabs: { flexGrow: 0 },
@@ -208,4 +212,4 @@ const styles = StyleSheet.create({
   header: { gap: Spacing.sm, marginBottom: Spacing.sm },
   list: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xl, flexGrow: 1 },
   loading: { marginVertical: Spacing.lg },
-});
+}));

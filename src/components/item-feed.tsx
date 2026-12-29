@@ -8,10 +8,11 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'r
 import { EmptyView, ErrorView } from '@/components/common';
 import { ItemCard } from '@/components/item-card';
 import { Button, Label } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { type ItemDocument, type ItemFilters, searchItems } from '@/lib/search';
+import { useColors } from '@/lib/theme';
 
 const PAGE = 20;
 
@@ -32,6 +33,7 @@ export function ItemFeed({
   emptyBody?: string;
   onClearFilters?: () => void;
 }) {
+  const colors = useColors();
   const { t } = useI18n();
   const [items, setItems] = useState<ItemDocument[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -111,7 +113,7 @@ export function ItemFeed({
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
-          tintColor={Colors.brand}
+          tintColor={colors.primary}
           onRefresh={async () => {
             setRefreshing(true);
             await loadFirst();
@@ -132,12 +134,12 @@ export function ItemFeed({
             }
           />
         ) : (
-          <ActivityIndicator color={Colors.brand} style={styles.loading} />
+          <ActivityIndicator color={colors.primary} style={styles.loading} />
         )
       }
       ListFooterComponent={
         loadingMore ? (
-          <ActivityIndicator color={Colors.brand} style={styles.loading} />
+          <ActivityIndicator color={colors.primary} style={styles.loading} />
         ) : items && items.length > 0 && items.length >= total ? (
           <Label variant="muted" style={styles.end}>
             {t('feed.end')}

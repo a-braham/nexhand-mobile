@@ -1,19 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Notice } from '@/components/common';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { reports } from '@/lib/listings';
 import { REPORT_REASONS, type ReportReason, type ReportTarget } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Report sheet for an item, a member, a chat message or a yard sale (`POST /v1/reports`); `409 already_reported`. */
 export default function ReportScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { targetType, targetId } = useLocalSearchParams<{ targetType: ReportTarget; targetId: string }>();
   const { t } = useI18n();
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -67,7 +70,7 @@ export default function ReportScreen() {
           <Ionicons
             name={reason === r ? 'radio-button-on' : 'radio-button-off'}
             size={20}
-            color={reason === r ? Colors.brand : Colors.textSecondary}
+            color={reason === r ? colors.primary : colors.inkMuted}
           />
           <Label>{t(`report.reason.${r}`)}</Label>
         </Pressable>
@@ -86,7 +89,7 @@ export default function ReportScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.sm },
   option: {
     flexDirection: 'row',
@@ -95,8 +98,8 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.border,
   },
-  optionSelected: { borderColor: Colors.brand, backgroundColor: Colors.brandSoft },
+  optionSelected: { borderColor: c.primary, backgroundColor: c.primarySoft },
   details: { minHeight: 96, textAlignVertical: 'top', paddingTop: Spacing.sm },
-});
+}));

@@ -1,20 +1,23 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
 import { BookingRow } from '@/components/booking-bits';
 import { Chip, EmptyView, ErrorView } from '@/components/common';
 import { Button } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { bookingErrorMessage, bookingsApi } from '@/lib/bookings';
 import { useI18n } from '@/lib/i18n';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Booking } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Filter = 'current' | 'past';
 
 /** Profile → My table bookings (`GET /v1/me/bookings?status=current|past`, cursor). */
 export default function MyBookingsScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const [status, setStatus] = useState<Filter>('current');
   const [bookings, setBookings] = useState<Booking[] | null>(null);
@@ -115,10 +118,10 @@ export default function MyBookingsScreen() {
                 }
               />
             ) : (
-              <ActivityIndicator color={Colors.brand} style={styles.loading} />
+              <ActivityIndicator color={colors.primary} style={styles.loading} />
             )
           }
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} style={styles.loading} /> : undefined}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined}
           renderItem={({ item }) => (
             <BookingRow
               booking={item}
@@ -132,10 +135,10 @@ export default function MyBookingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   tabs: { flexGrow: 0 },
   tabsContent: { gap: Spacing.sm, padding: Spacing.md },
   list: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xl, flexGrow: 1 },
   loading: { marginVertical: Spacing.lg },
-});
+}));

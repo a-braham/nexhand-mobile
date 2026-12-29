@@ -1,16 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Notice } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/format';
 import { ordersApi } from '@/lib/orders';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const LENGTH = 6;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'] as const;
@@ -20,6 +21,8 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'] as co
  * Wrong codes say how many tries are left; after 5 the handover is locked for 15 minutes.
  */
 export default function HandoverScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { t, locale } = useI18n();
   const [code, setCode] = useState('');
@@ -104,7 +107,7 @@ export default function HandoverScreen() {
               disabled={locked}
               style={({ pressed }) => [styles.key, styles.keyFace, pressed && styles.pressed, locked && styles.dim]}>
               {key === 'del' ? (
-                <Ionicons name="backspace-outline" size={24} color={Colors.text} />
+                <Ionicons name="backspace-outline" size={24} color={colors.ink} />
               ) : (
                 <Label style={styles.keyText}>{key}</Label>
               )}
@@ -122,25 +125,25 @@ export default function HandoverScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { flex: 1, padding: Spacing.md, gap: Spacing.md, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  content: { flex: 1, padding: Spacing.md, gap: Spacing.md, backgroundColor: c.surface },
   slots: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.sm },
   slot: {
     width: 44,
     height: 56,
     borderRadius: Radius.sm,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.border,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
   },
-  slotActive: { borderColor: Colors.brand, borderWidth: 2 },
+  slotActive: { borderColor: c.primary, borderWidth: 2 },
   digit: { fontSize: 26, fontWeight: '700' },
   pad: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Spacing.sm, maxWidth: 320, alignSelf: 'center' },
   key: { width: 96, height: 56, alignItems: 'center', justifyContent: 'center' },
-  keyFace: { borderRadius: Radius.md, backgroundColor: Colors.surface },
+  keyFace: { borderRadius: Radius.md, backgroundColor: c.muted },
   keyText: { fontSize: 24, fontWeight: '600' },
   pressed: { opacity: 0.6 },
   dim: { opacity: 0.4 },
-});
+}));

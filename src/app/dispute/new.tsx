@@ -1,22 +1,25 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 
 import { Notice } from '@/components/common';
 import { EvidencePhotos } from '@/components/evidence-photos';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { disputesApi } from '@/lib/orders';
 import { DISPUTE_REASONS, type DisputeReason } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const MIN_DETAILS = 10;
 const MAX_DETAILS = 2000;
 
 /** Open a dispute on a paid order: reason, what happened, up to 6 photos (uploads purpose `evidence`). */
 export default function NewDisputeScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { t } = useI18n();
   const [reason, setReason] = useState<DisputeReason | null>(null);
@@ -63,7 +66,7 @@ export default function NewDisputeScreen() {
           <Ionicons
             name={reason === r ? 'radio-button-on' : 'radio-button-off'}
             size={20}
-            color={reason === r ? Colors.brand : Colors.textSecondary}
+            color={reason === r ? colors.primary : colors.inkMuted}
           />
           <Label>{t(`disputeReason.${r}`)}</Label>
         </Pressable>
@@ -94,7 +97,7 @@ export default function NewDisputeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xl },
   option: {
     flexDirection: 'row',
@@ -103,9 +106,9 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.border,
   },
-  optionSelected: { borderColor: Colors.brand, backgroundColor: Colors.brandSoft },
+  optionSelected: { borderColor: c.primary, backgroundColor: c.primarySoft },
   details: { minHeight: 120, textAlignVertical: 'top', paddingTop: Spacing.sm },
   small: { fontSize: 13 },
-});
+}));

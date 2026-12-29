@@ -11,11 +11,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { notify } from '@/lib/dialog';
 import { formatDateTime } from '@/lib/format';
 import { isMessageKey, useI18n } from '@/lib/i18n';
 import type { ChainTx, OrderChain } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** USDC with 6 decimals → "20.00 USDC". */
 export function formatUsdc(micro: number): string {
@@ -45,6 +46,8 @@ function stateWording(state: string | null | undefined): StateWording {
 const TX_TONE: Record<string, 'brand' | 'warning' | 'danger'> = { confirmed: 'brand', sent: 'warning', failed: 'danger' };
 
 export function ChainEscrow({ chain, escrowState }: { chain: OrderChain; escrowState?: string | null }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const state = stateWording(escrowState);
@@ -74,9 +77,9 @@ export function ChainEscrow({ chain, escrowState }: { chain: OrderChain; escrowS
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
         style={styles.header}>
-        <Ionicons name="shield-checkmark" size={18} color={Colors.brand} />
+        <Ionicons name="shield-checkmark" size={18} color={colors.primary} />
         <Label style={styles.title}>{t('chain.title')}</Label>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textSecondary} />
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.inkMuted} />
       </Pressable>
       {open ? (
         <View style={styles.body}>
@@ -117,7 +120,7 @@ export function ChainEscrow({ chain, escrowState }: { chain: OrderChain; escrowS
                     </Label>
                   </View>
                   <Badge label={statusLabel(tx.status)} tone={TX_TONE[tx.status] ?? 'neutral'} />
-                  <Ionicons name="open-outline" size={16} color={Colors.textSecondary} />
+                  <Ionicons name="open-outline" size={16} color={colors.inkMuted} />
                 </Pressable>
               ))}
             </>
@@ -134,6 +137,7 @@ export function ChainEscrow({ chain, escrowState }: { chain: OrderChain; escrowS
 }
 
 function Row({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Label variant="muted">{label}</Label>
@@ -142,8 +146,8 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  box: { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md },
+const useStyles = makeStyles((c) => ({
+  box: { borderWidth: 1, borderColor: c.border, borderRadius: Radius.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, padding: Spacing.md },
   title: { flex: 1, fontWeight: '600' },
   body: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.md, gap: Spacing.sm },
@@ -158,8 +162,8 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingVertical: Spacing.xs,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
+    borderTopColor: c.border,
   },
   fill: { flex: 1 },
   pressed: { opacity: 0.6 },
-});
+}));

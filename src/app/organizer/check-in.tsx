@@ -7,12 +7,13 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Notice } from '@/components/common';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { ApiError } from '@/lib/api';
 import { bookingErrorMessage, bookingsApi, CHECK_IN_ERRORS, parseCheckInQr } from '@/lib/bookings';
 import { formatRwf } from '@/lib/format';
 import { isMessageKey, useI18n, type MessageKey } from '@/lib/i18n';
 import type { Booking } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Result =
   | { ok: true; booking: Booking }
@@ -28,6 +29,8 @@ const RESUME_MS = 3500;
  * `check_in_closed`, `not_confirmed` it was.
  */
 export default function CheckInScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { eventId, title } = useLocalSearchParams<{ eventId: string; title?: string }>();
   const { t } = useI18n();
   const [permission, requestPermission] = useCameraPermissions();
@@ -157,7 +160,7 @@ export default function CheckInScreen() {
           <Ionicons
             name={result.ok ? 'checkmark-circle' : result.code === 'already_checked_in' ? 'alert-circle' : 'close-circle'}
             size={48}
-            color={result.ok ? Colors.brand : result.code === 'already_checked_in' ? Colors.warning : Colors.danger}
+            color={result.ok ? colors.primary : result.code === 'already_checked_in' ? colors.warning : colors.danger}
           />
           {result.ok ? (
             <>
@@ -208,7 +211,7 @@ export default function CheckInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
   bold: { fontWeight: '600' },
   center: { textAlign: 'center' },
@@ -218,7 +221,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     borderRadius: Radius.md,
     overflow: 'hidden',
-    backgroundColor: Colors.text,
+    backgroundColor: c.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -226,7 +229,7 @@ const styles = StyleSheet.create({
     width: '62%',
     aspectRatio: 1,
     borderWidth: 3,
-    borderColor: Colors.white,
+    borderColor: c.onPrimary,
     borderRadius: Radius.md,
   },
   cameraHint: {
@@ -235,11 +238,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs,
     borderRadius: Radius.pill,
-    backgroundColor: Colors.overlay,
+    backgroundColor: c.overlay,
   },
-  cameraHintText: { color: Colors.white, fontWeight: '600' },
+  cameraHintText: { color: c.onPrimary, fontWeight: '600' },
   result: { alignItems: 'center', gap: Spacing.sm, padding: Spacing.lg, borderRadius: Radius.md },
-  resultOk: { backgroundColor: Colors.brandSoft },
-  resultFail: { backgroundColor: Colors.dangerSoft },
+  resultOk: { backgroundColor: c.primarySoft },
+  resultFail: { backgroundColor: c.dangerSoft },
   codeInput: { fontSize: 28, letterSpacing: 8, textAlign: 'center', fontWeight: '700' },
-});
+}));

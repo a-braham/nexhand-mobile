@@ -14,7 +14,7 @@ import { Chip, ChipRow, Notice } from '@/components/common';
 import { LocationPicker } from '@/components/location-picker';
 import { Picker } from '@/components/picker';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { categoryName, childrenOf, locateSector, topLevel, useCategories } from '@/lib/catalog';
 import { errorMessage } from '@/lib/errors';
@@ -30,6 +30,7 @@ import {
   type Sector,
 } from '@/lib/types';
 import { uploadItemPhoto } from '@/lib/upload';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export const MAX_PHOTOS = 10;
 
@@ -72,6 +73,8 @@ export function ItemForm({
   locationLocked?: boolean;
   onSubmit: (values: ItemFormValues) => Promise<void>;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const categories = useCategories();
   const editing = !!initial;
@@ -290,7 +293,7 @@ export function ItemForm({
                 <View style={styles.photoOverlay}>
                   {photo.failed ? (
                     <Pressable onPress={() => upload(photo)} accessibilityLabel={t('common.retry')}>
-                      <Ionicons name="refresh-circle" size={32} color={Colors.white} />
+                      <Ionicons name="refresh-circle" size={32} color={colors.onPrimary} />
                     </Pressable>
                   ) : (
                     <Label style={styles.progress}>{Math.round(photo.progress * 100)}%</Label>
@@ -386,7 +389,7 @@ export function ItemForm({
       />
       <View style={styles.switchRow}>
         <Label>{t('sell.negotiable')}</Label>
-        <Switch value={negotiable} onValueChange={setNegotiable} trackColor={{ true: Colors.brand }} />
+        <Switch value={negotiable} onValueChange={setNegotiable} trackColor={{ true: colors.primary }} />
       </View>
       {!editing ? (
         <>
@@ -436,12 +439,14 @@ function LocatedSector({
 }: {
   located: { state: 'idle' | 'locating' | 'error' | 'outside' } | { state: 'found'; sector: Pick<Sector, 'name' | 'district'> };
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   switch (located.state) {
     case 'found':
       return (
         <View style={styles.sector} accessibilityLiveRegion="polite">
-          <Ionicons name="location" size={18} color={Colors.brand} />
+          <Ionicons name="location" size={18} color={colors.primary} />
           <View style={styles.fill}>
             <Label style={styles.bold}>
               {t('sell.sectorFound', { sector: located.sector.name, district: located.sector.district })}
@@ -474,14 +479,15 @@ function PhotoAction({
   label: string;
   onPress: () => void;
 }) {
+  const colors = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6}>
-      <Ionicons name={icon} size={18} color={Colors.white} />
+      <Ionicons name={icon} size={18} color={colors.onPrimary} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   form: { gap: Spacing.sm },
   fill: { flex: 1 },
   row: { flexDirection: 'row', gap: Spacing.sm },
@@ -492,30 +498,30 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     padding: Spacing.sm,
     borderRadius: Radius.sm,
-    backgroundColor: Colors.brandSoft,
+    backgroundColor: c.primarySoft,
   },
-  link: { color: Colors.brand, fontWeight: '600' },
+  link: { color: c.primary, fontWeight: '600' },
   multiline: { minHeight: 110, textAlignVertical: 'top', paddingTop: Spacing.sm },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   photoCell: { width: 104, height: 104, borderRadius: Radius.sm, overflow: 'hidden' },
-  photo: { width: '100%', height: '100%', backgroundColor: Colors.surface },
+  photo: { width: '100%', height: '100%', backgroundColor: c.muted },
   cover: {
     position: 'absolute',
     top: 4,
     left: 4,
-    backgroundColor: Colors.brand,
+    backgroundColor: c.primary,
     borderRadius: Radius.pill,
     paddingHorizontal: 6,
   },
-  coverText: { color: Colors.white, fontSize: 11, fontWeight: '700' },
+  coverText: { color: c.onPrimary, fontSize: 11, fontWeight: '700' },
   photoOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: Colors.overlay,
+    backgroundColor: c.overlay,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  progress: { color: Colors.white, fontWeight: '700' },
+  progress: { color: c.onPrimary, fontWeight: '700' },
   photoActions: {
     position: 'absolute',
     bottom: 0,
@@ -524,6 +530,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingVertical: 3,
-    backgroundColor: Colors.overlay,
+    backgroundColor: c.overlay,
   },
-});
+}));

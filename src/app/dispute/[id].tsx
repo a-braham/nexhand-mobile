@@ -7,7 +7,7 @@ import { Badge, ErrorView, ListRow, LoadingView, Notice } from '@/components/com
 import { EvidencePhotos } from '@/components/evidence-photos';
 import { decisionText } from '@/components/order-bits';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useUser } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
@@ -15,11 +15,13 @@ import { useI18n } from '@/lib/i18n';
 import { disputesApi, ordersApi } from '@/lib/orders';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Dispute, Order } from '@/lib/types';
+import { makeStyles } from '@/lib/theme';
 
 const MAX_BODY = 2000;
 
 /** A dispute: what was reported, the thread with the other party and the arbiter, the decision. */
 export default function DisputeScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useUser();
   const { t, locale } = useI18n();
@@ -179,6 +181,7 @@ export default function DisputeScreen() {
 }
 
 function PhotoRow({ photos }: { photos: string[] }) {
+  const styles = useStyles();
   if (!photos.length) return null;
   return (
     <View style={styles.photos}>
@@ -189,19 +192,19 @@ function PhotoRow({ photos }: { photos: string[] }) {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   bold: { fontWeight: '600' },
   small: { fontSize: 12 },
-  opening: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
+  opening: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: c.muted },
   message: { gap: Spacing.xs, padding: Spacing.sm, borderRadius: Radius.md, maxWidth: '92%' },
-  mine: { alignSelf: 'flex-end', backgroundColor: Colors.brandSoft },
-  theirs: { alignSelf: 'flex-start', backgroundColor: Colors.surface },
-  arbiter: { alignSelf: 'stretch', maxWidth: '100%', backgroundColor: Colors.infoSoft },
+  mine: { alignSelf: 'flex-end', backgroundColor: c.primarySoft },
+  theirs: { alignSelf: 'flex-start', backgroundColor: c.muted },
+  arbiter: { alignSelf: 'stretch', maxWidth: '100%', backgroundColor: c.infoSoft },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
-  photo: { width: 72, height: 72, borderRadius: Radius.sm, backgroundColor: Colors.border },
-  composer: { gap: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, paddingTop: Spacing.md },
+  photo: { width: 72, height: 72, borderRadius: Radius.sm, backgroundColor: c.border },
+  composer: { gap: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, paddingTop: Spacing.md },
   input: { minHeight: 80, textAlignVertical: 'top', paddingTop: Spacing.sm },
-});
+}));

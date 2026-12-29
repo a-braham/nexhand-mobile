@@ -3,17 +3,18 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ListRow } from '@/components/common';
 import { LoginPrompt } from '@/components/login-prompt';
 import { Button, Input, Label, Screen } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useAuth, useUser } from '@/lib/auth';
 import { LOCALES, useI18n } from '@/lib/i18n';
 import { formatPhone } from '@/lib/phone';
 import type { Locale } from '@/lib/types';
 import { compressPhoto, uploadImage } from '@/lib/upload';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export default function ProfileScreen() {
   const { user } = useAuth();
@@ -21,6 +22,7 @@ export default function ProfileScreen() {
 }
 
 function LanguagePicker({ value, onChange }: { value: Locale; onChange: (locale: Locale) => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.segment}>
       {LOCALES.map((option) => {
@@ -41,6 +43,7 @@ function LanguagePicker({ value, onChange }: { value: Locale; onChange: (locale:
 }
 
 function GuestProfile() {
+  const styles = useStyles();
   const { t, locale, setLocale } = useI18n();
   return (
     <LoginPrompt icon="person-circle-outline" title={t('tabs.profile')} body={t('auth.toProfile')}>
@@ -53,6 +56,8 @@ function GuestProfile() {
 }
 
 function MemberProfile() {
+  const colors = useColors();
+  const styles = useStyles();
   const user = useUser();
   const { updateMe, logOut } = useAuth();
   const { t, setLocale } = useI18n();
@@ -127,7 +132,7 @@ function MemberProfile() {
             <Image source={{ uri: user.avatar_url }} style={styles.avatar} contentFit="cover" />
           ) : (
             <View style={[styles.avatar, styles.avatarEmpty]}>
-              <Ionicons name="person" size={40} color={Colors.textSecondary} />
+              <Ionicons name="person" size={40} color={colors.inkMuted} />
             </View>
           )}
         </Pressable>
@@ -217,20 +222,20 @@ function MemberProfile() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   header: { alignItems: 'center', gap: Spacing.xs, marginBottom: Spacing.md },
   avatar: { width: 96, height: 96, borderRadius: 48 },
-  avatarEmpty: { backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
+  avatarEmpty: { backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' },
   segment: {
     flexDirection: 'row',
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
     borderRadius: Radius.md,
     padding: Spacing.xs,
     gap: Spacing.xs,
   },
   segmentItem: { flex: 1, alignItems: 'center', paddingVertical: Spacing.sm, borderRadius: Radius.sm },
-  segmentSelected: { backgroundColor: Colors.brand },
-  segmentTextSelected: { color: Colors.white, fontWeight: '600' },
+  segmentSelected: { backgroundColor: c.primary },
+  segmentTextSelected: { color: c.onPrimary, fontWeight: '600' },
   spacer: { height: Spacing.lg },
   guestLanguage: { alignSelf: 'stretch', gap: Spacing.sm, marginTop: Spacing.lg },
-});
+}));

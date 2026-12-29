@@ -6,13 +6,14 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { ErrorView, LoadingView, Notice } from '@/components/common';
 import { KycDocField, useKycDocs, type KycDocSpec } from '@/components/kyc-docs';
 import { Button, Label } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useAuth, useUser } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { marketErrorMessage, verificationApi } from '@/lib/markets';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Verification } from '@/lib/types';
+import { useColors } from '@/lib/theme';
 
 type DocKey = 'id_front' | 'id_back' | 'selfie';
 
@@ -29,6 +30,7 @@ const DOCS: KycDocSpec<DocKey>[] = [
  * `verification.*` notifications refresh it and the roles in the session.
  */
 export default function VerificationScreen() {
+  const colors = useColors();
   const { t, locale } = useI18n();
   const me = useUser();
   const { refreshUser } = useAuth();
@@ -115,7 +117,7 @@ export default function VerificationScreen() {
       {status === 'approved' ? (
         <Notice tone="success">
           <View style={styles.titleRow}>
-            <Ionicons name="checkmark-circle" size={22} color={Colors.brand} />
+            <Ionicons name="checkmark-circle" size={22} color={colors.primary} />
             <Label variant="subtitle">{t('verification.approvedTitle')}</Label>
           </View>
           <Label>{t('verification.approvedBody')}</Label>

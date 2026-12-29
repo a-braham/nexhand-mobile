@@ -1,11 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { EmptyView, ErrorView, ListRow, LoadingView, Notice } from '@/components/common';
 import { PayoutStatusBadge } from '@/components/order-bits';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatRwf } from '@/lib/format';
 import { useI18n, type MessageKey } from '@/lib/i18n';
@@ -13,9 +13,11 @@ import { payoutsApi } from '@/lib/orders';
 import { formatPhone } from '@/lib/phone';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Payout, PayoutMethod } from '@/lib/types';
+import { makeStyles } from '@/lib/theme';
 
 /** Profile → Payouts: the MoMo number sales and refunds go to, and my payouts. */
 export default function PayoutsScreen() {
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const [method, setMethod] = useState<PayoutMethod | null>(null);
   const [payouts, setPayouts] = useState<Payout[] | null>(null);
@@ -168,10 +170,10 @@ const PAYOUT_KIND: Record<string, MessageKey> = {
   deposit: 'payouts.kindDeposit',
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xl },
   form: { gap: Spacing.sm },
   row: { flexDirection: 'row', gap: Spacing.sm },
   fill: { flex: 1 },
-  small: { fontSize: 13, color: Colors.textSecondary },
-});
+  small: { fontSize: 13, color: c.inkMuted },
+}));

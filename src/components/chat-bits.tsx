@@ -6,11 +6,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { offerIsOpen } from '@/lib/chat';
 import { formatDateTime, formatRwf, formatTime } from '@/lib/format';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import type { ItemLite, Message, Offer, OfferStatus } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const OFFER_TONE: Record<OfferStatus, 'neutral' | 'brand' | 'warning' | 'danger' | 'info'> = {
   pending: 'warning',
@@ -54,6 +55,7 @@ export function previewText(
 }
 
 export function SystemLine({ message }: { message: Message }) {
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={styles.system}>
@@ -75,6 +77,7 @@ export function TextBubble({
   receipt?: 'sent' | 'seen' | null;
   onLongPress?: () => void;
 }) {
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={[styles.row, mine ? styles.rowMine : styles.rowTheirs]}>
@@ -112,6 +115,8 @@ export function OfferCard({
   onDecline: (offer: Offer) => void;
   onWithdraw: (offer: Offer) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const offer = message.offer;
   if (!offer) return <TextBubble message={message} mine={mine} />;
@@ -121,7 +126,7 @@ export function OfferCard({
     <View style={[styles.row, mine ? styles.rowMine : styles.rowTheirs]}>
       <View style={styles.offer} accessibilityLabel={t('chat.offerCard', { amount: formatRwf(offer.amount_rwf) })}>
         <View style={styles.offerHead}>
-          <Ionicons name="pricetag-outline" size={16} color={Colors.brandDark} />
+          <Ionicons name="pricetag-outline" size={16} color={colors.primaryStrong} />
           <Label variant="label">{mine ? t('chat.yourOffer') : t('chat.theirOffer')}</Label>
         </View>
         <Label style={styles.offerAmount}>{formatRwf(offer.amount_rwf)}</Label>
@@ -174,6 +179,8 @@ export function ItemBar({
   action?: ReactNode;
   onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={styles.itemBar}>
@@ -182,7 +189,7 @@ export function ItemBar({
           <Image source={{ uri: item.photo_url }} style={styles.itemPhoto} contentFit="cover" />
         ) : (
           <View style={[styles.itemPhoto, styles.itemPhotoEmpty]}>
-            <Ionicons name="image-outline" size={20} color={Colors.textSecondary} />
+            <Ionicons name="image-outline" size={20} color={colors.inkMuted} />
           </View>
         )}
         <View style={styles.fill}>
@@ -211,7 +218,7 @@ export function ItemBar({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   fill: { flex: 1 },
   bold: { fontWeight: '600' },
   small: { fontSize: 13 },
@@ -219,27 +226,27 @@ const styles = StyleSheet.create({
   rowMine: { alignSelf: 'flex-end', alignItems: 'flex-end' },
   rowTheirs: { alignSelf: 'flex-start', alignItems: 'flex-start' },
   bubble: { borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, gap: 2 },
-  bubbleMine: { backgroundColor: Colors.brand },
-  bubbleTheirs: { backgroundColor: Colors.surface },
-  textMine: { color: Colors.white },
-  time: { fontSize: 11, color: Colors.textSecondary, alignSelf: 'flex-end' },
-  timeMine: { color: Colors.brandSoft },
+  bubbleMine: { backgroundColor: c.primary },
+  bubbleTheirs: { backgroundColor: c.muted },
+  textMine: { color: c.onPrimary },
+  time: { fontSize: 11, color: c.inkMuted, alignSelf: 'flex-end' },
+  timeMine: { color: c.primarySoft },
   receipt: { fontSize: 12, marginTop: 2 },
   system: { alignSelf: 'center', marginVertical: Spacing.sm, paddingHorizontal: Spacing.md },
   systemText: { fontSize: 13, textAlign: 'center' },
   offer: {
     borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: Colors.brand,
-    backgroundColor: Colors.background,
+    borderColor: c.primary,
+    backgroundColor: c.surface,
     padding: Spacing.md,
     gap: Spacing.xs,
     minWidth: 230,
   },
   offerHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-  offerAmount: { fontSize: 22, fontWeight: '700', color: Colors.text },
+  offerAmount: { fontSize: 22, fontWeight: '700', color: c.ink },
   offerStatus: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  agreed: { color: Colors.brandDark, fontWeight: '600' },
+  agreed: { color: c.primaryStrong, fontWeight: '600' },
   offerActions: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.xs },
   itemBar: {
     flexDirection: 'row',
@@ -248,12 +255,12 @@ const styles = StyleSheet.create({
     padding: Spacing.sm,
     paddingHorizontal: Spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
-    backgroundColor: Colors.background,
+    borderBottomColor: c.border,
+    backgroundColor: c.surface,
   },
   itemMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  itemPhoto: { width: 48, height: 48, borderRadius: Radius.sm, backgroundColor: Colors.surface },
+  itemPhoto: { width: 48, height: 48, borderRadius: Radius.sm, backgroundColor: c.muted },
   itemPhotoEmpty: { alignItems: 'center', justifyContent: 'center' },
-  agreedLine: { color: Colors.brandDark, fontWeight: '600' },
+  agreedLine: { color: c.primaryStrong, fontWeight: '600' },
   struck: { textDecorationLine: 'line-through', fontSize: 13 },
-});
+}));

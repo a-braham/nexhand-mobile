@@ -6,13 +6,14 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { EmptyView, ErrorView, ItemStatusBadge, LoadingView, Notice } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { bookingErrorMessage, bookingsApi } from '@/lib/bookings';
 import { attachReason, eventErrorMessage, eventsApi } from '@/lib/events';
 import { formatRwf } from '@/lib/format';
 import { marketErrorMessage, stallsApi } from '@/lib/markets';
 import { useI18n } from '@/lib/i18n';
 import type { AttachFailure, Item } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /**
  * Pick my items to bring to a yard sale (`GET /v1/me/items`: draft, active, expired →
@@ -22,6 +23,8 @@ import type { AttachFailure, Item } from '@/lib/types';
  * the API refuses are listed with the reason (`failed`).
  */
 export default function AttachItemsScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { eventId, bookingId, stallId } = useLocalSearchParams<{ eventId: string; bookingId?: string; stallId?: string }>();
   const { t } = useI18n();
   const [items, setItems] = useState<Item[] | null>(null);
@@ -125,7 +128,7 @@ export default function AttachItemsScreen() {
               <Ionicons
                 name={checked ? 'checkbox' : 'square-outline'}
                 size={22}
-                color={checked ? Colors.brand : Colors.textSecondary}
+                color={checked ? colors.primary : colors.inkMuted}
               />
               {item.photos[0] ? (
                 <Image source={{ uri: item.photos[0].url }} style={styles.thumb} contentFit="cover" />
@@ -162,8 +165,8 @@ export default function AttachItemsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   list: { padding: Spacing.md, flexGrow: 1 },
   header: { gap: Spacing.sm, marginBottom: Spacing.sm },
   bold: { fontWeight: '600' },
@@ -174,15 +177,15 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingVertical: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.5 },
-  thumb: { width: 56, height: 56, borderRadius: Radius.sm, backgroundColor: Colors.surface },
+  thumb: { width: 56, height: 56, borderRadius: Radius.sm, backgroundColor: c.muted },
   footer: {
     padding: Spacing.md,
     gap: Spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
+    borderTopColor: c.border,
   },
-});
+}));

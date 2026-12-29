@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Vie
 
 import { Badge, EmptyView, ErrorView, IconButton } from '@/components/common';
 import { Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
 import { useFavorites } from '@/lib/favorites';
@@ -13,9 +13,12 @@ import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { favorites as favoritesApi } from '@/lib/listings';
 import type { FavoriteCard } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Profile → Saved (`GET /v1/me/favorites`). */
 export default function SavedScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const favorites = useFavorites();
   const [items, setItems] = useState<FavoriteCard[] | null>(null);
@@ -69,7 +72,7 @@ export default function SavedScreen() {
         items ? (
           <EmptyView icon="heart-outline" title={t('saved.empty')} body={t('saved.emptyHint')} />
         ) : (
-          <ActivityIndicator color={Colors.brand} style={styles.loading} />
+          <ActivityIndicator color={colors.primary} style={styles.loading} />
         )
       }
       renderItem={({ item }) => (
@@ -95,15 +98,15 @@ export default function SavedScreen() {
             </View>
           </Pressable>
           {/* Sibling, not child: nested buttons are invalid HTML on web. */}
-          <IconButton icon="heart" color={Colors.danger} label={t('item.unsave')} onPress={() => unsave(item.item_id)} />
+          <IconButton icon="heart" color={colors.danger} label={t('item.unsave')} onPress={() => unsave(item.item_id)} />
         </View>
       )}
     />
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   list: { padding: Spacing.md, flexGrow: 1 },
   loading: { marginVertical: Spacing.lg },
   row: {
@@ -112,11 +115,11 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingVertical: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   pressed: { opacity: 0.7 },
-  thumb: { width: 64, height: 64, borderRadius: Radius.sm, backgroundColor: Colors.surface },
+  thumb: { width: 64, height: 64, borderRadius: Radius.sm, backgroundColor: c.muted },
   text: { flex: 1, gap: 4 },
   bold: { fontWeight: '600' },
-});
+}));

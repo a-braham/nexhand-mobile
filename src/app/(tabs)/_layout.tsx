@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 
-import { Colors } from '@/constants/theme';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import { useRealtime } from '@/lib/realtime';
+import { useColors } from '@/lib/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -18,14 +18,15 @@ const TABS: { name: string; title: MessageKey; icon: IconName }[] = [
 ];
 
 export default function TabsLayout() {
+  const colors = useColors();
   const { t } = useI18n();
   const { unreadMessages } = useRealtime();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: Colors.brand,
-        tabBarInactiveTintColor: Colors.textSecondary,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.inkMuted,
       }}>
       {TABS.map((tab) => (
         <Tabs.Screen

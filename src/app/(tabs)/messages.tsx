@@ -10,7 +10,7 @@ import { EmptyView, ErrorView, IconButton } from '@/components/common';
 import { LoginPrompt } from '@/components/login-prompt';
 import { CountBadge, NotificationBell } from '@/components/notification-bell';
 import { Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { conversations } from '@/lib/chat';
 import { errorMessage } from '@/lib/errors';
@@ -18,6 +18,7 @@ import { formatStamp } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { useRealtime, useRealtimeEvent } from '@/lib/realtime';
 import type { Conversation } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Messages tab: my conversations, most recent first, with unread counts. */
 export default function MessagesScreen() {
@@ -30,6 +31,8 @@ export default function MessagesScreen() {
 }
 
 function Inbox() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const { user } = useAuth();
   const { refreshCounts } = useRealtime();
@@ -98,10 +101,10 @@ function Inbox() {
           items ? (
             <EmptyView icon="chatbubbles-outline" title={t('inbox.empty')} body={t('inbox.emptyHint')} />
           ) : (
-            <ActivityIndicator style={styles.loading} color={Colors.brand} />
+            <ActivityIndicator style={styles.loading} color={colors.primary} />
           )
         }
-        ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} /> : undefined}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} /> : undefined}
         renderItem={({ item: c }) => {
           const last = c.last_message;
           const preview = last ? previewText(t, last, last.sender_id === user?.id) : '';
@@ -116,7 +119,7 @@ function Inbox() {
                 <Image source={{ uri: c.item.photo_url }} style={styles.photo} contentFit="cover" />
               ) : (
                 <View style={[styles.photo, styles.photoEmpty]}>
-                  <Ionicons name="image-outline" size={20} color={Colors.textSecondary} />
+                  <Ionicons name="image-outline" size={20} color={colors.inkMuted} />
                 </View>
               )}
               <View style={styles.text}>
@@ -164,8 +167,8 @@ function Inbox() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -181,10 +184,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   pressed: { opacity: 0.6 },
-  photo: { width: 56, height: 56, borderRadius: Radius.sm, backgroundColor: Colors.surface },
+  photo: { width: 56, height: 56, borderRadius: Radius.sm, backgroundColor: c.muted },
   photoEmpty: { alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 2 },
   top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
@@ -192,6 +195,6 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
   stamp: { fontSize: 12 },
   title: { fontSize: 13 },
-  preview: { flex: 1, fontSize: 14, color: Colors.textSecondary },
+  preview: { flex: 1, fontSize: 14, color: c.inkMuted },
   unreadWrap: { width: 22, height: 18 },
-});
+}));

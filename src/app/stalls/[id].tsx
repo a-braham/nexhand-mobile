@@ -8,7 +8,7 @@ import { Badge, ErrorView, ItemStatusBadge, LoadingView, Notice } from '@/compon
 import { MarketRule, StallStatusBadge } from '@/components/market-bits';
 import { Countdown } from '@/components/order-bits';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useUser } from '@/lib/auth';
 import { confirm } from '@/lib/dialog';
@@ -18,6 +18,7 @@ import { useI18n } from '@/lib/i18n';
 import { formatDay, marketErrorMessage, stallReasonText, stallsApi } from '@/lib/markets';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Item, Stall, StallPeriod } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const PERIOD_TONE: Record<StallPeriod['status'], 'neutral' | 'brand' | 'warning' | 'info'> = {
   pending: 'warning',
@@ -36,6 +37,8 @@ const PERIOD_TONE: Record<StallPeriod['status'], 'neutral' | 'brand' | 'warning'
  * `stall.updated` refreshes.
  */
 export default function StallScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const me = useUser();
@@ -202,7 +205,7 @@ export default function StallScreen() {
           <Image source={{ uri: stall.market.cover_url }} style={styles.thumb} contentFit="cover" />
         ) : (
           <View style={[styles.thumb, styles.empty]}>
-            <Ionicons name="storefront-outline" size={22} color={Colors.textSecondary} />
+            <Ionicons name="storefront-outline" size={22} color={colors.inkMuted} />
           </View>
         )}
         <View style={styles.fill}>
@@ -215,7 +218,7 @@ export default function StallScreen() {
             </Label>
           ) : null}
         </View>
-        <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+        <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
       </Pressable>
       <MarketRule recurrence={stall.market.recurrence} nextDay={stall.market.status === 'published' ? stall.market.next_day : null} />
 
@@ -237,7 +240,7 @@ export default function StallScreen() {
             <Image source={{ uri: stall.vendor.avatar_url }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatar, styles.empty]}>
-              <Ionicons name="person" size={20} color={Colors.textSecondary} />
+              <Ionicons name="person" size={20} color={colors.inkMuted} />
             </View>
           )}
           <View style={styles.fill}>
@@ -247,7 +250,7 @@ export default function StallScreen() {
               {t('booking.itemCount', { count: stall.item_count })}
             </Label>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+          <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
         </Pressable>
       ) : null}
 
@@ -467,6 +470,7 @@ export default function StallScreen() {
 }
 
 function Line({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.line}>
       <Label style={[styles.fill, bold && styles.bold]}>{label}</Label>
@@ -475,7 +479,7 @@ function Line({ label, value, bold }: { label: string; value: string; bold?: boo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
   fill: { flex: 1 },
   bold: { fontWeight: '600' },
@@ -487,13 +491,13 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     padding: Spacing.sm,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
   },
   thumb: { width: 56, height: 56, borderRadius: Radius.sm },
   avatar: { width: 44, height: 44, borderRadius: 22 },
-  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.background },
+  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  box: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
+  box: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: c.border },
   line: { flexDirection: 'row', alignItems: 'center' },
   section: { gap: Spacing.sm },
   period: {
@@ -502,7 +506,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingVertical: Spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   itemRow: {
     flexDirection: 'row',
@@ -510,7 +514,7 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingVertical: Spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
-  itemThumb: { width: 48, height: 48, borderRadius: Radius.sm, backgroundColor: Colors.surface },
-});
+  itemThumb: { width: 48, height: 48, borderRadius: Radius.sm, backgroundColor: c.muted },
+}));

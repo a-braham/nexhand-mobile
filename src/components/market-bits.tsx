@@ -6,12 +6,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { formatSession } from '@/lib/events';
 import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { formatDay, formatRecurrence, type MarketDay } from '@/lib/markets';
 import type { EventHost, Recurrence, Stall, StallStatus, TableType, Vendor } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Tone = 'neutral' | 'brand' | 'warning' | 'danger' | 'info';
 
@@ -38,18 +39,20 @@ export function MarketRule({
   recurrence: Recurrence | null | undefined;
   nextDay?: { starts_at: string | number; ends_at: string | number } | null;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={styles.rule}>
       {recurrence ? (
         <View style={styles.ruleRow}>
-          <Ionicons name="repeat" size={16} color={Colors.brand} />
+          <Ionicons name="repeat" size={16} color={colors.primary} />
           <Label style={styles.fill}>{formatRecurrence(t, recurrence)}</Label>
         </View>
       ) : null}
       {nextDay ? (
         <View style={styles.ruleRow}>
-          <Ionicons name="calendar-outline" size={16} color={Colors.brand} />
+          <Ionicons name="calendar-outline" size={16} color={colors.primary} />
           <Label style={[styles.fill, styles.bold]}>{t('market.nextDay', { day: formatSession(t, nextDay) })}</Label>
         </View>
       ) : null}
@@ -70,6 +73,8 @@ export function MarketDays({
   onCancel?: (day: MarketDay) => void;
   cancelling?: string | null;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   if (days.length === 0) return <Label variant="muted">{t('market.noDays')}</Label>;
   return (
@@ -79,7 +84,7 @@ export function MarketDays({
           <Ionicons
             name={day.cancelled ? 'close-circle-outline' : 'calendar-outline'}
             size={16}
-            color={day.cancelled ? Colors.danger : Colors.textSecondary}
+            color={day.cancelled ? colors.danger : colors.inkMuted}
           />
           <Label style={[styles.fill, day.cancelled && styles.struck]} numberOfLines={1}>
             {day.session ? formatSession(t, day.session) : formatDay(t, day.date)}
@@ -111,6 +116,7 @@ export function StallTypeRow({
   canTake: boolean;
   taking?: boolean;
 }) {
+  const styles = useStyles();
   const { t } = useI18n();
   const full = table.available <= 0;
   return (
@@ -130,18 +136,22 @@ export function StallTypeRow({
 }
 
 function Avatar({ user, size = 44 }: { user: EventHost; size?: number }) {
+  const colors = useColors();
+  const styles = useStyles();
   const style = { width: size, height: size, borderRadius: size / 2 };
   return user.avatar_url ? (
     <Image source={{ uri: user.avatar_url }} style={style} contentFit="cover" />
   ) : (
     <View style={[style, styles.empty]}>
-      <Ionicons name="person" size={size / 2} color={Colors.textSecondary} />
+      <Ionicons name="person" size={size / 2} color={colors.inkMuted} />
     </View>
   );
 }
 
 /** A vendor at a market: opens their storefront when it's public, else their profile. */
 export function VendorRow({ vendor }: { vendor: Vendor }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const open = () =>
     vendor.storefront_slug
@@ -155,14 +165,14 @@ export function VendorRow({ vendor }: { vendor: Vendor }) {
           <Label style={styles.bold} numberOfLines={1}>
             {vendor.user.name || t('chat.someone')}
           </Label>
-          {vendor.user.verified ? <Ionicons name="checkmark-circle" size={16} color={Colors.brand} /> : null}
+          {vendor.user.verified ? <Ionicons name="checkmark-circle" size={16} color={colors.primary} /> : null}
         </View>
         <Label variant="muted" style={styles.small} numberOfLines={1}>
           {vendor.stall_type}
           {vendor.storefront_slug ? ` · ${t('storefront.visit')}` : ''}
         </Label>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+      <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
     </Pressable>
   );
 }
@@ -184,6 +194,8 @@ export function StallRow({
   onApprove?: () => void;
   approving?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const title = side === 'vendor' ? stall.market.title : stall.vendor.name || t('chat.someone');
   const paid = stall.paid_through ? ` · ${t('stall.paidThroughShort', { date: formatDay(t, stall.paid_through) })}` : '';
@@ -198,7 +210,7 @@ export function StallRow({
           <Image source={{ uri: stall.market.cover_url }} style={styles.thumb} contentFit="cover" />
         ) : (
           <View style={[styles.thumb, styles.empty]}>
-            <Ionicons name="storefront-outline" size={22} color={Colors.textSecondary} />
+            <Ionicons name="storefront-outline" size={22} color={colors.inkMuted} />
           </View>
         )
       ) : (
@@ -221,17 +233,17 @@ export function StallRow({
           <Button title={t('organizer.approve')} onPress={onApprove} loading={approving} />
         </View>
       ) : (
-        <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+        <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
       )}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   fill: { flex: 1 },
   bold: { fontWeight: '600' },
   small: { fontSize: 13 },
-  struck: { textDecorationLine: 'line-through', color: Colors.textSecondary },
+  struck: { textDecorationLine: 'line-through', color: c.inkMuted },
   pressed: { opacity: 0.7 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginTop: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
@@ -245,11 +257,11 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingVertical: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   thumb: { width: 64, height: 64, borderRadius: Radius.sm },
-  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
+  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.muted },
   approve: { minWidth: 100 },
-  table: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
+  table: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: c.muted },
   tableHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-});
+}));

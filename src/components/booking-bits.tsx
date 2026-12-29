@@ -6,11 +6,12 @@ import QRCode from 'react-native-qrcode-svg';
 
 import { Badge } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { formatKigaliDay } from '@/lib/events';
 import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import type { Booking, BookingStatus, TableType } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Tone = 'neutral' | 'brand' | 'warning' | 'danger' | 'info';
 
@@ -46,6 +47,8 @@ export function BookingRow({
   onApprove?: () => void;
   approving?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const photo = side === 'seller' ? booking.event.venue?.photos[0] : booking.seller.avatar_url;
   const title =
@@ -63,7 +66,7 @@ export function BookingRow({
         <Image source={{ uri: photo }} style={side === 'seller' ? styles.thumb : styles.avatar} contentFit="cover" />
       ) : (
         <View style={[side === 'seller' ? styles.thumb : styles.avatar, styles.empty]}>
-          <Ionicons name={side === 'seller' ? 'grid-outline' : 'person'} size={22} color={Colors.textSecondary} />
+          <Ionicons name={side === 'seller' ? 'grid-outline' : 'person'} size={22} color={colors.inkMuted} />
         </View>
       )}
       <View style={styles.fill}>
@@ -83,7 +86,7 @@ export function BookingRow({
           <Button title={t('organizer.approve')} onPress={onApprove} loading={approving} />
         </View>
       ) : (
-        <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+        <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
       )}
     </Pressable>
   );
@@ -91,12 +94,14 @@ export function BookingRow({
 
 /** The seller's check-in pass: the QR the organizer scans and the 6-digit code to read out. */
 export function CheckInPass({ qr, code }: { qr: string; code: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={styles.pass}>
       <Label variant="subtitle">{t('booking.checkInTitle')}</Label>
       <View style={styles.qr} accessible accessibilityLabel={t('booking.qrLabel')}>
-        <QRCode value={qr} size={220} color={Colors.text} backgroundColor={Colors.white} quietZone={12} />
+        <QRCode value={qr} size={220} color={colors.qrDark} backgroundColor={colors.qrLight} quietZone={12} />
       </View>
       <Label variant="label">{t('booking.codeLabel')}</Label>
       <Label style={styles.code} accessibilityLabel={code.split('').join(' ')}>
@@ -121,6 +126,7 @@ export function TableTypeRow({
   canBook: boolean;
   booking?: boolean;
 }) {
+  const styles = useStyles();
   const { t } = useI18n();
   const soldOut = table.available <= 0;
   return (
@@ -144,7 +150,7 @@ export function TableTypeRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   fill: { flex: 1 },
   bold: { fontWeight: '600' },
   small: { fontSize: 13 },
@@ -157,11 +163,11 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingVertical: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   thumb: { width: 64, height: 64, borderRadius: Radius.sm },
   avatar: { width: 48, height: 48, borderRadius: 24 },
-  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
+  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.muted },
   approve: { minWidth: 100 },
   pass: {
     alignItems: 'center',
@@ -169,15 +175,15 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     borderRadius: Radius.md,
     borderWidth: 2,
-    borderColor: Colors.brand,
+    borderColor: c.primary,
   },
-  qr: { padding: Spacing.sm, backgroundColor: Colors.white, borderRadius: Radius.sm },
-  code: { fontSize: 36, fontWeight: '700', letterSpacing: 6, color: Colors.text },
+  qr: { padding: Spacing.sm, backgroundColor: c.qrLight, borderRadius: Radius.sm },
+  code: { fontSize: 36, fontWeight: '700', letterSpacing: 6, color: c.ink },
   table: {
     gap: Spacing.xs,
     padding: Spacing.md,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
   },
   tableHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-});
+}));

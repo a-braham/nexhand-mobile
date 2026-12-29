@@ -6,13 +6,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import { uploadKycDocument } from '@/lib/upload';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export type KycDoc = { uri: string; key: string | null; uploading: boolean; error: string | null };
 export type KycDocSpec<K extends string> = { key: K; required: boolean; label: MessageKey; hint: MessageKey; front?: boolean };
@@ -76,6 +77,8 @@ export function KycDocField<K extends string>({
   doc: KycDoc | undefined;
   onPick: (useCamera: boolean) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={styles.doc}>
@@ -84,7 +87,7 @@ export function KycDocField<K extends string>({
           <Image source={{ uri: doc.uri }} style={styles.thumb} contentFit="cover" />
         ) : (
           <View style={[styles.thumb, styles.empty]}>
-            <Ionicons name={spec.front ? 'person-outline' : 'document-outline'} size={22} color={Colors.textSecondary} />
+            <Ionicons name={spec.front ? 'person-outline' : 'document-outline'} size={22} color={colors.inkMuted} />
           </View>
         )}
         <View style={styles.fill}>
@@ -95,7 +98,7 @@ export function KycDocField<K extends string>({
           <Label variant="muted" style={styles.small}>
             {t(spec.hint)}
           </Label>
-          {doc?.uploading ? <ActivityIndicator color={Colors.brand} style={styles.left} /> : null}
+          {doc?.uploading ? <ActivityIndicator color={colors.primary} style={styles.left} /> : null}
           {doc?.key ? <Label style={[styles.small, styles.ok]}>{t('apply.uploaded')}</Label> : null}
           {doc?.error ? <Label variant="error">{doc.error}</Label> : null}
         </View>
@@ -114,15 +117,15 @@ export function KycDocField<K extends string>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   fill: { flex: 1 },
   bold: { fontWeight: '600' },
   small: { fontSize: 13 },
-  ok: { color: Colors.brand, fontWeight: '600' },
+  ok: { color: c.primary, fontWeight: '600' },
   left: { alignSelf: 'flex-start' },
-  doc: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
+  doc: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: c.muted },
   docHead: { flexDirection: 'row', gap: Spacing.md },
   thumb: { width: 64, height: 64, borderRadius: Radius.sm },
-  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.background },
+  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface },
   row: { flexDirection: 'row', gap: Spacing.sm },
-});
+}));

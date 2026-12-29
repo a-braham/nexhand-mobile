@@ -7,13 +7,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 
 import { Notice } from '@/components/common';
 import { LocationPicker } from '@/components/location-picker';
 import { ScheduleEditor } from '@/components/schedule-editor';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { locateSector, usePricing } from '@/lib/catalog';
 import { errorMessage } from '@/lib/errors';
@@ -22,6 +22,7 @@ import { useI18n } from '@/lib/i18n';
 import { currentPosition, LocationDeniedError } from '@/lib/location';
 import type { EventSession, LatLng, SaleEvent, Sector } from '@/lib/types';
 import { compressPhoto, uploadImage } from '@/lib/upload';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export type EventFormValues = {
   title: string;
@@ -58,6 +59,8 @@ export function EventForm({
   footer?: ReactNode;
   onSubmit: (values: EventFormValues) => Promise<void>;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const pricing = usePricing();
   const maxDays = pricing.data?.yard_sale.max_days ?? DEFAULT_MAX_DAYS;
@@ -191,13 +194,13 @@ export function EventForm({
           <Image source={{ uri: coverPreview }} style={styles.cover} contentFit="cover" />
           {uploading ? (
             <View style={styles.coverBusy}>
-              <ActivityIndicator color={Colors.white} />
+              <ActivityIndicator color={colors.onPrimary} />
             </View>
           ) : null}
         </View>
       ) : (
         <View style={[styles.cover, styles.noCover]}>
-          <Ionicons name="image-outline" size={32} color={Colors.textSecondary} />
+          <Ionicons name="image-outline" size={32} color={colors.inkMuted} />
         </View>
       )}
       <View style={styles.row}>
@@ -279,9 +282,9 @@ export function EventForm({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   form: { gap: Spacing.sm },
-  cover: { width: '100%', aspectRatio: 2, borderRadius: Radius.md, backgroundColor: Colors.surface },
+  cover: { width: '100%', aspectRatio: 2, borderRadius: Radius.md, backgroundColor: c.muted },
   noCover: { alignItems: 'center', justifyContent: 'center' },
   coverBusy: {
     position: 'absolute',
@@ -292,9 +295,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.md,
-    backgroundColor: Colors.overlay,
+    backgroundColor: c.overlay,
   },
   row: { flexDirection: 'row', gap: Spacing.sm },
   fill: { flex: 1 },
   multiline: { minHeight: 96, textAlignVertical: 'top', paddingTop: Spacing.sm },
-});
+}));

@@ -4,12 +4,12 @@ import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, Share, View } from 'react-native';
 
 import { Badge, EmptyView, ErrorView, IconButton, LoadingView } from '@/components/common';
 import { ItemFeed } from '@/components/item-feed';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { notify } from '@/lib/dialog';
@@ -20,6 +20,7 @@ import { marketErrorMessage, storefrontsApi } from '@/lib/markets';
 import { useRequireLogin } from '@/lib/require-login';
 import { EMPTY_FILTERS, quote } from '@/lib/search';
 import type { Storefront } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /**
  * A seller's storefront (API-M5.md §2, `GET /v1/storefronts/{slug}`, login optional; deep link
@@ -27,6 +28,8 @@ import type { Storefront } from '@/lib/types';
  * the markets they're at with the next day, and their live items (Meilisearch `seller.id = "…"`).
  */
 export default function StorefrontScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { t, locale } = useI18n();
   const { user } = useAuth();
@@ -118,7 +121,7 @@ export default function StorefrontScreen() {
           <Image source={{ uri: store.avatar_url }} style={styles.avatar} contentFit="cover" />
         ) : (
           <View style={[styles.avatar, styles.avatarEmpty]}>
-            <Ionicons name="person" size={30} color={Colors.textSecondary} />
+            <Ionicons name="person" size={30} color={colors.inkMuted} />
           </View>
         )}
         <View style={styles.fill}>
@@ -126,7 +129,7 @@ export default function StorefrontScreen() {
             <Label variant="subtitle" style={styles.shrink}>
               {store.name}
             </Label>
-            {store.verified ? <Ionicons name="checkmark-circle" size={18} color={Colors.brand} /> : null}
+            {store.verified ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
           </View>
           {store.verified ? <Badge label={t('verification.badge')} tone="brand" /> : null}
           {store.sector ? (
@@ -172,7 +175,7 @@ export default function StorefrontScreen() {
               accessibilityRole="link"
               onPress={() => router.push({ pathname: '/market/[id]', params: { id: m.event_id } })}
               style={({ pressed }) => [styles.market, pressed && styles.pressed]}>
-              <Ionicons name="storefront-outline" size={20} color={Colors.brand} />
+              <Ionicons name="storefront-outline" size={20} color={colors.primary} />
               <View style={styles.fill}>
                 <Label style={styles.bold} numberOfLines={1}>
                   {m.title}
@@ -186,7 +189,7 @@ export default function StorefrontScreen() {
                   </Label>
                 ) : null}
               </View>
-              <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+              <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
             </Pressable>
           ))}
         </>
@@ -215,20 +218,20 @@ export default function StorefrontScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   shrink: { flexShrink: 1 },
   header: { gap: Spacing.sm, paddingBottom: Spacing.sm },
-  banner: { width: '100%', aspectRatio: 3, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  bannerEmpty: { backgroundColor: Colors.brandSoft },
+  banner: { width: '100%', aspectRatio: 3, borderRadius: Radius.md, backgroundColor: c.muted },
+  bannerEmpty: { backgroundColor: c.primarySoft },
   identity: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-  avatar: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: Colors.background },
-  avatarEmpty: { backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: c.surface },
+  avatarEmpty: { backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' },
   bold: { fontWeight: '600' },
   small: { fontSize: 13 },
   bio: { lineHeight: 22 },
-  link: { color: Colors.brand, fontWeight: '600' },
+  link: { color: c.primary, fontWeight: '600' },
   pressed: { opacity: 0.7 },
   market: {
     flexDirection: 'row',
@@ -236,6 +239,6 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     padding: Spacing.sm,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
   },
-});
+}));

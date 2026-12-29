@@ -9,7 +9,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useBrowse } from '@/lib/browse';
 import { buildIndex, clustersFor, type Region, regionToBox, zoomToDelta } from '@/lib/clusters';
 import { notify } from '@/lib/dialog';
@@ -17,6 +17,7 @@ import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { currentPosition, KIGALI_REGION, LocationDeniedError } from '@/lib/location';
 import { type ItemDocument, searchItemsInBox } from '@/lib/search';
+import { makeStyles, useColors } from '@/lib/theme';
 
 function shortPrice(rwf: number): string {
   if (rwf >= 1_000_000) return `${(rwf / 1_000_000).toFixed(rwf % 1_000_000 ? 1 : 0)}M`;
@@ -25,6 +26,8 @@ function shortPrice(rwf: number): string {
 }
 
 export function ItemsMap() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const { q, filters } = useBrowse();
   const map = useRef<MapView>(null);
@@ -115,7 +118,7 @@ export function ItemsMap() {
         )}
       </MapView>
       <View style={styles.status} pointerEvents="none">
-        {loading ? <ActivityIndicator color={Colors.brand} /> : null}
+        {loading ? <ActivityIndicator color={colors.primary} /> : null}
         {!loading && error ? <Label variant="error">{error}</Label> : null}
         {!loading && !error ? (
           <Label variant="muted" style={styles.statusText}>
@@ -128,13 +131,13 @@ export function ItemsMap() {
         accessibilityLabel={t('map.locate')}
         onPress={locate}
         style={({ pressed }) => [styles.locate, pressed && styles.pressed]}>
-        <Ionicons name="locate" size={22} color={Colors.brand} />
+        <Ionicons name="locate" size={22} color={colors.primary} />
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   fill: { flex: 1 },
   pressed: { opacity: 0.7 },
   cluster: {
@@ -142,27 +145,27 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     paddingHorizontal: Spacing.xs,
-    backgroundColor: Colors.brand,
+    backgroundColor: c.primary,
     borderWidth: 3,
-    borderColor: Colors.brandSoft,
+    borderColor: c.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  clusterText: { color: Colors.white, fontWeight: '700', fontSize: 13 },
+  clusterText: { color: c.onPrimary, fontWeight: '700', fontSize: 13 },
   pin: {
-    backgroundColor: Colors.background,
+    backgroundColor: c.surface,
     borderRadius: Radius.pill,
     borderWidth: 1,
-    borderColor: Colors.brand,
+    borderColor: c.primary,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 3,
   },
-  pinText: { fontSize: 12, fontWeight: '700', color: Colors.brandDark },
+  pinText: { fontSize: 12, fontWeight: '700', color: c.primaryStrong },
   status: {
     position: 'absolute',
     top: Spacing.sm,
     alignSelf: 'center',
-    backgroundColor: Colors.background,
+    backgroundColor: c.surface,
     borderRadius: Radius.pill,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs,
@@ -175,7 +178,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: Colors.background,
+    backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -184,4 +187,4 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
-});
+}));

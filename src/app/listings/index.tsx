@@ -5,12 +5,13 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Sty
 
 import { Chip, EmptyView, ErrorView, ItemStatusBadge } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { listings } from '@/lib/listings';
 import type { Item, ItemStatus } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const FILTERS: (ItemStatus | null)[] = [
   null,
@@ -26,6 +27,8 @@ const FILTERS: (ItemStatus | null)[] = [
 
 /** Profile → My listings, by status (`GET /v1/me/items`, cursor pagination). */
 export default function MyListingsScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const [status, setStatus] = useState<ItemStatus | null>(null);
   const [items, setItems] = useState<Item[] | null>(null);
@@ -112,10 +115,10 @@ export default function MyListingsScreen() {
                 action={<Button title={t('listings.post')} onPress={() => router.navigate('/sell')} />}
               />
             ) : (
-              <ActivityIndicator color={Colors.brand} style={styles.loading} />
+              <ActivityIndicator color={colors.primary} style={styles.loading} />
             )
           }
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} style={styles.loading} /> : undefined}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined}
           renderItem={({ item }) => (
             <Pressable
               accessibilityRole="button"
@@ -141,8 +144,8 @@ export default function MyListingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   tabs: { flexGrow: 0 },
   tabsContent: { gap: Spacing.sm, padding: Spacing.md },
   list: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xl, flexGrow: 1 },
@@ -153,11 +156,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   pressed: { opacity: 0.7 },
-  thumb: { width: 64, height: 64, borderRadius: Radius.sm, backgroundColor: Colors.surface },
-  noThumb: { borderWidth: 1, borderColor: Colors.border },
+  thumb: { width: 64, height: 64, borderRadius: Radius.sm, backgroundColor: c.muted },
+  noThumb: { borderWidth: 1, borderColor: c.border },
   rowText: { flex: 1, gap: 4 },
   bold: { fontWeight: '600' },
-});
+}));

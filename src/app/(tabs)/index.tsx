@@ -1,17 +1,19 @@
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/common';
 import { ItemFeed } from '@/components/item-feed';
 import { SearchHeader } from '@/components/search-header';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useBrowse } from '@/lib/browse';
 import { categoryName, topLevel, useCategories } from '@/lib/catalog';
 import { useI18n } from '@/lib/i18n';
+import { makeStyles } from '@/lib/theme';
 
 /** Discover: search bar, category chips and the item feed (Meilisearch, SPEC.md §4, §7.5). */
 export default function DiscoverScreen() {
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const { q, filters, resetFilters } = useBrowse();
   const categories = useCategories();
@@ -57,8 +59,8 @@ export default function DiscoverScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.surface },
   header: { gap: Spacing.sm, marginHorizontal: -Spacing.md },
   chips: { gap: Spacing.sm, paddingHorizontal: Spacing.md },
-});
+}));

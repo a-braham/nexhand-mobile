@@ -6,15 +6,18 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-
 
 import { EmptyView, ErrorView } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { users } from '@/lib/chat';
 import { notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import type { UserLite } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Profile → Blocked members (`GET /v1/me/blocks`), with unblock. */
 export default function BlockedScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const [items, setItems] = useState<UserLite[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +62,7 @@ export default function BlockedScreen() {
         items ? (
           <EmptyView icon="ban-outline" title={t('blocked.empty')} />
         ) : (
-          <ActivityIndicator style={styles.loading} color={Colors.brand} />
+          <ActivityIndicator style={styles.loading} color={colors.primary} />
         )
       }
       renderItem={({ item: u }) => (
@@ -72,7 +75,7 @@ export default function BlockedScreen() {
               <Image source={{ uri: u.avatar_url }} style={styles.avatar} />
             ) : (
               <View style={[styles.avatar, styles.avatarEmpty]}>
-                <Ionicons name="person" size={20} color={Colors.textSecondary} />
+                <Ionicons name="person" size={20} color={colors.inkMuted} />
               </View>
             )}
             <Label style={styles.name}>{u.name || t('chat.someone')}</Label>
@@ -84,8 +87,8 @@ export default function BlockedScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   hint: { padding: Spacing.md },
   loading: { marginTop: Spacing.xl },
   row: {
@@ -95,10 +98,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   avatar: { width: 40, height: 40, borderRadius: 20 },
-  avatarEmpty: { backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
+  avatarEmpty: { backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' },
   name: { flex: 1 },
-});
+}));

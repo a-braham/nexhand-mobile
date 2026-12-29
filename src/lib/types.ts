@@ -32,6 +32,7 @@ export type UpdateMe = {
   name?: string;
   locale?: Locale;
   avatar_url?: string | null;
+  theme?: 'light' | 'dark' | 'system';
 };
 
 export type Category = Schemas['Category'];

@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Vie
 
 import { EmptyView, ErrorView, type IconName } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { notificationsApi } from '@/lib/chat';
 import { errorMessage } from '@/lib/errors';
 import { formatStamp } from '@/lib/format';
@@ -13,6 +13,7 @@ import { useI18n } from '@/lib/i18n';
 import { notificationText, openNotification } from '@/lib/notification-links';
 import { useRealtime, useRealtimeEvent } from '@/lib/realtime';
 import type { AppNotification } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 function iconFor(kind: string): IconName {
   if (kind === 'message.new') return 'chatbubble-outline';
@@ -34,6 +35,8 @@ function iconFor(kind: string): IconName {
 
 /** In-app notifications (`GET /v1/notifications`); tapping one marks it read and opens it. */
 export default function NotificationsScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const { refreshCounts } = useRealtime();
   const [items, setItems] = useState<AppNotification[] | null>(null);
@@ -134,10 +137,10 @@ export default function NotificationsScreen() {
           items ? (
             <EmptyView icon="notifications-off-outline" title={t('notifications.empty')} />
           ) : (
-            <ActivityIndicator style={styles.loading} color={Colors.brand} />
+            <ActivityIndicator style={styles.loading} color={colors.primary} />
           )
         }
-        ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} /> : undefined}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} /> : undefined}
         renderItem={({ item: n }) => {
           const { title, body } = notificationText(t, n.kind, n.payload);
           const isUnread = !n.read_at;
@@ -146,7 +149,7 @@ export default function NotificationsScreen() {
               accessibilityRole="button"
               onPress={() => open(n)}
               style={({ pressed }) => [styles.row, isUnread && styles.unread, pressed && styles.pressed]}>
-              <Ionicons name={iconFor(n.kind)} size={22} color={Colors.brand} />
+              <Ionicons name={iconFor(n.kind)} size={22} color={colors.primary} />
               <View style={styles.text}>
                 <Label style={isUnread ? styles.bold : undefined}>{title}</Label>
                 {body ? (
@@ -167,8 +170,8 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   loading: { marginTop: Spacing.xl },
   row: {
     flexDirection: 'row',
@@ -176,12 +179,12 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     padding: Spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
-  unread: { backgroundColor: Colors.brandSoft },
+  unread: { backgroundColor: c.primarySoft },
   pressed: { opacity: 0.6 },
   text: { flex: 1, gap: 2 },
   bold: { fontWeight: '700' },
   stamp: { fontSize: 12 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.brand, marginTop: 6 },
-});
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary, marginTop: 6 },
+}));

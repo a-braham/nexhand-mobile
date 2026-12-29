@@ -6,11 +6,14 @@
 import { StyleSheet, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export const AREA_RADIUS_M = 400;
 
 export function AreaMap({ lat, lng, radiusM = AREA_RADIUS_M }: { lat: number; lng: number; radiusM?: number }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.wrap}>
       <MapView
@@ -31,18 +34,18 @@ export function AreaMap({ lat, lng, radiusM = AREA_RADIUS_M }: { lat: number; ln
           <Circle
             center={{ latitude: lat, longitude: lng }}
             radius={radiusM}
-            strokeColor={Colors.brand}
+            strokeColor={colors.primary}
             fillColor="rgba(15, 118, 110, 0.18)"
             strokeWidth={2}
           />
         ) : (
-          <Marker coordinate={{ latitude: lat, longitude: lng }} pinColor={Colors.brand} />
+          <Marker coordinate={{ latitude: lat, longitude: lng }} pinColor={colors.primary} />
         )}
       </MapView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { height: 180, borderRadius: Radius.md, overflow: 'hidden', backgroundColor: Colors.surface },
-});
+const useStyles = makeStyles((c) => ({
+  wrap: { height: 180, borderRadius: Radius.md, overflow: 'hidden', backgroundColor: c.muted },
+}));

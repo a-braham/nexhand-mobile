@@ -2,11 +2,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export function PhotoCarousel({ photos }: { photos: { url: string }[] }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { width: windowWidth } = useWindowDimensions();
   const width = Math.min(windowWidth, 720);
   const [index, setIndex] = useState(0);
@@ -14,7 +17,7 @@ export function PhotoCarousel({ photos }: { photos: { url: string }[] }) {
   if (photos.length === 0) {
     return (
       <View style={[styles.empty, { width, height: width * 0.75 }]}>
-        <Ionicons name="image-outline" size={48} color={Colors.textSecondary} />
+        <Ionicons name="image-outline" size={48} color={colors.inkMuted} />
       </View>
     );
   }
@@ -32,7 +35,7 @@ export function PhotoCarousel({ photos }: { photos: { url: string }[] }) {
           <Image
             key={`${photo.url}-${i}`}
             source={{ uri: photo.url }}
-            style={{ width, height: width * 0.75, backgroundColor: Colors.surface }}
+            style={{ width, height: width * 0.75, backgroundColor: colors.muted }}
             contentFit="cover"
             transition={150}
           />
@@ -49,8 +52,8 @@ export function PhotoCarousel({ photos }: { photos: { url: string }[] }) {
   );
 }
 
-const styles = StyleSheet.create({
-  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
+const useStyles = makeStyles((c) => ({
+  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.muted },
   dots: {
     position: 'absolute',
     bottom: Spacing.sm,
@@ -61,5 +64,5 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
-  dotActive: { backgroundColor: Colors.white },
-});
+  dotActive: { backgroundColor: c.onPrimary },
+}));

@@ -12,7 +12,7 @@ import { YardSaleBadge } from '@/components/event-bits';
 import { CartButton } from '@/components/order-bits';
 import { PhotoCarousel } from '@/components/photo-carousel';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
 import { categoryName, useCategories, usePricing } from '@/lib/catalog';
@@ -26,9 +26,12 @@ import { useI18n } from '@/lib/i18n';
 import { cartApi, protectionFee } from '@/lib/orders';
 import { useRequireLogin } from '@/lib/require-login';
 import { getItemDocument, type ItemDocument } from '@/lib/search';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Public item page, read from Meilisearch (`filter: id = "…"`), API-M1.md "Browsing". */
 export default function ItemScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const { user } = useAuth();
@@ -178,7 +181,7 @@ export default function ItemScreen() {
               {!mine ? (
                 <IconButton
                   icon={saved ? 'heart' : 'heart-outline'}
-                  color={saved ? Colors.danger : Colors.text}
+                  color={saved ? colors.danger : colors.ink}
                   label={saved ? t('item.unsave') : t('item.save')}
                   onPress={() => requireLogin(toggleSave)}
                   disabled={saving}
@@ -206,7 +209,7 @@ export default function ItemScreen() {
               <Label style={styles.eventTitle} numberOfLines={1}>
                 {item.event.title}
               </Label>
-              <Ionicons name="chevron-forward" size={16} color={Colors.textSecondary} />
+              <Ionicons name="chevron-forward" size={16} color={colors.inkMuted} />
             </Pressable>
           ) : null}
           <View style={styles.priceRow}>
@@ -246,14 +249,14 @@ export default function ItemScreen() {
               <Image source={{ uri: item.seller.avatar_url }} style={styles.avatar} />
             ) : (
               <View style={[styles.avatar, styles.avatarEmpty]}>
-                <Ionicons name="person" size={22} color={Colors.textSecondary} />
+                <Ionicons name="person" size={22} color={colors.inkMuted} />
               </View>
             )}
             <View style={styles.sellerText}>
               <View style={styles.sellerName}>
                 <Label style={styles.bold}>{item.seller.name}</Label>
                 {item.seller.verified ? (
-                  <Ionicons name="checkmark-circle" size={16} color={Colors.brand} />
+                  <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
                 ) : null}
               </View>
               <Label variant="muted">
@@ -265,7 +268,7 @@ export default function ItemScreen() {
                   : t('seller.sales', { count: item.seller.completed_sales })}
               </Label>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+            <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
           </Pressable>
           {item.seller.storefront_slug ? (
             <Button
@@ -303,7 +306,7 @@ export default function ItemScreen() {
             {canBuy ? (
               <Pressable accessibilityRole="link" onPress={() => router.push('/protection')} hitSlop={4}>
                 <Label variant="muted" style={styles.protection}>
-                  <Ionicons name="shield-checkmark" size={13} color={Colors.brand} />{' '}
+                  <Ionicons name="shield-checkmark" size={13} color={colors.primary} />{' '}
                   {fee != null ? t('item.protectionHint', { fee: formatRwf(fee) }) : t('protection.line1')}
                 </Label>
               </Pressable>
@@ -315,14 +318,14 @@ export default function ItemScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   scroll: { paddingBottom: Spacing.xl },
   body: { padding: Spacing.md, gap: Spacing.sm },
   headerActions: { flexDirection: 'row', gap: Spacing.sm },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.sm },
-  price: { fontSize: 22, fontWeight: '700', color: Colors.brandDark },
+  price: { fontSize: 22, fontWeight: '700', color: c.primaryStrong },
   original: { textDecorationLine: 'line-through' },
   description: { marginVertical: Spacing.sm, lineHeight: 22 },
   seller: {
@@ -331,13 +334,13 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     padding: Spacing.md,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
   },
   sellerText: { flex: 1 },
   sellerName: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   bold: { fontWeight: '600' },
   avatar: { width: 44, height: 44, borderRadius: 22 },
-  avatarEmpty: { backgroundColor: Colors.background, alignItems: 'center', justifyContent: 'center' },
+  avatarEmpty: { backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   event: {
     flexDirection: 'row',
@@ -345,7 +348,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     padding: Spacing.sm,
     borderRadius: Radius.md,
-    backgroundColor: Colors.warningSoft,
+    backgroundColor: c.warningSoft,
   },
   eventTitle: { flex: 1, fontWeight: '600' },
   protection: { fontSize: 13, textAlign: 'center' },
@@ -353,7 +356,7 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     gap: Spacing.xs,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
-    backgroundColor: Colors.background,
+    borderTopColor: c.border,
+    backgroundColor: c.surface,
   },
-});
+}));

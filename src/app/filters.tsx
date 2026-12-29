@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Chip, ChipRow } from '@/components/common';
 import { Picker } from '@/components/picker';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useBrowse } from '@/lib/browse';
 import { useSectors } from '@/lib/catalog';
 import { errorMessage } from '@/lib/errors';
@@ -14,12 +14,15 @@ import { useI18n } from '@/lib/i18n';
 import { currentPosition, LocationDeniedError } from '@/lib/location';
 import { EMPTY_FILTERS, type ItemFilters, type SortKey } from '@/lib/search';
 import { ITEM_CONDITIONS } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const RADII = [1000, 3000, 5000, 10000];
 const SORTS: SortKey[] = ['recommended', 'price_asc', 'price_desc', 'nearest'];
 
 /** Filters sheet (presented as a modal): price, condition, sector, near me, sort. */
 export default function FiltersScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const { filters, setFilters } = useBrowse();
   const sectors = useSectors();
@@ -156,7 +159,7 @@ export default function FiltersScreen() {
           <Switch
             value={!!draft.negotiable}
             onValueChange={(negotiable) => update({ negotiable })}
-            trackColor={{ true: Colors.brand }}
+            trackColor={{ true: colors.primary }}
           />
         </View>
 
@@ -169,7 +172,7 @@ export default function FiltersScreen() {
             value={!!draft.nearMe}
             onValueChange={toggleNearMe}
             disabled={locating}
-            trackColor={{ true: Colors.brand }}
+            trackColor={{ true: colors.primary }}
           />
         </View>
         {draft.nearMe ? (
@@ -198,7 +201,7 @@ export default function FiltersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   fill: { flex: 1 },
   content: { padding: Spacing.md, gap: Spacing.md },
   row: { flexDirection: 'row', gap: Spacing.sm },
@@ -209,7 +212,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     padding: Spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
-    backgroundColor: Colors.background,
+    borderTopColor: c.border,
+    backgroundColor: c.surface,
   },
-});
+}));

@@ -1,11 +1,11 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Chip, ChipRow, ErrorView, ItemStatusBadge, LoadingView, Notice } from '@/components/common';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { usePricing } from '@/lib/catalog';
 import { confirm, notify } from '@/lib/dialog';
@@ -14,9 +14,11 @@ import { formatDate, formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { isEditable, listings } from '@/lib/listings';
 import type { Item, ListingQuote, ListingResult } from '@/lib/types';
+import { makeStyles } from '@/lib/theme';
 
 /** One of my listings: status, fee quote and the actions its status allows (API-M1.md, item lifecycle). */
 export default function ListingScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const pricing = usePricing();
@@ -317,14 +319,14 @@ export default function ListingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.md },
   header: { flexDirection: 'row', gap: Spacing.md, alignItems: 'center' },
-  photo: { width: 88, height: 88, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  noPhoto: { borderWidth: 1, borderColor: Colors.border },
+  photo: { width: 88, height: 88, borderRadius: Radius.md, backgroundColor: c.muted },
+  noPhoto: { borderWidth: 1, borderColor: c.border },
   fill: { flex: 1, gap: Spacing.xs },
   bold: { fontWeight: '600' },
   actions: { gap: Spacing.sm },
   section: { gap: Spacing.sm },
   row: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'center' },
-});
+}));

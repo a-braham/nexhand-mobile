@@ -2,13 +2,13 @@ import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { ErrorView, LoadingView, Notice, PaymentStatusBadge } from '@/components/common';
 import { Countdown } from '@/components/order-bits';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useUser } from '@/lib/auth';
 import { notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
@@ -21,6 +21,7 @@ import { marketErrorMessage, stallsApi } from '@/lib/markets';
 import { listings, payments, ussdUrl } from '@/lib/listings';
 import { ordersApi } from '@/lib/orders';
 import type { ListingResult, Payment } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const POLL_MS = 3000;
 
@@ -42,6 +43,8 @@ const PROMPT_REASONS: Record<string, MessageKey> = {
  * - `mock` (dev only): simulate the outcome.
  */
 export default function PaymentScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const me = useUser();
@@ -233,7 +236,7 @@ export default function PaymentScreen() {
           <Label variant="label">{t('payment.reference')}</Label>
           <Label style={styles.code}>{payment.reference_code}</Label>
         </View>
-        <Ionicons name="copy-outline" size={20} color={Colors.brand} />
+        <Ionicons name="copy-outline" size={20} color={colors.primary} />
       </Pressable>
 
       {payment.status === 'pending' ? (
@@ -420,16 +423,16 @@ export default function PaymentScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.md },
   summary: { alignItems: 'center', gap: Spacing.xs, paddingVertical: Spacing.md },
-  amount: { fontSize: 32, fontWeight: '700', color: Colors.text },
+  amount: { fontSize: 32, fontWeight: '700', color: c.ink },
   reference: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: Spacing.md,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
   },
   code: { fontSize: 22, fontWeight: '700', letterSpacing: 1 },
   fill: { flex: 1 },
@@ -438,4 +441,4 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '600' },
   center: { textAlign: 'center' },
   centerBox: { alignItems: 'center' },
-});
+}));

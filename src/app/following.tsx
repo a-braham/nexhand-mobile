@@ -6,14 +6,17 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Vie
 
 import { EmptyView, ErrorView } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { marketErrorMessage, storefrontsApi } from '@/lib/markets';
 import type { StorefrontCard } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Profile → Following (`GET /v1/me/following`, newest first, cursor): storefronts I follow. */
 export default function FollowingScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const [cards, setCards] = useState<StorefrontCard[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -99,10 +102,10 @@ export default function FollowingScreen() {
             }
           />
         ) : (
-          <ActivityIndicator color={Colors.brand} style={styles.loading} />
+          <ActivityIndicator color={colors.primary} style={styles.loading} />
         )
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} style={styles.loading} /> : undefined}
+      ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined}
       renderItem={({ item }) => (
         <Pressable
           accessibilityRole="link"
@@ -112,7 +115,7 @@ export default function FollowingScreen() {
             <Image source={{ uri: item.user.avatar_url ?? item.banner_url ?? undefined }} style={styles.avatar} contentFit="cover" />
           ) : (
             <View style={[styles.avatar, styles.empty]}>
-              <Ionicons name="storefront-outline" size={22} color={Colors.textSecondary} />
+              <Ionicons name="storefront-outline" size={22} color={colors.inkMuted} />
             </View>
           )}
           <View style={styles.fill}>
@@ -120,22 +123,22 @@ export default function FollowingScreen() {
               <Label style={styles.bold} numberOfLines={1}>
                 {item.name}
               </Label>
-              {item.user.verified ? <Ionicons name="checkmark-circle" size={16} color={Colors.brand} /> : null}
+              {item.user.verified ? <Ionicons name="checkmark-circle" size={16} color={colors.primary} /> : null}
             </View>
             <Label variant="muted" style={styles.small} numberOfLines={1}>
               {t('seller.activeListings', { count: item.item_count })} ·{' '}
               {t('following.since', { date: formatDate(item.followed_at, locale) })}
             </Label>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+          <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
         </Pressable>
       )}
     />
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   list: { padding: Spacing.md, paddingBottom: Spacing.xl, flexGrow: 1 },
   hint: { marginBottom: Spacing.sm },
   loading: { marginVertical: Spacing.lg },
@@ -145,12 +148,12 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingVertical: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   avatar: { width: 52, height: 52, borderRadius: Radius.md },
-  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
+  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.muted },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   bold: { fontWeight: '600', flexShrink: 1 },
   small: { fontSize: 13 },
   pressed: { opacity: 0.7 },
-});
+}));

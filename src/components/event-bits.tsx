@@ -10,7 +10,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { eventPath } from '@/lib/bookings';
 import {
@@ -26,6 +26,7 @@ import { useI18n } from '@/lib/i18n';
 import { formatRecurrence } from '@/lib/markets';
 import type { EventDocument } from '@/lib/search';
 import type { EventStatus, SaleEvent, YardSaleSuggestion } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Tone = 'neutral' | 'brand' | 'warning' | 'danger' | 'info';
 
@@ -60,12 +61,14 @@ export function ScheduleLines({
   schedule: { starts_at: string | number; ends_at: string | number }[];
   muted?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={styles.schedule}>
       {schedule.map((session, index) => (
         <View key={`${session.starts_at}-${index}`} style={styles.scheduleRow}>
-          <Ionicons name="calendar-outline" size={16} color={muted ? Colors.textSecondary : Colors.brand} />
+          <Ionicons name="calendar-outline" size={16} color={muted ? colors.inkMuted : colors.primary} />
           <Label variant={muted ? 'muted' : 'body'} style={styles.fill}>
             {formatSession(t, session)}
           </Label>
@@ -86,6 +89,8 @@ export function YardSaleBadge({
   event: { id: string; starts_at: string | number; type?: string; title?: string };
   pressable?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const day = kigaliWeekday(t, event.starts_at);
   const label =
@@ -96,7 +101,7 @@ export function YardSaleBadge({
         : t('yardSale.itemBadge', { day });
   const body = (
     <View style={styles.itemBadge}>
-      <Ionicons name="storefront-outline" size={12} color={Colors.warning} />
+      <Ionicons name="storefront-outline" size={12} color={colors.warning} />
       <Label style={styles.itemBadgeText} numberOfLines={1}>
         {label}
       </Label>
@@ -116,6 +121,8 @@ export function YardSaleBadge({
 
 /** Discovery card for a yard sale or pop-up from Meilisearch. */
 export function EventCard({ event }: { event: EventDocument }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const photos = event.cover?.url ? [event.cover.url] : event.preview_photos.slice(0, 1);
   const popUp = event.type === 'pop_up';
@@ -130,7 +137,7 @@ export function EventCard({ event }: { event: EventDocument }) {
         <Image source={{ uri: photos[0] }} style={styles.cover} contentFit="cover" transition={150} />
       ) : (
         <View style={[styles.cover, styles.noCover]}>
-          <Ionicons name="storefront-outline" size={32} color={Colors.textSecondary} />
+          <Ionicons name="storefront-outline" size={32} color={colors.inkMuted} />
         </View>
       )}
       <View style={styles.cardBody}>
@@ -197,6 +204,8 @@ export function EventCard({ event }: { event: EventDocument }) {
 
 /** Row for an API event (My yard sales, My RSVPs). */
 export function EventRow({ event, onPress }: { event: SaleEvent; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <Pressable
@@ -207,7 +216,7 @@ export function EventRow({ event, onPress }: { event: SaleEvent; onPress: () => 
         <Image source={{ uri: event.cover_url }} style={styles.thumb} contentFit="cover" />
       ) : (
         <View style={[styles.thumb, styles.noCover]}>
-          <Ionicons name="storefront-outline" size={22} color={Colors.textSecondary} />
+          <Ionicons name="storefront-outline" size={22} color={colors.inkMuted} />
         </View>
       )}
       <View style={styles.fill}>
@@ -222,7 +231,7 @@ export function EventRow({ event, onPress }: { event: SaleEvent; onPress: () => 
           <LiveBadge openNow={event.open_now} sessionNow={event.session_now} />
         </View>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+      <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
     </Pressable>
   );
 }
@@ -232,6 +241,8 @@ export function EventRow({ event, onPress }: { event: SaleEvent; onPress: () => 
  * selling area when `GET /v1/me/yard-sale-suggestion` says so and it wasn't dismissed here.
  */
 export function YardSaleSuggestionCard() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const { user } = useAuth();
   const [suggestion, setSuggestion] = useState<YardSaleSuggestion | null>(null);
@@ -264,10 +275,10 @@ export function YardSaleSuggestionCard() {
   return (
     <View style={styles.suggestion}>
       <View style={styles.suggestionHead}>
-        <Ionicons name="storefront" size={20} color={Colors.brandDark} />
+        <Ionicons name="storefront" size={20} color={colors.primaryStrong} />
         <Label style={[styles.bold, styles.fill]}>{t('yardSale.suggest.title')}</Label>
         <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={dismiss} hitSlop={8}>
-          <Ionicons name="close" size={20} color={Colors.textSecondary} />
+          <Ionicons name="close" size={20} color={colors.inkMuted} />
         </Pressable>
       </View>
       <Label>
@@ -285,7 +296,7 @@ export function YardSaleSuggestionCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   fill: { flex: 1 },
   small: { fontSize: 13 },
   bold: { fontWeight: '600' },
@@ -300,19 +311,19 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 2,
-    backgroundColor: Colors.warningSoft,
+    backgroundColor: c.warningSoft,
     maxWidth: '100%',
   },
-  itemBadgeText: { fontSize: 12, fontWeight: '600', color: Colors.warning, flexShrink: 1 },
+  itemBadgeText: { fontSize: 12, fontWeight: '600', color: c.warning, flexShrink: 1 },
   card: {
-    backgroundColor: Colors.background,
+    backgroundColor: c.surface,
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.border,
+    borderColor: c.border,
     overflow: 'hidden',
   },
-  cover: { width: '100%', aspectRatio: 2, backgroundColor: Colors.surface },
-  noCover: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
+  cover: { width: '100%', aspectRatio: 2, backgroundColor: c.muted },
+  noCover: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.muted },
   cardBody: { padding: Spacing.md, gap: 4 },
   cardTitle: { fontSize: 17, fontWeight: '700' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
@@ -322,14 +333,14 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingVertical: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   thumb: { width: 64, height: 64, borderRadius: Radius.sm },
   suggestion: {
     gap: Spacing.sm,
     padding: Spacing.md,
     borderRadius: Radius.md,
-    backgroundColor: Colors.brandSoft,
+    backgroundColor: c.primarySoft,
   },
   suggestionHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-});
+}));

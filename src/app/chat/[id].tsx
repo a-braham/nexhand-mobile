@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ItemBar, OfferCard, SystemLine, TextBubble } from '@/components/chat-bits';
 import { ErrorView, IconButton, LoadingView, Notice } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useUser } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
@@ -17,6 +17,7 @@ import { useI18n } from '@/lib/i18n';
 import { cartApi } from '@/lib/orders';
 import { useRealtime, useRealtimeEvent } from '@/lib/realtime';
 import type { Conversation, Message, Offer } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const PAGE = 30;
 /** Fallback refresh while the realtime socket is down. */
@@ -36,6 +37,8 @@ function merge(current: Message[], incoming: Message[]): Message[] {
  * read receipts, realtime updates, report a message (long press), blocked state.
  */
 export default function ChatScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useUser();
   const { t } = useI18n();
@@ -360,7 +363,7 @@ export default function ChatScreen() {
                 value={draft}
                 onChangeText={setDraft}
                 placeholder={t('chat.placeholder')}
-                placeholderTextColor={Colors.textSecondary}
+                placeholderTextColor={colors.inkMuted}
                 multiline
                 maxLength={MAX_LENGTH}
                 style={styles.input}
@@ -376,7 +379,7 @@ export default function ChatScreen() {
               />
               <IconButton
                 icon="send"
-                color={draft.trim() ? Colors.brand : Colors.textSecondary}
+                color={draft.trim() ? colors.primary : colors.inkMuted}
                 label={t('chat.send')}
                 onPress={send}
                 disabled={!draft.trim() || sending}
@@ -389,19 +392,19 @@ export default function ChatScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   list: { padding: Spacing.md, flexGrow: 1 },
   center: { textAlign: 'center', marginVertical: Spacing.md },
   // The empty component is rendered inside the inverted list.
   flipped: { transform: [{ scaleY: -1 }] },
   composer: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
+    borderTopColor: c.border,
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.sm,
     gap: Spacing.xs,
-    backgroundColor: Colors.background,
+    backgroundColor: c.surface,
   },
   composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.sm },
   input: {
@@ -409,11 +412,11 @@ const styles = StyleSheet.create({
     minHeight: 44,
     maxHeight: 140,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
     paddingHorizontal: Spacing.md,
     paddingTop: 11,
     paddingBottom: 11,
     fontSize: 16,
-    color: Colors.text,
+    color: c.ink,
   },
-});
+}));

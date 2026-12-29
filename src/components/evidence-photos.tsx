@@ -9,10 +9,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { compressPhoto, uploadImage } from '@/lib/upload';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Slot = { key: number; uri: string; url?: string; failed?: boolean };
 
@@ -26,6 +27,8 @@ export function EvidencePhotos({
   /** Uploaded URLs, and whether uploads are still running. (Remount with a new `key` to clear.) */
   onChange: (urls: string[], uploading: boolean) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const [slots, setSlots] = useState<Slot[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -98,12 +101,12 @@ export function EvidencePhotos({
               <Image source={{ uri: slot.uri }} style={styles.thumb} contentFit="cover" />
               {!slot.url && !slot.failed ? (
                 <View style={styles.overlay}>
-                  <ActivityIndicator color={Colors.white} />
+                  <ActivityIndicator color={colors.onPrimary} />
                 </View>
               ) : null}
               {slot.failed ? (
                 <View style={styles.overlay}>
-                  <Ionicons name="alert-circle" size={22} color={Colors.white} />
+                  <Ionicons name="alert-circle" size={22} color={colors.onPrimary} />
                 </View>
               ) : null}
               <Pressable
@@ -112,7 +115,7 @@ export function EvidencePhotos({
                 onPress={() => setSlots((list) => list.filter((s) => s.key !== slot.key))}
                 style={styles.remove}
                 hitSlop={6}>
-                <Ionicons name="close" size={14} color={Colors.white} />
+                <Ionicons name="close" size={14} color={colors.onPrimary} />
               </Pressable>
             </View>
           ))}
@@ -135,15 +138,15 @@ export function EvidencePhotos({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   wrap: { gap: Spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   thumbWrap: { width: 72, height: 72 },
-  thumb: { width: 72, height: 72, borderRadius: Radius.sm, backgroundColor: Colors.surface },
+  thumb: { width: 72, height: 72, borderRadius: Radius.sm, backgroundColor: c.muted },
   overlay: {
     ...StyleSheet.absoluteFill,
     borderRadius: Radius.sm,
-    backgroundColor: Colors.overlay,
+    backgroundColor: c.overlay,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -154,10 +157,10 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: Colors.text,
+    backgroundColor: c.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttons: { flexDirection: 'row', gap: Spacing.sm },
   fill: { flex: 1 },
-});
+}));

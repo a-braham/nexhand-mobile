@@ -5,9 +5,10 @@
 import { StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { KIGALI_REGION } from '@/lib/location';
 import type { LatLng } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export function LocationPicker({
   value,
@@ -16,6 +17,8 @@ export function LocationPicker({
   value: LatLng | null;
   onChange: (value: LatLng) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const region = value
     ? { latitude: value.lat, longitude: value.lng, latitudeDelta: 0.02, longitudeDelta: 0.02 }
     : KIGALI_REGION;
@@ -33,7 +36,7 @@ export function LocationPicker({
           <Marker
             draggable
             coordinate={{ latitude: value.lat, longitude: value.lng }}
-            pinColor={Colors.brand}
+            pinColor={colors.primary}
             onDragEnd={(e) =>
               onChange({ lat: e.nativeEvent.coordinate.latitude, lng: e.nativeEvent.coordinate.longitude })
             }
@@ -44,6 +47,6 @@ export function LocationPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { height: 220, borderRadius: Radius.md, overflow: 'hidden', backgroundColor: Colors.surface },
-});
+const useStyles = makeStyles((c) => ({
+  wrap: { height: 220, borderRadius: Radius.md, overflow: 'hidden', backgroundColor: c.muted },
+}));

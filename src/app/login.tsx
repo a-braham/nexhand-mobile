@@ -1,20 +1,22 @@
 import { Redirect, router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { Button, Input, Label, Screen } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { formatPhone, normalizePhone } from '@/lib/phone';
 import { cancelPendingLogin } from '@/lib/require-login';
+import { makeStyles } from '@/lib/theme';
 
 /**
  * Log in with phone + SMS code. Shown as a modal over the screen that asked for it
  * (guests browse freely), so closing it — or logging in — returns there.
  */
 export default function LoginScreen() {
+  const styles = useStyles();
   const { user, requestCode, verifyCode } = useAuth();
   const { t } = useI18n();
   // Someone already logged in who opens /login (e.g. a stale link) goes home.
@@ -180,14 +182,14 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   flex: { flex: 1 },
-  brand: { color: Colors.brand },
+  brand: { color: c.primary },
   heading: { marginTop: Spacing.md },
   code: { fontSize: 24, letterSpacing: 8, textAlign: 'center' },
   devHint: {
-    backgroundColor: Colors.brandSoft,
+    backgroundColor: c.primarySoft,
     borderRadius: Radius.sm,
     padding: Spacing.sm,
   },
-});
+}));

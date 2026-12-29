@@ -7,7 +7,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { Badge, Chip, ChipRow, EmptyView, ErrorView, LoadingView, Notice } from '@/components/common';
 import { ProtectionNote } from '@/components/order-bits';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useCart } from '@/lib/cart';
 import { errorMessage } from '@/lib/errors';
@@ -15,12 +15,14 @@ import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { cartApi, checkout, newIdempotencyKey, rememberCheckout } from '@/lib/orders';
 import type { Cart, CartGroup, CartLine, Fulfillment } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /**
  * Cart (API-M2.md): one group per seller = one future order, each with its protection fee.
  * Checkout sends one `Idempotency-Key` per attempt; a retry after a network error reuses it.
  */
 export default function CartScreen() {
+  const styles = useStyles();
   const { t } = useI18n();
   const { cart, refresh, set } = useCart();
   const [loaded, setLoaded] = useState(false);
@@ -191,6 +193,8 @@ function SellerGroup({
   onQuantity: (line: CartLine, quantity: number) => void;
   onRemove: (line: CartLine) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const anyAvailable = group.lines.some((l) => l.available);
   return (
@@ -205,7 +209,7 @@ function SellerGroup({
           <Image source={{ uri: group.seller.avatar_url }} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarEmpty]}>
-            <Ionicons name="person" size={14} color={Colors.textSecondary} />
+            <Ionicons name="person" size={14} color={colors.inkMuted} />
           </View>
         )}
         <Label style={styles.bold}>{t('cart.from', { name: group.seller.name || t('chat.someone') })}</Label>
@@ -253,6 +257,7 @@ function SellerGroup({
 }
 
 function Sum({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.sumRow}>
       <Label variant={strong ? 'body' : 'muted'} style={strong ? styles.bold : undefined}>
@@ -274,6 +279,8 @@ function LineRow({
   onQuantity: (quantity: number) => void;
   onRemove: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const agreed = line.offer_id != null && line.unit_price_rwf !== line.listing_price_rwf;
   // Offer prices are for one unit.
@@ -288,7 +295,7 @@ function LineRow({
           <Image source={{ uri: line.photo_url }} style={styles.photo} contentFit="cover" />
         ) : (
           <View style={[styles.photo, styles.avatarEmpty]}>
-            <Ionicons name="image-outline" size={20} color={Colors.textSecondary} />
+            <Ionicons name="image-outline" size={20} color={colors.inkMuted} />
           </View>
         )}
       </Pressable>
@@ -356,6 +363,8 @@ function QtyButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -364,29 +373,29 @@ function QtyButton({
       disabled={disabled}
       hitSlop={6}
       style={({ pressed }) => [styles.qtyButton, (pressed || disabled) && styles.dim]}>
-      <Ionicons name={icon} size={18} color={Colors.text} />
+      <Ionicons name={icon} size={18} color={colors.ink} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
   group: {
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.border,
     borderRadius: Radius.md,
     padding: Spacing.md,
     gap: Spacing.sm,
   },
   sellerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   avatar: { width: 28, height: 28, borderRadius: 14 },
-  avatarEmpty: { backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
+  avatarEmpty: { backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' },
   bold: { fontWeight: '600' },
   small: { fontSize: 13 },
   line: { flexDirection: 'row', gap: Spacing.md, paddingVertical: Spacing.sm },
   lineOff: { opacity: 0.85 },
-  photo: { width: 64, height: 64, borderRadius: Radius.sm, backgroundColor: Colors.surface },
+  photo: { width: 64, height: 64, borderRadius: Radius.sm, backgroundColor: c.muted },
   lineText: { flex: 1, gap: Spacing.xs },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.sm },
   strike: { textDecorationLine: 'line-through', fontSize: 13 },
@@ -396,7 +405,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -408,10 +417,10 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     gap: Spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
-    backgroundColor: Colors.background,
+    borderTopColor: c.border,
+    backgroundColor: c.surface,
   },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   total: { fontSize: 20, fontWeight: '700' },
   center: { textAlign: 'center' },
-});
+}));

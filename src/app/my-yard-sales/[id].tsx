@@ -7,7 +7,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 
 import { ErrorView, ItemStatusBadge, LoadingView, Notice } from '@/components/common';
 import { EventStatusBadge, LiveBadge, ScheduleLines } from '@/components/event-bits';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useUser } from '@/lib/auth';
 import { usePricing } from '@/lib/catalog';
@@ -17,6 +17,7 @@ import { formatDateTime, formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { EventStatus, Item, SaleEvent } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const EDITABLE: EventStatus[] = ['draft', 'in_review', 'pending_payment', 'published'];
 const DELETABLE: EventStatus[] = ['draft', 'in_review', 'pending_payment'];
@@ -27,6 +28,8 @@ const PUBLIC: EventStatus[] = ['published', 'ended', 'cancelled'];
  * Sale Pass, "Open now", items (attach / detach), edit, cancel with a reason, delete a draft.
  */
 export default function HostYardSaleScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const pricing = usePricing();
@@ -174,7 +177,7 @@ export default function HostYardSaleScreen() {
           <Image source={{ uri: event.cover_url }} style={styles.thumb} contentFit="cover" />
         ) : (
           <View style={[styles.thumb, styles.noThumb]}>
-            <Ionicons name="storefront-outline" size={28} color={Colors.textSecondary} />
+            <Ionicons name="storefront-outline" size={28} color={colors.inkMuted} />
           </View>
         )}
         <View style={styles.fill}>
@@ -227,7 +230,7 @@ export default function HostYardSaleScreen() {
               value={event.open_now}
               onValueChange={setOpen}
               disabled={busy === 'open'}
-              trackColor={{ true: Colors.brand }}
+              trackColor={{ true: colors.primary }}
               accessibilityLabel={t('yardSale.openNow')}
             />
           </View>
@@ -392,29 +395,31 @@ export default function HostYardSaleScreen() {
 }
 
 function Check({ ok, label }: { ok: boolean; label: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.check}>
       <Ionicons
         name={ok ? 'checkmark-circle' : 'ellipse-outline'}
         size={18}
-        color={ok ? Colors.brand : Colors.textSecondary}
+        color={ok ? colors.primary : colors.inkMuted}
       />
       <Label style={styles.fill}>{label}</Label>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
   header: { flexDirection: 'row', gap: Spacing.md, alignItems: 'center' },
-  thumb: { width: 88, height: 88, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  noThumb: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
+  thumb: { width: 88, height: 88, borderRadius: Radius.md, backgroundColor: c.muted },
+  noThumb: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.muted },
   fill: { flex: 1 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginTop: Spacing.xs },
   bold: { fontWeight: '600' },
   small: { fontSize: 13 },
   check: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  openBox: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
+  openBox: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: c.muted },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   actions: { gap: Spacing.sm },
   itemsHead: { flexDirection: 'row', alignItems: 'center' },
@@ -424,10 +429,10 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingVertical: Spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   itemMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  itemThumb: { width: 56, height: 56, borderRadius: Radius.sm, backgroundColor: Colors.surface },
+  itemThumb: { width: 56, height: 56, borderRadius: Radius.sm, backgroundColor: c.muted },
   cancelBox: { gap: Spacing.sm },
   multiline: { minHeight: 72, textAlignVertical: 'top', paddingTop: Spacing.sm },
-});
+}));

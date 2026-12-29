@@ -1,12 +1,12 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
 import { Chip, EmptyView, ErrorView, LoadingView, Notice } from '@/components/common';
 import { EventStatusBadge } from '@/components/event-bits';
 import { MarketDays, MarketRule, StallRow } from '@/components/market-bits';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { openOrganizerConsole } from '@/lib/bookings';
 import { useNow } from '@/lib/clock';
 import { confirm, notify } from '@/lib/dialog';
@@ -16,6 +16,7 @@ import { useI18n } from '@/lib/i18n';
 import { formatDay, marketErrorMessage, marketsApi, stallsApi, upcomingMarketDays, type MarketDay } from '@/lib/markets';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { SaleEvent, Stall, StallStatus } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Stall filters on the organizer view (null = all). */
 const FILTERS: (StallStatus | null)[] = [null, 'pending_approval', 'active', 'grace', 'ended', 'rejected'];
@@ -28,6 +29,8 @@ const FILTERS: (StallStatus | null)[] = [null, 'pending_approval', 'active', 'gr
  * venue and stall types stays on the web console.
  */
 export default function OrganizerMarketScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const now = useNow(true, 60_000);
@@ -260,10 +263,10 @@ export default function OrganizerMarketScreen() {
         stalls ? (
           <EmptyView icon="storefront-outline" title={t('organizer.noStalls')} />
         ) : (
-          <ActivityIndicator color={Colors.brand} style={styles.loading} />
+          <ActivityIndicator color={colors.primary} style={styles.loading} />
         )
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} style={styles.loading} /> : undefined}
+      ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined}
       renderItem={({ item }) => (
         <StallRow
           stall={item}
@@ -278,6 +281,7 @@ export default function OrganizerMarketScreen() {
 }
 
 function Line({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.line}>
       <Label style={[styles.fill, bold && styles.bold]}>{label}</Label>
@@ -286,8 +290,8 @@ function Line({ label, value, bold }: { label: string; value: string; bold?: boo
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  screen: { flex: 1, backgroundColor: c.surface },
   fill: { flex: 1 },
   list: { padding: Spacing.md, paddingBottom: Spacing.xl, flexGrow: 1 },
   header: { gap: Spacing.sm, marginBottom: Spacing.sm },
@@ -296,8 +300,8 @@ const styles = StyleSheet.create({
   small: { fontSize: 13 },
   row: { flexDirection: 'row', gap: Spacing.sm },
   chips: { gap: Spacing.sm, paddingVertical: Spacing.xs },
-  box: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  cancelBox: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
+  box: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: c.muted },
+  cancelBox: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: c.border },
   line: { flexDirection: 'row', alignItems: 'center' },
   loading: { marginVertical: Spacing.lg },
-});
+}));

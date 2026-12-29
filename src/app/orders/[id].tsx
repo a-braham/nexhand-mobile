@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { ChainEscrow } from '@/components/chain-escrow';
 import { ErrorView, ListRow, LoadingView, Notice } from '@/components/common';
@@ -11,7 +11,7 @@ import { ScheduleLines } from '@/components/event-bits';
 import { eventPath } from '@/lib/bookings';
 import { cancelReason, Countdown, decisionText, OrderStatusBadge } from '@/components/order-bits';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useNow } from '@/lib/clock';
 import { confirm, notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
@@ -21,6 +21,7 @@ import { mapsUrl } from '@/lib/location';
 import { ordersApi } from '@/lib/orders';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Order } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /**
  * One order, driven by `actions` (what I can do now; API-M2.md): pay, pickup code and
@@ -28,6 +29,8 @@ import type { Order } from '@/lib/types';
  * Refreshes on `order.updated` over realtime.
  */
 export default function OrderScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const [order, setOrder] = useState<Order | null>(null);
@@ -218,9 +221,9 @@ export default function OrderScreen() {
             accessibilityRole="link"
             onPress={() => router.push({ pathname: eventPath(order.event!.type), params: { id: order.event!.id } })}
             style={styles.eventTitle}>
-            <Ionicons name={order.event.type === 'yard_sale' ? 'storefront-outline' : 'grid-outline'} size={18} color={Colors.brand} />
+            <Ionicons name={order.event.type === 'yard_sale' ? 'storefront-outline' : 'grid-outline'} size={18} color={colors.primary} />
             <Label style={[styles.bold, styles.fill]}>{order.event.title}</Label>
-            <Ionicons name="chevron-forward" size={16} color={Colors.textSecondary} />
+            <Ionicons name="chevron-forward" size={16} color={colors.inkMuted} />
           </Pressable>
           <ScheduleLines schedule={order.event.schedule} muted />
           {order.event.address ? (
@@ -242,7 +245,7 @@ export default function OrderScreen() {
             {order.pickup_code.slice(0, 3)} {order.pickup_code.slice(3)}
           </Label>
           <View style={styles.warning}>
-            <Ionicons name="warning" size={18} color={Colors.warning} />
+            <Ionicons name="warning" size={18} color={colors.warning} />
             <Label style={styles.warningText}>{t('order.codeWarning')}</Label>
           </View>
         </View>
@@ -325,7 +328,7 @@ export default function OrderScreen() {
             <Image source={{ uri: item.photo_url }} style={styles.photo} contentFit="cover" />
           ) : (
             <View style={[styles.photo, styles.photoEmpty]}>
-              <Ionicons name="image-outline" size={18} color={Colors.textSecondary} />
+              <Ionicons name="image-outline" size={18} color={colors.inkMuted} />
             </View>
           )}
           <View style={styles.fill}>
@@ -387,6 +390,7 @@ export default function OrderScreen() {
 }
 
 function Sum({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.sumRow}>
       <Label variant={strong ? 'body' : 'muted'} style={strong ? styles.bold : undefined}>
@@ -397,7 +401,7 @@ function Sum({ label, value, strong }: { label: string; value: number; strong?: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flexWrap: 'wrap' },
   codeBox: {
@@ -405,25 +409,25 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     padding: Spacing.lg,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
   },
-  code: { fontSize: 44, fontWeight: '800', letterSpacing: 6, color: Colors.text, fontVariant: ['tabular-nums'] },
+  code: { fontSize: 44, fontWeight: '800', letterSpacing: 6, color: c.ink, fontVariant: ['tabular-nums'] },
   warning: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-start' },
-  warningText: { flex: 1, fontSize: 14, color: Colors.warning },
-  link: { color: Colors.brand, fontWeight: '600' },
+  warningText: { flex: 1, fontSize: 14, color: c.warning },
+  link: { color: c.primary, fontWeight: '600' },
   actions: { gap: Spacing.sm },
   bold: { fontWeight: '600' },
   small: { fontSize: 13 },
   fill: { flex: 1 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  photo: { width: 48, height: 48, borderRadius: Radius.sm, backgroundColor: Colors.surface },
+  photo: { width: 48, height: 48, borderRadius: Radius.sm, backgroundColor: c.muted },
   photoEmpty: { alignItems: 'center', justifyContent: 'center' },
   sums: { gap: 2 },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between' },
   timeline: { gap: Spacing.sm },
-  eventBox: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
+  eventBox: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: c.muted },
   eventTitle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   timelineRow: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-start' },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.brand, marginTop: 6 },
-  dotDanger: { backgroundColor: Colors.danger },
-});
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary, marginTop: 6 },
+  dotDanger: { backgroundColor: c.danger },
+}));

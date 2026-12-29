@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Badge } from '@/components/common';
 import { CountBadge } from '@/components/notification-bell';
 import { Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
 import { useNow } from '@/lib/clock';
@@ -15,6 +15,7 @@ import { formatRwf, formatStamp } from '@/lib/format';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import { formatCountdown, remainingMs } from '@/lib/orders';
 import type { Order, OrderStatus, PayoutStatus } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
@@ -22,6 +23,8 @@ type Tone = 'neutral' | 'brand' | 'warning' | 'danger' | 'info';
 
 /** Cart icon with the number of lines; logged-in only. */
 export function CartButton({ boxed = false }: { boxed?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { user } = useAuth();
   const { count } = useCart();
   const { t } = useI18n();
@@ -33,7 +36,7 @@ export function CartButton({ boxed = false }: { boxed?: boolean }) {
       onPress={() => router.push('/cart')}
       hitSlop={6}
       style={({ pressed }) => [boxed ? styles.boxed : styles.plain, pressed && styles.pressed]}>
-      <Ionicons name="bag-handle-outline" size={22} color={Colors.text} />
+      <Ionicons name="bag-handle-outline" size={22} color={colors.ink} />
       {count > 0 ? <CountBadge count={count} /> : null}
     </Pressable>
   );
@@ -64,6 +67,7 @@ export function PayoutStatusBadge({ status }: { status: PayoutStatus }) {
 
 /** "12:34" left until `until`, live; `onExpired` text once past. */
 export function Countdown({ until, label, expired }: { until: string | null | undefined; label: string; expired: string }) {
+  const styles = useStyles();
   const now = useNow(!!until);
   const ms = remainingMs(until, now);
   return (
@@ -75,6 +79,8 @@ export function Countdown({ until, label, expired }: { until: string | null | un
 
 /** One line in the orders list. */
 export function OrderRow({ order, onPress }: { order: Order; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const first = order.items[0];
   const more = order.items.length - 1;
@@ -89,7 +95,7 @@ export function OrderRow({ order, onPress }: { order: Order; onPress: () => void
         <Image source={{ uri: first.photo_url }} style={styles.photo} contentFit="cover" />
       ) : (
         <View style={[styles.photo, styles.photoEmpty]}>
-          <Ionicons name="image-outline" size={20} color={Colors.textSecondary} />
+          <Ionicons name="image-outline" size={20} color={colors.inkMuted} />
         </View>
       )}
       <View style={styles.text}>
@@ -112,11 +118,13 @@ export function OrderRow({ order, onPress }: { order: Order; onPress: () => void
 
 /** What Buyer Protection is, in three short lines. */
 export function ProtectionNote({ fee }: { fee?: number | null }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={styles.note}>
       <View style={styles.noteTitle}>
-        <Ionicons name="shield-checkmark" size={18} color={Colors.brand} />
+        <Ionicons name="shield-checkmark" size={18} color={colors.primary} />
         <Label style={styles.bold}>{t('protection.title')}</Label>
       </View>
       <Label style={styles.small}>{t('protection.line1')}</Label>
@@ -148,36 +156,36 @@ export function decisionText(t: T, decision: string, sellerBps?: number | null):
   return decision;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   plain: { padding: 4 },
   boxed: {
     width: 44,
     height: 44,
     borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pressed: { opacity: 0.6 },
-  countdown: { fontWeight: '700', color: Colors.warning, fontVariant: ['tabular-nums'] },
-  countdownOver: { color: Colors.danger },
+  countdown: { fontWeight: '700', color: c.warning, fontVariant: ['tabular-nums'] },
+  countdownOver: { color: c.danger },
   row: {
     flexDirection: 'row',
     gap: Spacing.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
-  photo: { width: 56, height: 56, borderRadius: Radius.sm, backgroundColor: Colors.surface },
+  photo: { width: 56, height: 56, borderRadius: Radius.sm, backgroundColor: c.muted },
   photoEmpty: { alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 2 },
   title: { fontSize: 16, fontWeight: '600' },
   small: { fontSize: 13 },
   bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
   total: { fontWeight: '600' },
-  note: { backgroundColor: Colors.brandSoft, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
+  note: { backgroundColor: c.primarySoft, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
   noteTitle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-  bold: { fontWeight: '700', color: Colors.brandDark },
-  more: { fontSize: 14, fontWeight: '600', color: Colors.brand },
-});
+  bold: { fontWeight: '700', color: c.primaryStrong },
+  more: { fontSize: 14, fontWeight: '600', color: c.primary },
+}));

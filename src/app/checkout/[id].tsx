@@ -1,23 +1,25 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { ErrorView, LoadingView, Notice } from '@/components/common';
 import { Countdown, OrderStatusBadge } from '@/components/order-bits';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { ordersApi, recalledCheckout } from '@/lib/orders';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { CheckoutFailure, Order } from '@/lib/types';
+import { makeStyles } from '@/lib/theme';
 
 /**
  * After checkout: one order per seller, each paid on its own (existing payment screen)
  * before its stock hold ends; lines that failed stay in the cart.
  */
 export default function CheckoutScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const [orders, setOrders] = useState<Order[] | null>(() => recalledCheckout(id)?.orders ?? null);
@@ -133,10 +135,10 @@ export default function CheckoutScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.md },
-  card: { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
+  card: { borderWidth: 1, borderColor: c.border, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
   top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   fill: { flex: 1 },
   bold: { fontWeight: '600' },
-});
+}));

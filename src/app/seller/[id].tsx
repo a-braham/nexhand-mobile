@@ -2,12 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Badge } from '@/components/common';
 import { ItemFeed } from '@/components/item-feed';
 import { Button, Label } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { users } from '@/lib/chat';
 import { confirm, notify } from '@/lib/dialog';
@@ -17,12 +17,15 @@ import { useI18n } from '@/lib/i18n';
 import { useRequireLogin } from '@/lib/require-login';
 import { EMPTY_FILTERS, quote } from '@/lib/search';
 import type { PublicUser } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /**
  * A member's public profile (`GET /v1/users/{id}`, works with no listings) and their live
  * items (Meilisearch `seller.id = "…"`). Logged-in members can block / unblock and report.
  */
 export default function SellerScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const { t, locale } = useI18n();
   const { user } = useAuth();
@@ -88,13 +91,13 @@ export default function SellerScreen() {
           <Image source={{ uri: profile.avatar_url }} style={styles.avatar} contentFit="cover" />
         ) : (
           <View style={[styles.avatar, styles.avatarEmpty]}>
-            <Ionicons name="person" size={28} color={Colors.textSecondary} />
+            <Ionicons name="person" size={28} color={colors.inkMuted} />
           </View>
         )}
         <View style={styles.fill}>
           <View style={styles.nameRow}>
             <Label variant="subtitle">{displayName}</Label>
-            {profile?.verified ? <Ionicons name="checkmark-circle" size={18} color={Colors.brand} /> : null}
+            {profile?.verified ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
           </View>
           {profile ? (
             <Label variant="muted">
@@ -146,12 +149,12 @@ export default function SellerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   header: { gap: Spacing.md, paddingBottom: Spacing.sm },
   identity: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   avatar: { width: 64, height: 64, borderRadius: 32 },
-  avatarEmpty: { backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
+  avatarEmpty: { backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: Spacing.sm },
-});
+}));

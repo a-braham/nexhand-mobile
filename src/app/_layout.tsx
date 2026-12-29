@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button, Centered, Label } from '@/components/ui';
-import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { BrowseProvider } from '@/lib/browse';
 import { CartProvider } from '@/lib/cart';
@@ -13,6 +12,7 @@ import { FavoritesProvider } from '@/lib/favorites';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { registerForPush, usePushNavigation } from '@/lib/push';
 import { RealtimeProvider } from '@/lib/realtime';
+import { ThemeProvider, useTheme } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,7 +20,9 @@ SplashScreen.preventAutoHideAsync();
 export const unstable_settings = { anchor: '(tabs)' };
 
 function RootNavigator() {
-  const { ready, user, bootError, retryBoot } = useAuth();
+  const { colors, scheme, ready: themeReady } = useTheme();
+  const { ready: authReady, user, bootError, retryBoot } = useAuth();
+  const ready = authReady && themeReady;
   const { t } = useI18n();
 
   useEffect(() => {
@@ -35,10 +37,12 @@ function RootNavigator() {
   usePushNavigation(!!userId);
 
   if (!ready) return null;
+  const statusBar = <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
 
   if (bootError && !user) {
     return (
       <Centered>
+        {statusBar}
         <Label variant="subtitle">{t('common.error')}</Label>
         <Label variant="muted">{bootError}</Label>
         <Button title={t('common.retry')} onPress={retryBoot} />
@@ -48,14 +52,16 @@ function RootNavigator() {
 
   const pushed = {
     headerShown: true,
-    headerTintColor: Colors.brand,
-    headerTitleStyle: { color: Colors.text },
+    headerTintColor: colors.ink,
+    headerTitleStyle: { color: colors.ink, fontWeight: '700' },
+    headerStyle: { backgroundColor: colors.canvas },
+    headerShadowVisible: false,
     headerBackButtonDisplayMode: 'minimal',
   } as const;
   const sheet = { ...pushed, presentation: 'modal' } as const;
 
   const stack = (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.background } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
       {/* Public: guests can browse everything here (SPEC §4); actions ask them to log in. */}
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="item/[id]" options={pushed} />
@@ -122,6 +128,7 @@ function RootNavigator() {
 
   return (
     <BrowseProvider>
+      {statusBar}
       <FavoritesProvider>
         <RealtimeProvider>
           <CartProvider>{stack}</CartProvider>
@@ -136,8 +143,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <I18nProvider>
         <AuthProvider>
-          <StatusBar style="dark" />
-          <RootNavigator />
+          <ThemeProvider>
+            <RootNavigator />
+          </ThemeProvider>
         </AuthProvider>
       </I18nProvider>
     </SafeAreaProvider>

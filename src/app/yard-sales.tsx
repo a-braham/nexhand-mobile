@@ -1,16 +1,17 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
 import { Chip, ChipRow, EmptyView, ErrorView } from '@/components/common';
 import { EventCard } from '@/components/event-bits';
 import { Button, Label } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useBrowse } from '@/lib/browse';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { currentPosition, LocationDeniedError } from '@/lib/location';
 import { type EventDocument, type NearMe, searchEvents } from '@/lib/search';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const PAGE = 20;
 const NEARBY_RADIUS_M = 5000;
@@ -26,6 +27,8 @@ const KIND_ICON = { yard_sale: 'home-outline', pop_up: 'grid-outline', market: '
  * (`_geoRadius`; reuses the browse location when it's set).
  */
 export default function YardSalesScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const params = useLocalSearchParams<{ type?: string }>();
   const { filters } = useBrowse();
@@ -165,7 +168,7 @@ export default function YardSalesScreen() {
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
-          tintColor={Colors.brand}
+          tintColor={colors.primary}
           onRefresh={async () => {
             setRefreshing(true);
             await loadFirst();
@@ -195,18 +198,18 @@ export default function YardSalesScreen() {
             }
           />
         ) : (
-          <ActivityIndicator color={Colors.brand} style={styles.loading} />
+          <ActivityIndicator color={colors.primary} style={styles.loading} />
         )
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} style={styles.loading} /> : undefined}
+      ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined}
     />
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   pad: { padding: Spacing.md },
   header: { gap: Spacing.sm },
   list: { padding: Spacing.md, gap: Spacing.md, flexGrow: 1 },
   loading: { marginVertical: Spacing.lg },
-});
+}));

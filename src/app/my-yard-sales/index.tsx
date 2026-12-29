@@ -1,21 +1,24 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
 import { Chip, EmptyView, ErrorView } from '@/components/common';
 import { EventRow, YardSaleSuggestionCard } from '@/components/event-bits';
 import { Button } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { eventErrorMessage, eventsApi } from '@/lib/events';
 import { useI18n } from '@/lib/i18n';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { EventListFilter, SaleEvent } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Current = draft, in review, awaiting payment, published; past = ended, cancelled, removed. */
 const FILTERS: EventListFilter[] = ['current', 'past'];
 
 /** Profile → My yard sales (`GET /v1/me/events?status=`, newest first, cursor). */
 export default function MyYardSalesScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const [status, setStatus] = useState<EventListFilter>('current');
   const [events, setEvents] = useState<SaleEvent[] | null>(null);
@@ -116,10 +119,10 @@ export default function MyYardSalesScreen() {
                 body={status === 'current' ? t('myYardSales.emptyHint') : undefined}
               />
             ) : (
-              <ActivityIndicator color={Colors.brand} style={styles.loading} />
+              <ActivityIndicator color={colors.primary} style={styles.loading} />
             )
           }
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} style={styles.loading} /> : undefined}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined}
           renderItem={({ item }) => (
             <EventRow
               event={item}
@@ -132,11 +135,11 @@ export default function MyYardSalesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   tabs: { flexGrow: 0 },
   tabsContent: { gap: Spacing.sm, padding: Spacing.md },
   header: { gap: Spacing.sm, marginBottom: Spacing.sm },
   list: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xl, flexGrow: 1 },
   loading: { marginVertical: Spacing.lg },
-});
+}));

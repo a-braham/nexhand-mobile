@@ -4,15 +4,18 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Vie
 
 import { EmptyView, ErrorView, PaymentStatusBadge } from '@/components/common';
 import { Label } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { payments } from '@/lib/listings';
 import type { Payment } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Profile → Payments history (`GET /v1/payments`, newest first, cursor pagination). */
 export default function PaymentsScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const [items, setItems] = useState<Payment[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -75,10 +78,10 @@ export default function PaymentsScreen() {
         items ? (
           <EmptyView icon="card-outline" title={t('payments.empty')} />
         ) : (
-          <ActivityIndicator color={Colors.brand} style={styles.loading} />
+          <ActivityIndicator color={colors.primary} style={styles.loading} />
         )
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} style={styles.loading} /> : undefined}
+      ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined}
       renderItem={({ item }) => (
         <Pressable
           accessibilityRole="button"
@@ -100,8 +103,8 @@ export default function PaymentsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   list: { padding: Spacing.md, flexGrow: 1 },
   loading: { marginVertical: Spacing.lg },
   row: {
@@ -110,10 +113,10 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingVertical: Spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   pressed: { opacity: 0.7 },
   text: { flex: 1, gap: 2 },
   right: { alignItems: 'flex-end', gap: 4 },
   bold: { fontWeight: '600' },
-});
+}));

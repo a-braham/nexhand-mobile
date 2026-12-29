@@ -7,12 +7,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Badge } from '@/components/common';
 import { YardSaleBadge } from '@/components/event-bits';
 import { Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import type { ItemDocument } from '@/lib/search';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export function ItemCard({ item }: { item: ItemDocument }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const photo = item.photos[0]?.url;
   return (
@@ -26,7 +29,7 @@ export function ItemCard({ item }: { item: ItemDocument }) {
           <Image source={{ uri: photo }} style={styles.photo} contentFit="cover" transition={150} />
         ) : (
           <View style={[styles.photo, styles.noPhoto]}>
-            <Ionicons name="image-outline" size={32} color={Colors.textSecondary} />
+            <Ionicons name="image-outline" size={32} color={colors.inkMuted} />
           </View>
         )}
         {item.boost_score > 0 ? (
@@ -50,23 +53,23 @@ export function ItemCard({ item }: { item: ItemDocument }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   card: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: c.surface,
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.border,
+    borderColor: c.border,
     overflow: 'hidden',
   },
   pressed: { opacity: 0.8 },
   photoWrap: { position: 'relative' },
-  photo: { width: '100%', aspectRatio: 1, backgroundColor: Colors.surface },
+  photo: { width: '100%', aspectRatio: 1, backgroundColor: c.muted },
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
   boost: { position: 'absolute', top: Spacing.sm, left: Spacing.sm },
   body: { padding: Spacing.sm, gap: 2 },
   price: { fontSize: 16, fontWeight: '700' },
   title: { fontSize: 14 },
   meta: { fontSize: 13 },
-  negotiable: { fontSize: 12, color: Colors.brand, fontWeight: '600' },
-});
+  negotiable: { fontSize: 12, color: c.primary, fontWeight: '600' },
+}));

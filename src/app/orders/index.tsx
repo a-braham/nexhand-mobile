@@ -1,19 +1,22 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
 
 import { Chip, ChipRow, EmptyView, ErrorView } from '@/components/common';
 import { OrderRow } from '@/components/order-bits';
 import { Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { ordersApi, type OrderFilter } from '@/lib/orders';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Order, OrderRole } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** My orders: Buying / Selling, open / done (newest first, cursor). */
 export default function OrdersScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const params = useLocalSearchParams<{ role?: string }>();
   const { t } = useI18n();
   const [role, setRole] = useState<OrderRole>(params.role === 'seller' ? 'seller' : 'buyer');
@@ -123,28 +126,28 @@ export default function OrdersScreen() {
                 body={t(role === 'buyer' ? 'orders.emptyBuyingHint' : 'orders.emptySellingHint')}
               />
             ) : (
-              <ActivityIndicator style={styles.loading} color={Colors.brand} />
+              <ActivityIndicator style={styles.loading} color={colors.primary} />
             )
           }
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} /> : undefined}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} /> : undefined}
         />
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.surface },
   controls: { padding: Spacing.md, gap: Spacing.sm },
   loading: { marginTop: Spacing.xl },
   segment: {
     flexDirection: 'row',
-    backgroundColor: Colors.surface,
+    backgroundColor: c.muted,
     borderRadius: Radius.md,
     padding: Spacing.xs,
     gap: Spacing.xs,
   },
   segmentItem: { flex: 1, alignItems: 'center', paddingVertical: Spacing.sm, borderRadius: Radius.sm },
-  segmentSelected: { backgroundColor: Colors.brand },
-  segmentTextSelected: { color: Colors.white, fontWeight: '600' },
-});
+  segmentSelected: { backgroundColor: c.primary },
+  segmentTextSelected: { color: c.onPrimary, fontWeight: '600' },
+}));

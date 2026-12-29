@@ -21,6 +21,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My 2FA state (works before 2FA is passed, so the dashboard knows which screen to show). */
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/2fa/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the app with its first code. Turns 2FA on, verifies this session, and returns eight
+         *     recovery codes (shown once).
+         */
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/2fa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace my recovery codes (the old ones stop working). Needs a fresh code. */
+        post: operations["new_recovery_codes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/2fa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start setting up an authenticator app (replaces an unconfirmed one). Confirm with a code. */
+        post: operations["setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/2fa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pass 2FA for this session, or get a fresh code for money and admin actions: a code from the app,
+         *     or a recovery code (used up).
+         */
+        post: operations["verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/audit-log": {
         parameters: {
             query?: never;
@@ -682,6 +773,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/payouts/{id}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hold a suspicious payout (pending or failed): it isn't sent, automatically or by hand, until
+         *     released. Audited.
+         */
+        post: operations["admin_hold_payout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/payouts/{id}/mark-sent": {
         parameters: {
             query?: never;
@@ -699,6 +810,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/payouts/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release a held payout. A pending one is queued for sending again (automatic providers). Audited. */
+        post: operations["admin_release_payout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/payouts/{id}/retry": {
         parameters: {
             query?: never;
@@ -710,6 +838,26 @@ export interface paths {
         put?: never;
         /** Retry a failed payout with the current provider and the member's current payout number. Audited. */
         post: operations["admin_retry_payout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/payouts/{id}/reveal-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The payout's full MoMo number, for sending by hand. Finance sees masked numbers otherwise;
+         *     every reveal is written to the audit log with its reason.
+         */
+        post: operations["admin_reveal_payout_number"];
         delete?: never;
         options?: never;
         head?: never;
@@ -839,6 +987,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reviews, newest first (reports on reviews are in `/admin/reports?target_type=review`). */
+        get: operations["admin_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reviews/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide a review from public lists and the average. Closes its open reports as actioned. */
+        post: operations["admin_hide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reviews/{id}/unhide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show a hidden review again. */
+        post: operations["admin_unhide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/search/health": {
         parameters: {
             query?: never;
@@ -911,6 +1110,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My signed-in sessions (not signed out or expired), most recently active first. */
+        get: operations["list_sessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/sessions/sign-out-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign out all my other sessions (they stop working at once on staff routes). */
+        post: operations["sign_out_others"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Sign out one of my sessions. */
+        delete: operations["sign_out_session"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/staff": {
         parameters: {
             query?: never;
@@ -973,6 +1223,26 @@ export interface paths {
         put?: never;
         /** Grant a staff role. `admin` needs approval from a second admin (rule 4). */
         post: operations["grant_role"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/staff/{user_id}/reset-2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset another staff member's 2FA (lost phone): removes their app and recovery codes and signs
+         *     out all their sessions. They set up a new app at next sign-in. Admins only, with a fresh code.
+         */
+        post: operations["reset_2fa"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2072,8 +2342,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Make an offer on a negotiable item (opens the chat if needed). One pending offer per buyer
-         *     and item; it expires after 48 hours.
+         * Make an offer on a negotiable item (opens the chat if needed). One open offer per buyer and
+         *     item; it expires after `offers.ttl_hours` (pricing).
          */
         post: operations["make_offer"];
         delete?: never;
@@ -2249,6 +2519,24 @@ export interface paths {
         /** My listings in every status, newest first. */
         get: operations["my_items"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My push notification settings per category. */
+        get: operations["get_prefs"];
+        /** Change push settings for the categories given (others keep theirs). */
+        put: operations["put_prefs"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2491,8 +2779,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept an offer (seller). The agreed price is used when the buyer checks out (M2). */
+        /**
+         * Accept the open offer (the party who didn't make it). The item goes into the buyer's cart at
+         *     the agreed price.
+         */
         post: operations["accept_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/offers/{id}/counter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Counter the open offer with another price (the party who didn't make it). The open offer
+         *     becomes `countered` and the counter is the new open offer, for `offers.ttl_hours`.
+         */
+        post: operations["counter_offer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2508,7 +2819,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Decline an offer (seller). */
+        /** Decline the open offer (the party who didn't make it). */
         post: operations["decline_offer"];
         delete?: never;
         options?: never;
@@ -2525,7 +2836,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Withdraw my offer (buyer). */
+        /** Withdraw my own open offer or counter-offer. */
         post: operations["withdraw_offer"];
         delete?: never;
         options?: never;
@@ -2678,6 +2989,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orders/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review a completed order (buyer), once, within `reviews.window_days` of completion. */
+        post: operations["create_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/payments": {
         parameters: {
             query?: never;
@@ -2795,8 +3123,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Report a listing or a user to the moderators. */
+        /** Report a listing, member, message, event or review to the moderators. */
         post: operations["create_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reviews/{id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply to a review of one of my sales (seller), once. */
+        post: operations["reply_review"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2851,7 +3196,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Set a stall's labels: the vendor sets the trader's sign, the organizer the stall number. */
+        patch: operations["patch_stall"];
         trace?: never;
     };
     "/v1/stalls/{id}/approve": {
@@ -3098,6 +3444,23 @@ export interface paths {
         post: operations["follow_seller"];
         /** Stop following a seller. */
         delete: operations["unfollow_seller"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A member's reviews as a seller, with their reputation. Suspended or deleted members are 404. */
+        get: operations["user_reviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3387,6 +3750,11 @@ export interface components {
             /** @description What this staff member may do; the dashboard builds its navigation from this. */
             permissions: components["schemas"]["Perm"][];
             staff_roles: string[];
+            /**
+             * @description 2FA state: when `required`, show set-up (not `enabled`) or the code screen (not `verified`)
+             *     before anything else.
+             */
+            two_factor: components["schemas"]["TwoFactorStatus"];
             user: components["schemas"]["User"];
         };
         AdminOrderDetail: {
@@ -3427,11 +3795,26 @@ export interface components {
         AdminPayout: components["schemas"]["Payout"] & {
             /** Format: int32 */
             attempts: number;
+            /**
+             * Format: date-time
+             * @description When the payout became due (settlement time).
+             */
+            due_at: string;
             /** @description The type of `event_id`'s event (`pop_up`, `market`, …), when there is one. */
             event_type?: string | null;
             /** Format: uuid */
             handled_by?: string | null;
-            /** @description Full number for staff who send payouts (finance, admin) and those who see phones. */
+            /** @description Held by finance: not sent until released. */
+            held: boolean;
+            /** Format: date-time */
+            held_at?: string | null;
+            /** Format: uuid */
+            held_by?: string | null;
+            hold_reason?: string | null;
+            /**
+             * @description Full number only for roles that see phones (admin, moderator). Finance uses
+             *     `POST /admin/payouts/{id}/reveal-number` (reason required, audited).
+             */
             msisdn_full?: string | null;
             msisdn_masked: string;
             note?: string | null;
@@ -3443,6 +3826,11 @@ export interface components {
         };
         AdminPayoutList: {
             data: components["schemas"]["AdminPayout"][];
+            /**
+             * Format: int64
+             * @description Payouts on hold.
+             */
+            held_count: number;
             next_cursor?: string | null;
             /** Format: int64 */
             to_handle_amount_rwf: number;
@@ -3481,6 +3869,10 @@ export interface components {
         };
         AdminReportList: {
             data: components["schemas"]["AdminReport"][];
+            next_cursor?: string | null;
+        };
+        AdminReviewList: {
+            data: components["schemas"]["Review"][];
             next_cursor?: string | null;
         };
         AdminStallList: {
@@ -4044,8 +4436,17 @@ export interface components {
             reason: string;
             /** Format: uuid */
             target_id: string;
-            /** @description `item`, `user`, `message` (a message in one of my conversations) or `event`. */
+            /** @description `item`, `user`, `message` (a message in one of my conversations), `event` or `review`. */
             target_type: string;
+        };
+        CreateReview: {
+            /** @description Optional, up to `reviews.max_chars`. */
+            body?: string | null;
+            /**
+             * Format: int32
+             * @description 1–5 stars.
+             */
+            rating: number;
         };
         Dispute: {
             /** Format: date-time */
@@ -4342,6 +4743,14 @@ export interface components {
             redis: string;
             /** @description `ok` or `degraded`. */
             status: string;
+        };
+        HideReview: {
+            /** @description Why it's hidden (kept in the audit log), at least 3 characters. */
+            reason: string;
+        };
+        HoldPayout: {
+            /** @description Why it's held (shown in the queue and kept in the audit log), at least 3 characters. */
+            reason: string;
         };
         /** @description An item as its seller sees it (includes the exact location and moderation state). */
         Item: {
@@ -4767,6 +5176,16 @@ export interface components {
             /** Format: int64 */
             unread: number;
         };
+        NotificationPref: {
+            /** @description messages, offers, listings, events, following or reviews. */
+            category: string;
+            /** @description Send phone notifications for this category (notices always appear in the in-app list). */
+            push: boolean;
+        };
+        NotificationPrefs: {
+            /** @description Every category, in display order. Orders and money notices are always sent and aren't listed. */
+            data: components["schemas"]["NotificationPref"][];
+        };
         Offer: {
             /** Format: int64 */
             amount_rwf: number;
@@ -4784,15 +5203,37 @@ export interface components {
             id: string;
             /** Format: uuid */
             item_id: string;
+            /** @description `buyer` or `seller`: who made this offer. */
+            made_by: string;
+            /**
+             * Format: uuid
+             * @description The offer this one counters; None for the opening offer.
+             */
+            parent_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Who made this offer: the buyer, or the seller (a counter-offer).
+             */
+            proposer_id: string;
+            /**
+             * Format: uuid
+             * @description The counter-offer that replaced this one, when `status` is `countered`.
+             */
+            replaced_by?: string | null;
             /** Format: uuid */
             seller_id: string;
-            /** @description pending, accepted, declined, withdrawn, expired. */
+            /** @description pending, accepted, declined, withdrawn, expired, or countered (replaced by a counter-offer). */
             status: string;
         };
         OfferResult: {
             /** Format: uuid */
             conversation_id: string;
             offer: components["schemas"]["Offer"];
+        };
+        /** @description Offers and counter-offers (design brief §2.1): each offer or counter stays open this long. */
+        Offers: {
+            /** Format: int64 */
+            ttl_hours: number;
         };
         OpenDispute: {
             /** @description What happened (10–2000 characters). */
@@ -4860,6 +5301,7 @@ export interface components {
             price_rwf: number;
             /** Format: int64 */
             protection_fee_rwf: number;
+            review?: components["schemas"]["Review"] | null;
             seller: components["schemas"]["OrderParty"];
             /** @description Where the money is held: `ledger` (platform MoMo account) or `solana` (escrow program). */
             settlement_backend: string;
@@ -4879,6 +5321,8 @@ export interface components {
             /** @description Seller, delivery orders: mark as delivered. */
             mark_delivered: boolean;
             pay: boolean;
+            /** @description Buyer: leave a review (completed, not reviewed yet, within `reviews.window_days`). */
+            review: boolean;
         };
         /**
          * @description The order as its buyer or seller sees it; 404 for anyone else (staff use [`load_for_staff`]).
@@ -5083,6 +5527,17 @@ export interface components {
             locale?: string | null;
             /** @description 1–80 characters. */
             name?: string | null;
+            /** @description `light`, `dark` or `system`. */
+            theme?: string | null;
+        };
+        PatchStall: {
+            /**
+             * @description Organizer: the stall number, 1–12 characters (letters, digits, `-`, `/`, spaces), unique in
+             *     the market; null clears it.
+             */
+            number?: string | null;
+            /** @description Vendor: the trader's sign, 1–40 characters; null clears it. */
+            sign_name?: string | null;
         };
         PatchVenue: {
             address?: string | null;
@@ -5278,12 +5733,14 @@ export interface components {
             boost_options: components["schemas"]["BoostOption"][];
             free_quota: components["schemas"]["FreeQuota"];
             market: components["schemas"]["Market"];
+            offers: components["schemas"]["Offers"];
             orders: components["schemas"]["OrderTimes"];
             payment_expiry: components["schemas"]["PaymentExpiry"];
             /** Format: int32 */
             period_days: number;
             pop_up: components["schemas"]["PopUp"];
             protection: components["schemas"]["Protection"];
+            reviews: components["schemas"]["Reviews"];
             yard_sale: components["schemas"]["YardSale"];
         };
         /** @description Problem details (RFC 7807) with a stable machine-readable `code`. */
@@ -5352,6 +5809,8 @@ export interface components {
             /** Format: date-time */
             member_since: string;
             name?: string | null;
+            /** @description Sales, disputes lost, followers and reviews (design brief §2.2). */
+            reputation: components["schemas"]["Reputation"];
             /** @description The member's public storefront (`GET /v1/storefronts/{slug}`). */
             storefront_slug?: string | null;
             verified: boolean;
@@ -5424,6 +5883,11 @@ export interface components {
              */
             unmatched_count: number;
         };
+        RecoveryCodes: {
+            /** @description Shown once: the staff member must save them. */
+            recovery_codes: string[];
+            status: components["schemas"]["TwoFactorStatus"];
+        };
         /** @description When a market happens. Times are Kigali time. */
         Recurrence: {
             /** @description "HH:MM", after `start_time` (1–14 hours later). */
@@ -5473,13 +5937,50 @@ export interface components {
             /** Format: date */
             starts_on: string;
         };
+        ReplyReview: {
+            body: string;
+        };
         ReportCreated: {
             /** Format: uuid */
             id: string;
         };
+        /** @description A member's reputation (design brief §2.2), on `PublicUser`. */
+        Reputation: {
+            /**
+             * Format: int64
+             * @description Orders as the seller that reached `completed`.
+             */
+            completed_sales: number;
+            /**
+             * Format: int64
+             * @description Disputes decided as a refund, or a split giving the seller less than half.
+             */
+            disputes_lost: number;
+            /**
+             * Format: int64
+             * @description Storefront followers; None when the member has no public storefront (no Follow button).
+             */
+            followers?: number | null;
+            /** @description Fewer than `reviews.min_to_show` reviews: show "New seller". */
+            new_seller: boolean;
+            /**
+             * Format: double
+             * @description Average stars (one decimal), once `reviews_count` reaches `reviews.min_to_show`.
+             */
+            rating_average?: number | null;
+            /**
+             * Format: int64
+             * @description Visible reviews.
+             */
+            reviews_count: number;
+        };
         RequestToPay: {
             /** @description The MoMo number to charge; defaults to the account phone. */
             payer_phone?: string | null;
+        };
+        ResetTwoFactor: {
+            /** @description Why (e.g. "Lost phone, identity checked by call"), at least 3 characters. Audited. */
+            reason: string;
         };
         ResolveContest: {
             /** @description `refund` (the seller was there: deposit back) or `release` (deposit to the organizer). */
@@ -5507,12 +6008,62 @@ export interface components {
             /** @description `actioned` or `dismissed`. */
             outcome: string;
         };
+        RevealNumber: {
+            /** @description Why the full number is needed (e.g. "Sending by hand"), at least 3 characters. Audited. */
+            reason: string;
+        };
         RevealPhone: {
             /** @description Why the full number is needed (kept in the audit log). */
             reason: string;
         };
+        RevealedNumber: {
+            msisdn: string;
+        };
         RevealedPhone: {
             phone: string;
+        };
+        Review: {
+            body?: string | null;
+            buyer: components["schemas"]["UserLite"];
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * @description Hidden by staff. Hidden reviews are left out of public lists and the average; the buyer and
+             *     seller still see theirs on the order.
+             */
+            hidden: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @description The reviewed order's first item, for "Mustard armchair · from Aline U.". */
+            item_title?: string | null;
+            /** Format: uuid */
+            order_id: string;
+            /**
+             * Format: int32
+             * @description 1–5.
+             */
+            rating: number;
+            /** Format: date-time */
+            replied_at?: string | null;
+            /** @description The seller's reply, once. */
+            reply?: string | null;
+            /** Format: uuid */
+            seller_id: string;
+        };
+        /** @description Reviews (design brief §2.2). */
+        Reviews: {
+            /** @description Longest review or reply text, in characters. */
+            max_chars: number;
+            /**
+             * Format: int64
+             * @description The average rating is shown once a seller has this many visible reviews.
+             */
+            min_to_show: number;
+            /**
+             * Format: int64
+             * @description The buyer can review a completed order for this many days.
+             */
+            window_days: number;
         };
         RsvpList: {
             data: components["schemas"]["Event"][];
@@ -5614,6 +6165,9 @@ export interface components {
             /** Format: date-time */
             starts_at: string;
         };
+        SessionList: {
+            data: components["schemas"]["Session"][];
+        };
         SetOpen: {
             open: boolean;
         };
@@ -5630,6 +6184,10 @@ export interface components {
              */
             quantity_total?: number | null;
         };
+        SignedOut: {
+            /** Format: int64 */
+            signed_out: number;
+        };
         Simulate: {
             /** @description `confirm` or `fail`. */
             outcome: string;
@@ -5637,7 +6195,18 @@ export interface components {
         StaffOverview: {
             /** @description Admin grants waiting for a second admin. */
             pending_admin_grants: components["schemas"]["GrantRequest"][];
+            /** @description Per staff member: 2FA set up, and when they were last active (any session). */
+            security: components["schemas"]["StaffSecurity"][];
             staff: components["schemas"]["AdminUser"][];
+        };
+        StaffSecurity: {
+            /** Format: int64 */
+            active_sessions: number;
+            /** Format: date-time */
+            last_active_at?: string | null;
+            two_factor: boolean;
+            /** Format: uuid */
+            user_id: string;
         };
         Stall: {
             /**
@@ -5668,7 +6237,11 @@ export interface components {
             id: string;
             /** Format: int64 */
             item_count: number;
+            /** @description "sign · number · type", leaving out what isn't set (D11). */
+            label: string;
             market: components["schemas"]["StallMarket"];
+            /** @description Stall number set by the organizer (e.g. "B-12"). */
+            number?: string | null;
             /**
              * Format: date
              * @description Paid up to this Kigali date (exclusive).
@@ -5688,6 +6261,8 @@ export interface components {
             price_rwf: number;
             rejected_reason?: string | null;
             renewal?: components["schemas"]["Renewal"] | null;
+            /** @description The vendor's trader's sign. */
+            sign_name?: string | null;
             stall_type: components["schemas"]["StallTypeRef"];
             /** @description pending_payment, pending_approval, active, grace, ended, cancelled, rejected. */
             status: string;
@@ -5818,6 +6393,10 @@ export interface components {
             /** Format: uuid */
             event_id: string;
             next_day?: components["schemas"]["Session"] | null;
+            sign_name?: string | null;
+            /** @description "sign · number · type" (D11). */
+            stall_label: string;
+            stall_number?: string | null;
             stall_type: string;
             title: string;
             venue_name?: string | null;
@@ -5910,6 +6489,37 @@ export interface components {
             token_type: string;
             user: components["schemas"]["User"];
         };
+        TwoFactorCode: {
+            /** @description Six digits from the authenticator app. */
+            code?: string | null;
+            /** @description Or one of the recovery codes (`verify` only); each works once. */
+            recovery_code?: string | null;
+        };
+        TwoFactorSetup: {
+            /** @description `otpauth://` URI: show it as a QR code. */
+            otpauth_uri: string;
+            /** @description Base32 key for typing into the app by hand. */
+            secret: string;
+        };
+        TwoFactorStatus: {
+            /** @description An authenticator app is set up and confirmed. */
+            enabled: boolean;
+            /** Format: int64 */
+            fresh_code_hours: number;
+            /**
+             * Format: date-time
+             * @description Money and admin actions work without a new code until then.
+             */
+            fresh_code_until?: string | null;
+            /** Format: int64 */
+            recovery_codes_left: number;
+            /** @description Staff 2FA is enforced on this server (`STAFF_2FA=required`). */
+            required: boolean;
+            /** @description This session has passed a code. */
+            verified: boolean;
+            /** Format: date-time */
+            verified_at?: string | null;
+        };
         UpdateCartLine: {
             /** Format: int32 */
             quantity: number;
@@ -5962,6 +6572,8 @@ export interface components {
             roles: string[];
             /** @description `active` or `suspended`. */
             status: string;
+            /** @description `light`, `dark` or `system` (all apps, D7). */
+            theme: string;
         };
         UserLite: {
             avatar_url?: string | null;
@@ -5969,8 +6581,18 @@ export interface components {
             id: string;
             name?: string | null;
         };
+        UserReviews: {
+            /** @description Newest first; hidden reviews are left out. */
+            data: components["schemas"]["Review"][];
+            next_cursor?: string | null;
+            reputation: components["schemas"]["Reputation"];
+        };
         /** @description A vendor with a stall (active, or in its grace days). */
         Vendor: {
+            sign_name?: string | null;
+            /** @description "sign · number · type" (D11). */
+            stall_label: string;
+            stall_number?: string | null;
             stall_type: string;
             /** @description Set when the vendor's storefront is public. */
             storefront_slug?: string | null;
@@ -6100,6 +6722,189 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorStatus"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCode"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description two_factor_invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description two_factor_enabled, two_factor_not_started */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description two_factor_too_many_attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    new_recovery_codes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description fresh_code_required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetup"];
+                };
+            };
+            /** @description two_factor_enabled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCode"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorStatus"];
+                };
+            };
+            /** @description two_factor_invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description two_factor_not_enabled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description two_factor_too_many_attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7430,6 +8235,48 @@ export interface operations {
             };
         };
     };
+    admin_hold_payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldPayout"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayout"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description payout_held, payout_not_holdable (sending or sent) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     admin_mark_payout_sent: {
         parameters: {
             query?: never;
@@ -7464,6 +8311,36 @@ export interface operations {
             };
         };
     };
+    admin_release_payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayout"];
+                };
+            };
+            /** @description payout_not_held */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     admin_retry_payout: {
         parameters: {
             query?: never;
@@ -7485,6 +8362,47 @@ export interface operations {
             };
             /** @description payout_not_failed */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_reveal_payout_number: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealNumber"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevealedNumber"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7683,7 +8601,7 @@ export interface operations {
             query?: {
                 /** @description open (default), actioned or dismissed. */
                 status?: string | null;
-                /** @description item, user, message or event. */
+                /** @description item, user, message, event or review. */
                 target_type?: string | null;
                 cursor?: string | null;
                 /** @description 1–200, default 50. */
@@ -7733,6 +8651,119 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_list: {
+        parameters: {
+            query?: {
+                /** @description Only hidden (true) or only visible (false) reviews; default both. */
+                hidden?: boolean | null;
+                /** @description One seller's reviews. */
+                seller_id?: string | null;
+                cursor?: string | null;
+                /** @description 1–200, default 50. */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReviewList"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_hide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HideReview"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    admin_unhide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
             };
             404: {
                 headers: {
@@ -7900,6 +8931,71 @@ export interface operations {
             };
         };
     };
+    list_sessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionList"];
+                };
+            };
+        };
+    };
+    sign_out_others: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedOut"];
+                };
+            };
+        };
+    };
+    sign_out_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_staff: {
         parameters: {
             query?: never;
@@ -8019,6 +9115,53 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reset_2fa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetTwoFactor"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10813,6 +11956,56 @@ export interface operations {
             };
         };
     };
+    get_prefs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPrefs"];
+                };
+            };
+        };
+    };
+    put_prefs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPrefs"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPrefs"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     my_application: {
         parameters: {
             query?: never;
@@ -11314,6 +12507,49 @@ export interface operations {
             };
         };
     };
+    counter_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MakeOffer"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+            /** @description amount out of range or the same as the open offer */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description offer_not_pending, not_your_turn, not_negotiable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     decline_offer: {
         parameters: {
             query?: never;
@@ -11645,6 +12881,56 @@ export interface operations {
             };
         };
     };
+    create_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReview"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description already_reviewed, not_completed, review_closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_payments: {
         parameters: {
             query?: {
@@ -11875,6 +13161,56 @@ export interface operations {
             };
         };
     };
+    reply_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyReview"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description already_replied */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_sectors: {
         parameters: {
             query?: never;
@@ -11945,6 +13281,57 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patch_stall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchStall"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stall"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description sign_name is the vendor's, number the organizer's */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description number_taken, stall_closed */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12439,6 +13826,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FollowState"];
+                };
+            };
+        };
+    };
+    user_reviews: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                /** @description 1–100, default 20. */
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserReviews"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

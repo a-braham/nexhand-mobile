@@ -1657,6 +1657,10 @@ const en = {
   'stalls.dueTitle': '{market}: pay by {date}',
   'stalls.dueBody': 'Pay the next month to keep stall {label}.',
   'stalls.payNext': 'Pay next month · {amount}',
+  'storefront.tab.items': 'Items {count}',
+  'storefront.tab.markets': 'Markets {count}',
+  'storefront.tab.about': 'About',
+  'storefront.nextAt': '{day} · {market}',
   // ── end C ──
 
   // ── M6a · D: cart, checkout, payments, orders ──
@@ -3310,6 +3314,10 @@ const rw: Record<MessageKey, string> = {
   'stalls.dueTitle': '{market}: ishyura bitarenze {date}',
   'stalls.dueBody': 'Ishyura ukwezi gukurikira kugira ngo ugumane ikibanza {label}.',
   'stalls.payNext': 'Ishyura ukwezi gukurikira · {amount}',
+  'storefront.tab.items': 'Ibicuruzwa {count}',
+  'storefront.tab.markets': 'Amasoko {count}',
+  'storefront.tab.about': 'Ibirerekeyeho',
+  'storefront.nextAt': '{day} · {market}',
   // ── end C ──
 
   // ── M6a · D: cart, checkout, payments, orders ──

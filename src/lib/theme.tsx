@@ -57,7 +57,7 @@ const ThemeContext = createContext<ThemeState | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const { user, updateMe } = useAuth();
-  const [local, setLocal] = useState<ThemePreference>('system');
+  const [local, setLocal] = useState<ThemePreference>('light');
   const [ready, setReady] = useState(false);
 
   useEffect(() => {

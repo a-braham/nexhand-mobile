@@ -1,6 +1,10 @@
 /**
  * Tiny typed i18n: English + Kinyarwanda.
  *
+ * Placeholders are `{name}`. Counted nouns use ICU plurals: `{count, plural, one {# item} other {# items}}`
+ * (`=0` also works; `#` is the number). Kinyarwanda puts the count after the noun and changes the prefix
+ * (igicuruzwa 1 / ibicuruzwa 3), so every counted string has both forms.
+ *
  * TODO(i18n): the Kinyarwanda strings are a first draft and need review by a
  * native speaker before launch. Terms, dates and plurals follow the glossary in
  * nexhand-docs/COPY-RW.md (§1–§3): one word per idea (umugurisha, itumiza, ikirego,
@@ -91,7 +95,7 @@ const en = {
   'location.locating': 'Finding your location…',
   'item.boosted': 'Boosted',
   'item.negotiable': 'Negotiable',
-  'item.available': '{count} available',
+  'item.available': '{count, plural, one {# available} other {# available}}',
   'item.seller': 'Seller',
   'item.area': 'Approximate area',
   'item.areaHint': 'Around {sector}. The exact place is agreed with the seller.',
@@ -107,9 +111,9 @@ const en = {
   'seller.items': 'Seller’s items',
   'seller.itemsOf': '{name}’s items',
   'seller.empty': 'No live items from this seller.',
-  'seller.sales': '{count} completed sales',
-  'seller.ratingSales': '★ {rating} · {count} completed sales',
-  'map.count': '{count} items in view',
+  'seller.sales': '{count, plural, one {# completed sale} other {# completed sales}}',
+  'seller.ratingSales': '★ {rating} · {count, plural, one {# completed sale} other {# completed sales}}',
+  'map.count': '{count, plural, one {# item in view} other {# items in view}}',
   'map.locate': 'Go to my location',
   'map.webFallback': 'The map is available in the phone app. Here are the same items as a list.',
   'report.title': 'Report',
@@ -220,9 +224,9 @@ const en = {
   'listing.title': 'My listing',
   'listing.quote': 'Listing fee',
   'listing.renewalQuote': 'Renewal fee',
-  'listing.fee': '{amount} for {days} days',
-  'listing.freeBand': 'Free — live for {days} days',
-  'listing.freeQuota': 'Free — uses one of your free listings ({left} left), live for {days} days',
+  'listing.fee': '{days, plural, one {{amount} for # day} other {{amount} for # days}}',
+  'listing.freeBand': '{days, plural, one {Free — live for # day} other {Free — live for # days}}',
+  'listing.freeQuota': 'Free — uses one of your free listings ({left} left), live for {days, plural, one {# day} other {# days}}',
   'listing.publish': 'Publish',
   'listing.pay': 'Pay the listing fee',
   'listing.renew': 'Renew',
@@ -240,7 +244,7 @@ const en = {
   'listing.addPhotos': 'Add photos',
   'listing.boost': 'Boost',
   'listing.boostHint': 'Show this item higher in the feed and on the map.',
-  'listing.boostOption': '{days} days · {amount}',
+  'listing.boostOption': '{days, plural, one {# day · {amount}} other {# days · {amount}}}',
   'listing.stock': 'Quantity available',
   'listing.updateStock': 'Update',
   'listing.stockHint': 'Setting it to 0 marks the item as sold.',
@@ -334,7 +338,7 @@ const en = {
   'item.makeOffer': 'Make an offer',
   'seller.profile': 'Profile',
   'seller.memberSince': 'Member since {date}',
-  'seller.activeListings': '{count} live items',
+  'seller.activeListings': '{count, plural, one {# live item} other {# live items}}',
   'seller.notFound': 'This member is not available.',
   'seller.report': 'Report',
   'block.block': 'Block',
@@ -452,7 +456,7 @@ const en = {
   'item.protectionHint': 'Buyer Protection: we hold your money until you have the item. Fee {fee}.',
   'chat.buyNow': 'Buy now with protection',
   'cart.title': 'Cart',
-  'cart.iconCount': 'Cart, {count} items',
+  'cart.iconCount': '{count, plural, one {Cart, # item} other {Cart, # items}}',
   'cart.empty': 'Your cart is empty',
   'cart.emptyHint': 'Tap “Buy with protection” on an item to add it.',
   'cart.browse': 'Browse items',
@@ -501,7 +505,7 @@ const en = {
   'protection.without': 'Prefer to pay in person? Agree it in the chat; Nexhand can’t protect payments made outside the app.',
   'checkout.title': 'Checkout',
   'checkout.oneOrder': 'Your order is ready to pay',
-  'checkout.manyOrders': '{count} orders, one per seller',
+  'checkout.manyOrders': '{count, plural, one {# order} other {# orders, one per seller}}',
   'checkout.payEach': 'Pay each order before its time runs out, or the items go back on sale.',
   'checkout.failedTitle': 'Some items couldn’t be bought',
   'checkout.justSold': '{title}: just sold',
@@ -597,7 +601,7 @@ const en = {
   'handover.entered': '{count} of 6 digits entered',
   'handover.delete': 'Delete digit',
   'handover.submit': 'Confirm handover',
-  'handover.wrong': 'Wrong code. {count} tries left.',
+  'handover.wrong': '{count, plural, one {Wrong code. # try left.} other {Wrong code. # tries left.}}',
   'handover.lockedNow': 'Wrong code. Too many tries: handover is locked until {time} and the buyer has been told.',
   'handover.lockedUntil': 'Too many wrong codes. You can try again after {time}.',
   'error.not_mtn_number': 'Payouts go to MTN MoMo numbers only (078 or 079).',
@@ -759,13 +763,13 @@ const en = {
   'yardSale.happeningNow': 'Happening now',
   'yardSale.kigaliTime': 'Times are Kigali time.',
   'yardSale.itemBadge': 'At a yard sale · {day}',
-  'yardSale.itemCount': '{count} items',
+  'yardSale.itemCount': '{count, plural, one {# item} other {# items}}',
   'yardSale.unavailable': 'This yard sale isn’t available',
   'yardSale.unavailableHint': 'It may have been taken down or isn’t published yet.',
   'yardSale.cancelledTitle': 'This yard sale was cancelled',
   'yardSale.endedBody': 'This yard sale has ended. Unsold items may still be listed.',
   'yardSale.host': 'Host',
-  'yardSale.going': '{count} going',
+  'yardSale.going': '{count, plural, one {# going} other {# going}}',
   'yardSale.address': 'Address',
   'yardSale.addressWhy.host': 'You see the address because this is your yard sale.',
   'yardSale.addressWhy.rsvp': 'You see the address because you RSVP’d.',
@@ -786,8 +790,8 @@ const en = {
   'yardSale.passLine': 'Yard Sale Pass: {amount}, once. Up to {items} items are listed for free for the whole sale.',
   'yardSale.passFree': 'Yard sales are free right now. Up to {items} items are listed for free for the whole sale.',
   'yardSale.suggest.title': 'Selling more?',
-  'yardSale.suggest.body': 'Turn these {count} items into a Weekend Yard Sale and get a map pin.',
-  'yardSale.suggest.bodySector': 'Turn these {count} items in {sector} into a Weekend Yard Sale and get a map pin.',
+  'yardSale.suggest.body': '{count, plural, one {Turn this item into a Weekend Yard Sale and get a map pin.} other {Turn these # items into a Weekend Yard Sale and get a map pin.}}',
+  'yardSale.suggest.bodySector': '{count, plural, one {Turn this item in {sector} into a Weekend Yard Sale and get a map pin.} other {Turn these # items in {sector} into a Weekend Yard Sale and get a map pin.}}',
   'yardSale.suggest.start': 'Start a yard sale',
   'yardSale.schedule.session': 'Day {n}',
   'yardSale.schedule.remove': 'Remove this day',
@@ -817,14 +821,14 @@ const en = {
   'yardSale.form.err.description': 'The description can be up to 2000 characters.',
   'yardSale.form.err.address': 'Enter the address.',
   'yardSale.form.err.location': 'Put the pin on the map.',
-  'yardSale.form.prefilled': '{count} of your items will be added to the sale.',
+  'yardSale.form.prefilled': '{count, plural, one {# of your items will be added to the sale.} other {# of your items will be added to the sale.}}',
   'yardSale.form.create': 'Save draft',
-  'yardSale.form.changeNotifies': 'Changing the address or schedule tells the {count} people who RSVP’d.',
+  'yardSale.form.changeNotifies': '{count, plural, one {Changing the address or schedule tells the # person who RSVP’d.} other {Changing the address or schedule tells the # people who RSVP’d.}}',
   'yardSale.attach.title': 'Add items',
   'yardSale.attach.hint': 'Your drafts, live and expired items. At a published sale they go live for free with the pass.',
   'yardSale.attach.empty': 'No items you can add',
-  'yardSale.attach.submit': 'Add {count} items',
-  'yardSale.attach.someFailed': '{count} items couldn’t be added',
+  'yardSale.attach.submit': '{count, plural, one {Add # item} other {Add # items}}',
+  'yardSale.attach.someFailed': '{count, plural, one {# item couldn’t be added} other {# items couldn’t be added}}',
   'yardSale.attachReason.not_found': 'Not found',
   'yardSale.attachReason.not_attachable': 'Can’t be added in its current status',
   'yardSale.attachReason.at_other_event': 'Already at another yard sale',
@@ -840,7 +844,7 @@ const en = {
   'yardSale.host.inReview': 'Our moderators are checking this yard sale. You can publish it once it’s approved.',
   'yardSale.host.pendingPayment': 'Pay the Yard Sale Pass to publish it.',
   'yardSale.host.openHint': 'You can open from 1 hour before a day starts until it ends.',
-  'yardSale.host.ended': 'Ended {date}. Unsold items stay listed for free for {days} days.',
+  'yardSale.host.ended': '{days, plural, one {Ended {date}. Unsold items stay listed for free for # day.} other {Ended {date}. Unsold items stay listed for free for # days.}}',
   'yardSale.host.cancelledLeftovers': 'Unsold items stay listed for free for a while.',
   'yardSale.host.removed': 'Removed by our moderators: {reason}',
   'yardSale.host.viewPublic': 'View public page',
@@ -935,7 +939,7 @@ const en = {
   'popUps.emptyHint': 'Check again soon. Organizers announce them a few weeks ahead.',
   'popUp.one': 'Pop-up',
   'popUp.itemBadge': 'At {title} · {day}',
-  'popUp.tablesLeft': '{count} tables left',
+  'popUp.tablesLeft': '{count, plural, one {# table left} other {# tables left}}',
   'popUp.soldOut': 'Sold out',
   'popUp.tablesFrom': 'Tables from {amount}',
   'popUp.available': '{available} of {quantity} left',
@@ -947,7 +951,7 @@ const en = {
   'popUp.bookConfirm.title': 'Book a {table} table for {total}?',
   'popUp.bookConfirm.fee': 'Table fee: {amount}.',
   'popUp.bookConfirm.deposit': 'Deposit: {amount}, back when you’re checked in on the day. If you don’t come, it goes to the organizer.',
-  'popUp.bookConfirm.hold': 'The table is held for {minutes} minutes while you pay with MoMo.',
+  'popUp.bookConfirm.hold': '{minutes, plural, one {The table is held for # minute while you pay with MoMo.} other {The table is held for # minutes while you pay with MoMo.}}',
   'popUp.bookConfirm.approval': 'The organizer approves each seller. If they don’t, you get everything back.',
   'popUp.bookConfirm.refunds': 'Cancel up to 72 hours before the start to get the fee back too; after that only the deposit.',
   'popUp.bookConfirm.pay': 'Book and pay',
@@ -979,7 +983,7 @@ const en = {
   'bookings.empty': 'No table bookings',
   'bookings.emptyHint': 'Book a table at a pop-up to sell your things there.',
   'booking.title': 'Table booking',
-  'booking.itemCount': '{count} items',
+  'booking.itemCount': '{count, plural, one {# item} other {# items}}',
   'booking.contested': 'Contested',
   'booking.explain.pending_payment': 'Pay the fee and deposit to keep this table. It’s released if the hold runs out.',
   'booking.explain.pending_approval': 'Paid. The organizer is reviewing your booking. If they turn it down, you get everything back.',
@@ -1224,8 +1228,8 @@ const en = {
   'markets.emptyHint': 'New markets appear here as organizers publish them.',
   'market.one': 'Market',
   'market.itemBadge': 'At {title}',
-  'market.vendorCount': '{count} vendors',
-  'market.stallsLeft': '{count} stalls left',
+  'market.vendorCount': '{count, plural, one {# vendor} other {# vendors}}',
+  'market.stallsLeft': '{count, plural, one {# stall left} other {# stalls left}}',
   'market.full': 'Full',
   'market.stallsFrom': 'Stalls from {amount} a month',
   'market.nextDay': 'Next: {day}',
@@ -1258,7 +1262,7 @@ const en = {
   'market.takeHint': 'You pay month by month. Items at your stall need no listing fee while it’s paid.',
   'market.takeConfirm.title': 'Take a {stall} stall?',
   'market.takeConfirm.fee': 'First month: {amount}. The month starts when your stall is active (or on the first market day).',
-  'market.takeConfirm.hold': 'The stall is held for {minutes} minutes while you pay.',
+  'market.takeConfirm.hold': '{minutes, plural, one {The stall is held for # minute while you pay.} other {The stall is held for # minutes while you pay.}}',
   'market.takeConfirm.approval': 'The organizer approves vendors. If they don’t, you get everything back.',
   'market.takeConfirm.months': 'Pay each next month before the last one ends. Unpaid, the stall is kept {days} days, then released.',
   'market.takeConfirm.cancel': 'You can stop any time: you keep the stall until the paid month ends; a month paid ahead is refunded, a month that has started is not.',
@@ -1427,7 +1431,7 @@ const en = {
   'storefront.profile': 'See the member profile',
   'storefront.unavailable': 'This storefront isn’t available',
   'storefront.unavailableHint': 'It may be closed or no longer public.',
-  'storefront.followers': '{count} followers',
+  'storefront.followers': '{count, plural, one {# follower} other {# followers}}',
   'storefront.follow': 'Follow',
   'storefront.unfollow': 'Following',
   'storefront.followHint': 'Follow to get one message a day when they add items, and a reminder before markets they’re at.',
@@ -1484,7 +1488,7 @@ const en = {
   'notif.storefront.new_items.title': 'New items',
   'notif.storefront.new_items.body': 'New: {first}',
   'notif.storefront.new_items.many.title': 'New items',
-  'notif.storefront.new_items.many.body': '{count} new items, including {first}',
+  'notif.storefront.new_items.many.body': '{count, plural, one {# new item: {first}} other {# new items, including {first}}}',
   'notif.market.tomorrow.title': '{title} is tomorrow',
   'notif.market.tomorrow.body': 'See who’s selling.',
   'notif.market.tomorrow.followed.title': '{title} is tomorrow',
@@ -1636,7 +1640,7 @@ const rw: Record<MessageKey, string> = {
   'location.locating': 'Turashaka aho uri…',
   'item.boosted': 'Cyazamuwe',
   'item.negotiable': 'Kiraganirwaho',
-  'item.available': '{count} birahari',
+  'item.available': '{count, plural, one {Hasigaye 1} other {Hasigaye #}}',
   'item.seller': 'Umugurisha',
   'item.area': 'Agace kegereye',
   'item.areaHint': 'Hafi ya {sector}. Aho nyirizina muhahurira muhumvikanaho n’umugurisha.',
@@ -1652,9 +1656,9 @@ const rw: Record<MessageKey, string> = {
   'seller.items': 'Ibicuruzwa by’umugurisha',
   'seller.itemsOf': 'Ibintu bya {name}',
   'seller.empty': 'Uyu mugurisha nta bintu afite ubu.',
-  'seller.sales': 'Ibyagurishijwe {count}',
-  'seller.ratingSales': '★ {rating} · ibyagurishijwe {count}',
-  'map.count': 'Ibintu {count} bigaragara',
+  'seller.sales': '{count, plural, one {Igurisha 1} other {Amagurisha #}}',
+  'seller.ratingSales': '★ {rating} · {count, plural, one {igurisha 1} other {amagurisha #}}',
+  'map.count': '{count, plural, one {Igicuruzwa 1 kigaragara} other {Ibicuruzwa # bigaragara}}',
   'map.locate': 'Jya aho ndi',
   'map.webFallback': 'Ikarita iboneka muri porogaramu ya telefoni. Dore ibintu bimwe mu rutonde.',
   'report.title': 'Tanga raporo',
@@ -1765,9 +1769,9 @@ const rw: Record<MessageKey, string> = {
   'listing.title': 'Ikintu cyanjye',
   'listing.quote': 'Amafaranga yo gushyiraho',
   'listing.renewalQuote': 'Amafaranga yo kongera',
-  'listing.fee': '{amount} ku minsi {days}',
-  'listing.freeBand': 'Ni ubuntu — kizagaragara iminsi {days}',
-  'listing.freeQuota': 'Ni ubuntu — hakoreshwa kimwe mu byo ufite ku buntu (hasigaye {left}), iminsi {days}',
+  'listing.fee': '{days, plural, one {{amount} ku munsi 1} other {{amount} ku minsi #}}',
+  'listing.freeBand': '{days, plural, one {Ni ubuntu — kizagaragara umunsi 1} other {Ni ubuntu — kizagaragara iminsi #}}',
+  'listing.freeQuota': 'Ni ubuntu — hakoreshwa kimwe mu byo ufite ku buntu (hasigaye {left}), {days, plural, one {umunsi 1} other {iminsi #}}',
   'listing.publish': 'Shyira ahagaragara',
   'listing.pay': 'Ishyura amafaranga yo gushyiraho',
   'listing.renew': 'Ongera',
@@ -1785,7 +1789,7 @@ const rw: Record<MessageKey, string> = {
   'listing.addPhotos': 'Ongeramo amafoto',
   'listing.boost': 'Zamura',
   'listing.boostHint': 'Erekana iki kintu hejuru mu bindi no ku ikarita.',
-  'listing.boostOption': 'Iminsi {days} · {amount}',
+  'listing.boostOption': '{days, plural, one {Umunsi 1 · {amount}} other {Iminsi # · {amount}}}',
   'listing.stock': 'Umubare uhari',
   'listing.updateStock': 'Vugurura',
   'listing.stockHint': 'Ushyizeho 0, kizitwa ko cyagurishijwe.',
@@ -1879,7 +1883,7 @@ const rw: Record<MessageKey, string> = {
   'item.makeOffer': 'Tanga igiciro',
   'seller.profile': 'Umwirondoro',
   'seller.memberSince': 'Umunyamuryango kuva {date}',
-  'seller.activeListings': 'Ibintu {count} biri ahagaragara',
+  'seller.activeListings': '{count, plural, one {Igicuruzwa 1 kiri ahagaragara} other {Ibicuruzwa # biri ahagaragara}}',
   'seller.notFound': 'Uyu munyamuryango ntaboneka.',
   'seller.report': 'Tanga raporo',
   'block.block': 'Hagarika',
@@ -1997,7 +2001,7 @@ const rw: Record<MessageKey, string> = {
   'item.protectionHint': 'Uburinzi bw’Umuguzi: tubika amafaranga yawe kugeza ubonye igicuruzwa. Amafaranga y’uburinzi: {fee}.',
   'chat.buyNow': 'Gura ubu urinzwe',
   'cart.title': 'Igitebo',
-  'cart.iconCount': 'Igitebo, ibintu {count}',
+  'cart.iconCount': '{count, plural, one {Igitebo, igicuruzwa 1} other {Igitebo, ibicuruzwa #}}',
   'cart.empty': 'Igitebo cyawe kirimo ubusa',
   'cart.emptyHint': 'Kanda “Gura urinzwe” ku kintu kugira ngo ugishyiremo.',
   'cart.browse': 'Reba ibintu',
@@ -2046,7 +2050,7 @@ const rw: Record<MessageKey, string> = {
   'protection.without': 'Ukunda kwishyurira imbonankubone? Mubyumvikane mu biganiro; Nexhand ntishobora kurinda ubwishyu bukorewe hanze ya porogaramu.',
   'checkout.title': 'Kwishyura',
   'checkout.oneOrder': 'Itumiza ryawe riteguye kwishyurwa',
-  'checkout.manyOrders': 'Amatumiza {count}, rimwe kuri buri mugurisha',
+  'checkout.manyOrders': '{count, plural, one {Itumiza 1} other {Amatumiza #, rimwe kuri buri mugurisha}}',
   'checkout.payEach': 'Ishyura buri kimwe mbere y’uko igihe kirangira, bitabaye ibintu bisubira ku isoko.',
   'checkout.failedTitle': 'Bimwe ntibyashoboye kugurwa',
   'checkout.justSold': '{title}: kimaze kugurwa',
@@ -2142,7 +2146,7 @@ const rw: Record<MessageKey, string> = {
   'handover.entered': 'Imibare {count} kuri 6 yanditswe',
   'handover.delete': 'Siba umubare',
   'handover.submit': 'Emeza ihererekanya',
-  'handover.wrong': 'Kode si yo. Hasigaye kugerageza {count}.',
+  'handover.wrong': '{count, plural, one {Kode si yo. Hasigaye kugerageza 1.} other {Kode si yo. Hasigaye kugerageza #.}}',
   'handover.lockedNow': 'Kode si yo. Mwagerageje kenshi: gutanga bifunzwe kugeza {time}, umuguzi yabimenyeshejwe.',
   'handover.lockedUntil': 'Kode zanditswe nabi kenshi. Ushobora kongera kugerageza nyuma ya {time}.',
   'error.not_mtn_number': 'Amafaranga yoherezwa kuri nimero za MTN MoMo gusa (078 cyangwa 079).',
@@ -2304,13 +2308,13 @@ const rw: Record<MessageKey, string> = {
   'yardSale.happeningNow': 'Riri kuba ubu',
   'yardSale.kigaliTime': 'Amasaha ni aya Kigali.',
   'yardSale.itemBadge': 'Mu isoko ryo mu rugo · {day}',
-  'yardSale.itemCount': 'Ibintu {count}',
+  'yardSale.itemCount': '{count, plural, one {Igicuruzwa 1} other {Ibicuruzwa #}}',
   'yardSale.unavailable': 'Iri soko ntiriboneka',
   'yardSale.unavailableHint': 'Rishobora kuba ryakuweho cyangwa ritaratangazwa.',
   'yardSale.cancelledTitle': 'Iri soko ryasheshwe',
   'yardSale.endedBody': 'Iri soko ryarangiye. Ibitaragurishijwe bishobora kuba bikiri ku isoko.',
   'yardSale.host': 'Uritegura',
-  'yardSale.going': 'Abantu {count} bazaza',
+  'yardSale.going': '{count, plural, one {Umuntu 1 azaza} other {Abantu # bazaza}}',
   'yardSale.address': 'Aderesi',
   'yardSale.addressWhy.host': 'Ubona aderesi kuko iri ari isoko ryawe.',
   'yardSale.addressWhy.rsvp': 'Ubona aderesi kuko wemeje ko uzaza.',
@@ -2331,8 +2335,8 @@ const rw: Record<MessageKey, string> = {
   'yardSale.passLine': 'Uruhushya rw’isoko ryo mu rugo: {amount}, rimwe. Ibicuruzwa bigera kuri {items} bishyirwa ku isoko ku buntu igihe cyose cy’isoko.',
   'yardSale.passFree': 'Amasoko yo mu rugo ni ubuntu ubu. Ibintu bigera kuri {items} bishyirwa ku isoko ku buntu igihe cyose cy’isoko.',
   'yardSale.suggest.title': 'Ufite byinshi byo kugurisha?',
-  'yardSale.suggest.body': 'Hindura ibi bintu {count} isoko ryo mu rugo rya weekend kandi ubone akamenyetso ku ikarita.',
-  'yardSale.suggest.bodySector': 'Hindura ibi bintu {count} biri {sector} isoko ryo mu rugo rya weekend kandi ubone akamenyetso ku ikarita.',
+  'yardSale.suggest.body': '{count, plural, one {Hindura iki gicuruzwa isoko ryo mu rugo rya wikendi kandi ubone akamenyetso ku ikarita.} other {Hindura ibi bicuruzwa # isoko ryo mu rugo rya wikendi kandi ubone akamenyetso ku ikarita.}}',
+  'yardSale.suggest.bodySector': '{count, plural, one {Hindura iki gicuruzwa kiri {sector} isoko ryo mu rugo rya wikendi kandi ubone akamenyetso ku ikarita.} other {Hindura ibi bicuruzwa # biri {sector} isoko ryo mu rugo rya wikendi kandi ubone akamenyetso ku ikarita.}}',
   'yardSale.suggest.start': 'Tangiza isoko ryo mu rugo',
   'yardSale.schedule.session': 'Umunsi {n}',
   'yardSale.schedule.remove': 'Kuraho uyu munsi',
@@ -2362,14 +2366,14 @@ const rw: Record<MessageKey, string> = {
   'yardSale.form.err.description': 'Ibisobanuro ntibirenza inyuguti 2000.',
   'yardSale.form.err.address': 'Andika aderesi.',
   'yardSale.form.err.location': 'Shyira akamenyetso ku ikarita.',
-  'yardSale.form.prefilled': 'Ibintu byawe {count} bizongerwa mu isoko.',
+  'yardSale.form.prefilled': '{count, plural, one {Igicuruzwa cyawe 1 kizongerwa mu isoko.} other {Ibicuruzwa byawe # bizongerwa mu isoko.}}',
   'yardSale.form.create': 'Bika umushinga',
-  'yardSale.form.changeNotifies': 'Guhindura aderesi cyangwa igihe bimenyesha abantu {count} bemeje ko bazaza.',
+  'yardSale.form.changeNotifies': '{count, plural, one {Guhindura aderesi cyangwa igihe bimenyesha umuntu 1 wemeje ko azaza.} other {Guhindura aderesi cyangwa igihe bimenyesha abantu # bemeje ko bazaza.}}',
   'yardSale.attach.title': 'Ongeraho ibintu',
   'yardSale.attach.hint': 'Imishinga yawe, ibiri ku isoko n’ibyarangiye. Mu isoko ryatangajwe bijya ku isoko ku buntu hakoreshejwe uruhushya.',
   'yardSale.attach.empty': 'Nta bintu ushobora kongeraho',
-  'yardSale.attach.submit': 'Ongeraho ibintu {count}',
-  'yardSale.attach.someFailed': 'Ibintu {count} ntibyashoboye kongerwamo',
+  'yardSale.attach.submit': '{count, plural, one {Ongeraho igicuruzwa 1} other {Ongeraho ibicuruzwa #}}',
+  'yardSale.attach.someFailed': '{count, plural, one {Igicuruzwa 1 nticyashoboye kongerwamo} other {Ibicuruzwa # ntibyashoboye kongerwamo}}',
   'yardSale.attachReason.not_found': 'Ntikibonetse',
   'yardSale.attachReason.not_attachable': 'Ntigishobora kongerwamo uko kimeze ubu',
   'yardSale.attachReason.at_other_event': 'Kiri mu rindi soko ryo mu rugo',
@@ -2385,7 +2389,7 @@ const rw: Record<MessageKey, string> = {
   'yardSale.host.inReview': 'Abagenzuzi bacu barimo gusuzuma iri soko. Uzashobora kuritangaza nirimara kwemezwa.',
   'yardSale.host.pendingPayment': 'Ishyura uruhushya rw’isoko kugira ngo ritangazwe.',
   'yardSale.host.openHint': 'Ushobora gufungura guhera isaha 1 mbere y’uko umunsi utangira kugeza urangiye.',
-  'yardSale.host.ended': 'Ryarangiye {date}. Ibitaragurishijwe biguma ku isoko ku buntu iminsi {days}.',
+  'yardSale.host.ended': '{days, plural, one {Ryarangiye {date}. Ibitaragurishijwe biguma ku isoko ku buntu umunsi 1.} other {Ryarangiye {date}. Ibitaragurishijwe biguma ku isoko ku buntu iminsi #.}}',
   'yardSale.host.cancelledLeftovers': 'Ibitaragurishijwe biguma ku isoko ku buntu igihe gito.',
   'yardSale.host.removed': 'Ryakuweho n’abagenzuzi bacu: {reason}',
   'yardSale.host.viewPublic': 'Reba uko abandi baribona',
@@ -2480,7 +2484,7 @@ const rw: Record<MessageKey, string> = {
   'popUps.emptyHint': 'Ongera urebe vuba. Abategura bazitangaza hasigaye ibyumweru bike.',
   'popUp.one': 'Pop-up',
   'popUp.itemBadge': 'Kuri {title} · {day}',
-  'popUp.tablesLeft': 'Hasigaye ameza {count}',
+  'popUp.tablesLeft': '{count, plural, one {Hasigaye ameza 1} other {Hasigaye ameza #}}',
   'popUp.soldOut': 'Byashize',
   'popUp.tablesFrom': 'Ameza guhera kuri {amount}',
   'popUp.available': 'Hasigaye {available} kuri {quantity}',
@@ -2492,7 +2496,7 @@ const rw: Record<MessageKey, string> = {
   'popUp.bookConfirm.title': 'Gufata ameza {table} ku {total}?',
   'popUp.bookConfirm.fee': 'Igiciro cy’ameza: {amount}.',
   'popUp.bookConfirm.deposit': 'Ingwate: {amount}, igusubizwa iyo wanditswe ko wahageze. Nutaza, ihabwa umutegura.',
-  'popUp.bookConfirm.hold': 'Ameza akubikirwa iminota {minutes} mu gihe wishyura na MoMo.',
+  'popUp.bookConfirm.hold': '{minutes, plural, one {Ameza akubikirwa umunota 1 mu gihe wishyura na MoMo.} other {Ameza akubikirwa iminota # mu gihe wishyura na MoMo.}}',
   'popUp.bookConfirm.approval': 'Umutegura yemeza buri mucuruzi. Natakwemera, usubizwa byose.',
   'popUp.bookConfirm.refunds': 'Usheshe hasigaye amasaha 72 cyangwa arenga mbere yo gutangira, usubizwa n’amafaranga y’ameza; nyuma y’aho ingwate yonyine.',
   'popUp.bookConfirm.pay': 'Fata kandi wishyure',
@@ -2524,7 +2528,7 @@ const rw: Record<MessageKey, string> = {
   'bookings.empty': 'Nta meza wafashe',
   'bookings.emptyHint': 'Fata ameza kuri Pop-up ucururizeyo ibicuruzwa byawe.',
   'booking.title': 'Gufata ameza',
-  'booking.itemCount': 'Ibintu {count}',
+  'booking.itemCount': '{count, plural, one {Igicuruzwa 1} other {Ibicuruzwa #}}',
   'booking.contested': 'Byajuririwe',
   'booking.explain.pending_payment': 'Ishyura igiciro n’ingwate kugira ngo ugumane aya meza. Arekurwa iyo igihe cyo kubika kirangiye.',
   'booking.explain.pending_approval': 'Wishyuye. Umutegura arimo gusuzuma. Natakwemera, usubizwa byose.',
@@ -2769,8 +2773,8 @@ const rw: Record<MessageKey, string> = {
   'markets.emptyHint': 'Amasoko mashya azagaragara hano uko abategura bayashyiraho.',
   'market.one': 'Isoko',
   'market.itemBadge': 'Kuri {title}',
-  'market.vendorCount': 'Abacuruzi {count}',
-  'market.stallsLeft': 'Hasigaye ibibanza {count}',
+  'market.vendorCount': '{count, plural, one {Umucuruzi 1} other {Abacuruzi #}}',
+  'market.stallsLeft': '{count, plural, one {Hasigaye ikibanza 1} other {Hasigaye ibibanza #}}',
   'market.full': 'Byuzuye',
   'market.stallsFrom': 'Ibibanza guhera kuri {amount} ku kwezi',
   'market.nextDay': 'Ubutaha: {day}',
@@ -2803,7 +2807,7 @@ const rw: Record<MessageKey, string> = {
   'market.takeHint': 'Wishyura buri kwezi. Ibintu biri ku kibanza cyawe ntibisaba amafaranga yo gushyiraho igihe cyishyuwe.',
   'market.takeConfirm.title': 'Gufata ikibanza {stall}?',
   'market.takeConfirm.fee': 'Ukwezi kwa mbere: {amount}. Ukwezi gutangira igihe ikibanza cyawe gitangiye gukora (cyangwa ku munsi wa mbere w’isoko).',
-  'market.takeConfirm.hold': 'Ikibanza kirabikwa iminota {minutes} mu gihe wishyura.',
+  'market.takeConfirm.hold': '{minutes, plural, one {Ikibanza kirabikwa umunota 1 mu gihe wishyura.} other {Ikibanza kirabikwa iminota # mu gihe wishyura.}}',
   'market.takeConfirm.approval': 'Umutegura yemeza abacuruzi. Natakwemeza, usubizwa byose.',
   'market.takeConfirm.months': 'Ishyura ukwezi gukurikira mbere y’uko ukwezi kurangira. Nutishyura, ikibanza kirabikwa iminsi {days}, hanyuma kikarekurwa.',
   'market.takeConfirm.cancel': 'Ushobora gusesa igihe icyo ari cyo cyose: ugumana ikibanza kugeza ukwezi kwishyuwe kurangiye; ukwezi kwishyuwe mbere gusubizwa, ukwezi kwatangiye ntigusubizwa.',
@@ -2972,7 +2976,7 @@ const rw: Record<MessageKey, string> = {
   'storefront.profile': 'Reba porofayili y’umunyamuryango',
   'storefront.unavailable': 'Iri duka ntiriboneka',
   'storefront.unavailableHint': 'Rishobora kuba ryafunzwe cyangwa ritakigaragara.',
-  'storefront.followers': 'Abarikurikira {count}',
+  'storefront.followers': '{count, plural, one {Ukurikira 1} other {Abakurikira #}}',
   'storefront.follow': 'Kurikira',
   'storefront.unfollow': 'Urakurikira',
   'storefront.followHint': 'Kurikira kugira ngo ubone ubutumwa rimwe ku munsi bongeyeho ibintu, n’urwibutso mbere y’amasoko bazaba bariho.',
@@ -3029,7 +3033,7 @@ const rw: Record<MessageKey, string> = {
   'notif.storefront.new_items.title': 'Ibintu bishya',
   'notif.storefront.new_items.body': 'Gishya: {first}',
   'notif.storefront.new_items.many.title': 'Ibintu bishya',
-  'notif.storefront.new_items.many.body': 'Ibintu bishya {count}, harimo {first}',
+  'notif.storefront.new_items.many.body': '{count, plural, one {Igicuruzwa gishya 1: {first}} other {Ibicuruzwa bishya #, harimo {first}}}',
   'notif.market.tomorrow.title': '{title} ni ejo',
   'notif.market.tomorrow.body': 'Reba abacuruzi bazaba bahari.',
   'notif.market.tomorrow.followed.title': '{title} ni ejo',
@@ -3114,12 +3118,82 @@ export function deviceLocale(): Locale {
   return getLocales()[0]?.languageCode === 'rw' ? 'rw' : 'en';
 }
 
+/**
+ * Plural category for `{count, plural, one {…} other {…}}`. Uses Intl.PluralRules where the runtime knows the
+ * locale; Kinyarwanda falls back to `one` for 1 and `other` for everything else (COPY-RW §2.2).
+ */
+const pluralRulesCache: Partial<Record<Locale, Intl.PluralRules | null>> = {};
+export function pluralCategory(locale: Locale, n: number): 'one' | 'other' {
+  if (!(locale in pluralRulesCache)) {
+    try {
+      pluralRulesCache[locale] =
+        typeof Intl !== 'undefined' && Intl.PluralRules?.supportedLocalesOf(locale).length
+          ? new Intl.PluralRules(locale)
+          : null;
+    } catch {
+      pluralRulesCache[locale] = null;
+    }
+  }
+  const rules = pluralRulesCache[locale];
+  if (rules) {
+    const category = rules.select(n);
+    if (category === 'one' || category === 'other') return category;
+  }
+  return n === 1 ? 'one' : 'other';
+}
+
+/** Index just past the `}` that closes the `{` at `open`. */
+function closingBrace(text: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}') {
+      depth--;
+      if (depth === 0) return i + 1;
+    }
+  }
+  return -1;
+}
+
+/** Expands ICU plural blocks (`=0`, `one`, `other`; `#` is the number), then `{name}` placeholders. */
+export function formatMessage(locale: Locale, template: string, vars?: Record<string, string | number>): string {
+  if (!vars) return template;
+  let out = '';
+  let i = 0;
+  const plural = /\{(\w+),\s*plural,/g;
+  let match: RegExpExecArray | null;
+  while ((match = plural.exec(template))) {
+    const start = match.index;
+    const end = closingBrace(template, start);
+    if (end < 0) break;
+    out += template.slice(i, start);
+    const value = Number(vars[match[1]] ?? 0);
+    const branches: Record<string, string> = {};
+    const body = template.slice(start + match[0].length, end - 1);
+    let j = 0;
+    while (j < body.length) {
+      const sel = /\s*(=?\w+)\s*\{/y;
+      sel.lastIndex = j;
+      const m = sel.exec(body);
+      if (!m) break;
+      const open = sel.lastIndex - 1;
+      const close = closingBrace(body, open);
+      if (close < 0) break;
+      branches[m[1]] = body.slice(open + 1, close - 1);
+      j = close;
+    }
+    const chosen = branches[`=${value}`] ?? branches[pluralCategory(locale, value)] ?? branches.other ?? '';
+    out += formatMessage(locale, chosen.replace(/#/g, String(value)), vars);
+    i = end;
+    plural.lastIndex = end;
+  }
+  out += template.slice(i);
+  return out.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole));
+}
+
 export function translate(locale: Locale, key: MessageKey, vars?: Record<string, string | number>) {
   const template = dictionaries[locale][key] ?? en[key];
-  if (!vars) return template;
-  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
-    name in vars ? String(vars[name]) : match
-  );
+  return formatMessage(locale, template, vars);
 }
 
 type I18nState = {

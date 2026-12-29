@@ -277,12 +277,25 @@ export function ItemForm({
 
   return (
     <View style={styles.form}>
-      {/* Photos */}
-      <Label variant="label">{t('sell.photos', { count: photos.length, max: MAX_PHOTOS })}</Label>
-      {photos.length > 0 ? (
-        <View style={styles.photoGrid}>
+      {/* Photos (`Sell Camera`): cover preview, "{n} of {max}", thumbnails, gallery · shutter. */}
+      <View style={styles.camera}>
+        <View style={styles.viewfinder}>
+          {photos[0] ? (
+            <Image source={{ uri: photos[0].uri }} style={styles.photo} contentFit="cover" />
+          ) : (
+            <Ionicons name="camera-outline" size={56} color={colors.inkMuted} />
+          )}
+          <View style={styles.counter}>
+            <Label style={styles.counterText}>{t('sell.photoCount', { n: photos.length, max: MAX_PHOTOS })}</Label>
+          </View>
+          <View style={styles.tip}>
+            <Ionicons name="bulb-outline" size={16} color={colors.accent} />
+            <Label style={styles.tipText}>{t('sell.daylightTip')}</Label>
+          </View>
+        </View>
+        <View style={styles.strip}>
           {photos.map((photo, index) => (
-            <View key={photo.key} style={styles.photoCell}>
+            <View key={photo.key} style={[styles.photoCell, index === 0 && styles.photoCellCover]}>
               <Image source={{ uri: photo.uri }} style={styles.photo} contentFit="cover" />
               {index === 0 ? (
                 <View style={styles.cover}>
@@ -311,24 +324,40 @@ export function ItemForm({
               </View>
             </View>
           ))}
-        </View>
-      ) : null}
-      {photos.length < MAX_PHOTOS ? (
-        <View style={styles.row}>
-          {Platform.OS !== 'web' ? (
-            <View style={styles.fill}>
-              <Button title={t('sell.takePhoto')} onPress={takePhoto} />
-            </View>
-          ) : null}
-          <View style={styles.fill}>
-            <Button
-              variant={Platform.OS === 'web' ? 'primary' : 'secondary'}
-              title={t('sell.choosePhotos')}
+          {photos.length < MAX_PHOTOS ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('sell.choosePhotos')}
               onPress={pickPhotos}
-            />
-          </View>
+              style={styles.addTile}>
+              <Ionicons name="add" size={26} color={colors.inkMuted} />
+            </Pressable>
+          ) : null}
         </View>
-      ) : null}
+        {photos.length < MAX_PHOTOS ? (
+          <View style={styles.controls}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('sell.choosePhotos')}
+              onPress={pickPhotos}
+              style={styles.galleryButton}>
+              <Ionicons name="images-outline" size={24} color={colors.ink} />
+            </Pressable>
+            {Platform.OS !== 'web' ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('sell.takePhoto')}
+                onPress={takePhoto}
+                style={styles.shutter}>
+                <View style={styles.shutterInner} />
+              </Pressable>
+            ) : (
+              <Button title={t('sell.choosePhotos')} onPress={pickPhotos} />
+            )}
+            <View style={styles.galleryButton} />
+          </View>
+        ) : null}
+      </View>
       <Label variant="muted">{t('sell.photosHint')}</Label>
       {photoError ? <Label variant="error">{photoError}</Label> : null}
 
@@ -503,8 +532,71 @@ const useStyles = makeStyles((c) => ({
   link: { color: c.primary, fontWeight: '600' },
   multiline: { minHeight: 110, textAlignVertical: 'top', paddingTop: Spacing.sm },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-  photoCell: { width: 104, height: 104, borderRadius: Radius.sm, overflow: 'hidden' },
+  camera: {
+    backgroundColor: c.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    padding: Spacing.sm,
+    gap: Spacing.sm,
+  },
+  viewfinder: {
+    aspectRatio: 1,
+    borderRadius: Radius.lg,
+    overflow: 'hidden',
+    backgroundColor: c.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  counter: {
+    position: 'absolute',
+    top: Spacing.sm,
+    alignSelf: 'center',
+    backgroundColor: c.overlay,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  counterText: { color: c.onPrimary, fontWeight: '700', fontSize: 14 },
+  tip: {
+    position: 'absolute',
+    bottom: Spacing.sm,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: '92%',
+    backgroundColor: c.overlay,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  tipText: { color: c.onPrimary, fontWeight: '600', fontSize: 14, flexShrink: 1 },
+  strip: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  photoCell: { width: 72, height: 72, borderRadius: Radius.md, overflow: 'hidden' },
+  photoCellCover: { borderWidth: 2, borderColor: c.accent },
+  addTile: {
+    width: 72,
+    height: 72,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.md },
+  galleryButton: { width: 52, height: 52, borderRadius: Radius.md, backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' },
+  shutter: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 4,
+    borderColor: c.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shutterInner: { width: 60, height: 60, borderRadius: 30, backgroundColor: c.primary },
   photo: { width: '100%', height: '100%', backgroundColor: c.muted },
   cover: {
     position: 'absolute',
@@ -529,7 +621,7 @@ const useStyles = makeStyles((c) => ({
     right: 0,
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingVertical: 3,
+    paddingVertical: 2,
     backgroundColor: c.overlay,
   },
 }));

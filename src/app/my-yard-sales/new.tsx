@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Notice } from '@/components/common';
 import { EventForm } from '@/components/event-form';
@@ -10,6 +10,7 @@ import { notify } from '@/lib/dialog';
 import { attachReason, eventsApi } from '@/lib/events';
 import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import { makeStyles } from '@/lib/theme';
 
 /**
  * New yard sale (draft). `items` (comma-separated ids, from the bundle prompt) are attached
@@ -17,6 +18,7 @@ import { useI18n } from '@/lib/i18n';
  */
 export default function NewYardSaleScreen() {
   const { items } = useLocalSearchParams<{ items?: string }>();
+  const styles = useStyles();
   const { t } = useI18n();
   const pricing = usePricing();
   const itemIds = (items ?? '').split(',').filter(Boolean);
@@ -25,15 +27,6 @@ export default function NewYardSaleScreen() {
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Label variant="muted">{t('yardSale.form.intro')}</Label>
-      {pass ? (
-        <Notice tone="info">
-          <Label>
-            {pass.pass_fee_rwf > 0
-              ? t('yardSale.passLine', { amount: formatRwf(pass.pass_fee_rwf), items: pass.max_items })
-              : t('yardSale.passFree', { items: pass.max_items })}
-          </Label>
-        </Notice>
-      ) : null}
       {itemIds.length ? (
         <Notice tone="success">
           <Label>{t('yardSale.form.prefilled', { count: itemIds.length })}</Label>
@@ -41,6 +34,23 @@ export default function NewYardSaleScreen() {
       ) : null}
       <EventForm
         submitLabel={t('yardSale.form.create')}
+        footer={
+          pass ? (
+            <View style={styles.pass}>
+              <View style={styles.passRow}>
+                <Label>{t('yardSale.passName')}</Label>
+                <Label style={styles.passFee}>
+                  {pass.pass_fee_rwf > 0 ? formatRwf(pass.pass_fee_rwf) : t('fee.free')}
+                </Label>
+              </View>
+              <Label variant="small">
+                {pass.pass_fee_rwf > 0
+                  ? t('yardSale.passLine', { amount: formatRwf(pass.pass_fee_rwf), items: pass.max_items })
+                  : t('yardSale.passFree', { items: pass.max_items })}
+              </Label>
+            </View>
+          ) : undefined
+        }
         onSubmit={async (values) => {
           const event = await eventsApi.create({ type: 'yard_sale', ...values });
           if (itemIds.length) {
@@ -63,6 +73,9 @@ export default function NewYardSaleScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
-});
+const useStyles = makeStyles((c) => ({
+  content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl, backgroundColor: c.canvas, flexGrow: 1 },
+  pass: { gap: 4, paddingVertical: Spacing.sm, borderTopWidth: 1, borderTopColor: c.border, marginTop: Spacing.sm },
+  passRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.sm },
+  passFee: { fontSize: 20, fontWeight: '800', color: c.primary },
+}));

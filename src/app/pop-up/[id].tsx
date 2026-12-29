@@ -16,7 +16,8 @@ import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { bookingErrorMessage, bookingsApi } from '@/lib/bookings';
-import { confirm, notify } from '@/lib/dialog';
+import { notify } from '@/lib/dialog';
+import { usePricing } from '@/lib/catalog';
 import { eventErrorMessage, eventsApi } from '@/lib/events';
 import { formatDateTime, formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
@@ -26,9 +27,6 @@ import { useRequireLogin } from '@/lib/require-login';
 import { EMPTY_FILTERS, eventItemsFilter } from '@/lib/search';
 import type { SaleEvent, TableType } from '@/lib/types';
 import { makeStyles, useColors } from '@/lib/theme';
-
-/** `booking_hold_minutes` (API-M4.md §4); the payment screen shows the real countdown. */
-const HOLD_MINUTES = 30;
 
 /**
  * Public pop-up page (API-M4.md §3, `GET /v1/events/{id}`, login optional): venue with its public
@@ -46,6 +44,8 @@ export default function PopUpScreen() {
   const [event, setEvent] = useState<SaleEvent | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [tableId, setTableId] = useState<string | null>(null);
+  const holdMinutes = usePricing().data?.pop_up.booking_hold_minutes;
 
   const load = useCallback(async () => {
     try {
@@ -101,21 +101,11 @@ export default function PopUpScreen() {
   const myBooking = event.my_booking;
   const canBook = live && event.bookings_open && !mine && !myBooking;
 
+  const selectedTable = canBook ? (event.tables ?? []).find((x) => x.id === tableId && x.available > 0) : undefined;
+  const approval = event.booking_mode === 'approval';
+
   const book = (table: TableType) =>
     requireLogin(async () => {
-      const total = table.price_rwf + table.deposit_rwf;
-      const lines = [
-        t('popUp.bookConfirm.fee', { amount: formatRwf(table.price_rwf) }),
-        table.deposit_rwf > 0 ? t('popUp.bookConfirm.deposit', { amount: formatRwf(table.deposit_rwf) }) : null,
-        total > 0 ? t('popUp.bookConfirm.hold', { minutes: HOLD_MINUTES }) : null,
-        event.booking_mode === 'approval' ? t('popUp.bookConfirm.approval') : null,
-        t('popUp.bookConfirm.refunds'),
-      ].filter(Boolean);
-      const ok = await confirm(t('popUp.bookConfirm.title', { table: table.name, total: formatRwf(total) }), lines.join('\n\n'), {
-        ok: total > 0 ? t('popUp.bookConfirm.pay') : t('popUp.book'),
-        cancel: t('common.cancel'),
-      });
-      if (!ok) return;
       setBusy(`book-${table.id}`);
       try {
         const result = await bookingsApi.book(event.id, table.id);
@@ -269,19 +259,26 @@ export default function PopUpScreen() {
           {event.bookings_open && event.booking_mode === 'approval' ? ` ${t('popUp.approvalMode')}` : ''}
         </Label>
       ) : null}
+      {canBook ? <Label variant="label">{t('popUp.chooseTable')}</Label> : null}
       {(event.tables ?? []).map((table) => (
         <TableTypeRow
           key={table.id}
           table={table}
           canBook={canBook}
-          onBook={() => book(table)}
-          booking={busy === `book-${table.id}`}
+          selected={selectedTable?.id === table.id}
+          onSelect={() => setTableId(table.id)}
         />
       ))}
       {canBook ? (
-        <Label variant="muted" style={styles.small}>
-          {t('popUp.bookHint')}
-        </Label>
+        <Notice tone={approval ? 'warning' : 'success'}>
+          <View style={styles.noticeRow}>
+            <Ionicons name={approval ? 'person-add-outline' : 'flash-outline'} size={18} color={approval ? colors.warning : colors.success} />
+            <Label style={[styles.small, styles.bold, styles.flex1]}>
+              {approval ? t('popUp.approvalNotice') : t('popUp.instantNotice')}
+            </Label>
+          </View>
+          <Label variant="small">{t('popUp.bookHint')}</Label>
+        </Notice>
       ) : null}
 
       {!mine ? <Button variant="link" title={t('popUp.report')} onPress={report} /> : null}
@@ -306,7 +303,35 @@ export default function PopUpScreen() {
         emptyBody={t('popUp.noItemsHint')}
       />
       <View style={styles.footer}>
-        {mine ? (
+        {selectedTable ? (
+          <>
+            <Label variant="small">
+              {selectedTable.deposit_rwf > 0
+                ? t('popUp.feePlusDeposit', {
+                    fee: formatRwf(selectedTable.price_rwf),
+                    deposit: formatRwf(selectedTable.deposit_rwf),
+                  })
+                : t('popUp.fee', { amount: formatRwf(selectedTable.price_rwf) })}
+            </Label>
+            <View style={styles.totalRow}>
+              <Label style={styles.bold}>{t('popUp.total')}</Label>
+              <Label style={styles.total}>{formatRwf(selectedTable.price_rwf + selectedTable.deposit_rwf)}</Label>
+            </View>
+            <Button
+              title={
+                selectedTable.price_rwf + selectedTable.deposit_rwf === 0
+                  ? t('popUp.book')
+                  : approval
+                    ? t('popUp.requestPay')
+                    : holdMinutes
+                      ? t('popUp.payHeld', { minutes: holdMinutes })
+                      : t('popUp.bookConfirm.pay')
+              }
+              onPress={() => book(selectedTable)}
+              loading={busy === `book-${selectedTable.id}`}
+            />
+          </>
+        ) : mine ? (
           <Button
             title={t('popUp.manage')}
             onPress={() => router.push({ pathname: '/organizer/[id]', params: { id: event.id } })}
@@ -333,7 +358,7 @@ export default function PopUpScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
-  fill: { flex: 1, backgroundColor: c.surface },
+  fill: { flex: 1, backgroundColor: c.canvas },
   header: { gap: Spacing.sm, marginBottom: Spacing.sm },
   cover: { width: '100%', aspectRatio: 2, borderRadius: Radius.md, backgroundColor: c.muted },
   venuePhoto: { width: '100%', aspectRatio: 2.5, borderRadius: Radius.sm, marginBottom: Spacing.xs },
@@ -363,6 +388,10 @@ const useStyles = makeStyles((c) => ({
   avatarEmpty: { backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   going: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs },
+  noticeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  flex1: { flex: 1 },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  total: { fontSize: 22, fontWeight: '800', color: c.primary },
   footer: {
     padding: Spacing.md,
     gap: Spacing.xs,

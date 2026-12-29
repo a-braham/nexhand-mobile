@@ -8,7 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Label } from '@/components/ui';
+import { Label } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
@@ -94,44 +94,53 @@ export function EvidencePhotos({
 
   return (
     <View style={styles.wrap}>
-      {slots.length > 0 ? (
-        <View style={styles.grid}>
-          {slots.map((slot) => (
-            <View key={slot.key} style={styles.thumbWrap}>
-              <Image source={{ uri: slot.uri }} style={styles.thumb} contentFit="cover" />
-              {!slot.url && !slot.failed ? (
-                <View style={styles.overlay}>
-                  <ActivityIndicator color={colors.onPrimary} />
-                </View>
-              ) : null}
-              {slot.failed ? (
-                <View style={styles.overlay}>
-                  <Ionicons name="alert-circle" size={22} color={colors.onPrimary} />
-                </View>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('sell.removePhoto')}
-                onPress={() => setSlots((list) => list.filter((s) => s.key !== slot.key))}
-                style={styles.remove}
-                hitSlop={6}>
-                <Ionicons name="close" size={14} color={colors.onPrimary} />
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {slots.length < max ? (
-        <View style={styles.buttons}>
-          {Platform.OS !== 'web' ? (
-            <View style={styles.fill}>
-              <Button variant="secondary" title={t('sell.takePhoto')} onPress={camera} />
-            </View>
-          ) : null}
-          <View style={styles.fill}>
-            <Button variant="secondary" title={t('dispute.addPhotos', { count: max - slots.length })} onPress={pick} />
+      <View style={styles.grid}>
+        {slots.map((slot) => (
+          <View key={slot.key} style={styles.thumbWrap}>
+            <Image source={{ uri: slot.uri }} style={styles.thumb} contentFit="cover" />
+            {!slot.url && !slot.failed ? (
+              <View style={styles.overlay}>
+                <ActivityIndicator color={colors.onPrimary} />
+              </View>
+            ) : null}
+            {slot.failed ? (
+              <View style={styles.overlay}>
+                <Ionicons name="alert-circle" size={22} color={colors.onPrimary} />
+              </View>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('sell.removePhoto')}
+              onPress={() => setSlots((list) => list.filter((s) => s.key !== slot.key))}
+              style={styles.remove}
+              hitSlop={8}>
+              <Ionicons name="close" size={14} color={colors.surface} />
+            </Pressable>
           </View>
-        </View>
+        ))}
+        {slots.length < max ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              Platform.OS !== 'web' ? t('sell.takePhoto') : t('dispute.addPhotos', { count: max - slots.length })
+            }
+            onPress={Platform.OS !== 'web' ? camera : pick}
+            style={styles.add}>
+            <Ionicons name="camera-outline" size={24} color={colors.primary} />
+          </Pressable>
+        ) : null}
+        {slots.length < max ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('dispute.addPhotos', { count: max - slots.length })}
+            onPress={pick}
+            style={styles.add}>
+            <Ionicons name="images-outline" size={24} color={colors.primary} />
+          </Pressable>
+        ) : null}
+      </View>
+      {slots.length < max ? (
+        <Label variant="small">{t('dispute.addPhotos', { count: max - slots.length })}</Label>
       ) : null}
       {error ? <Label variant="error">{error}</Label> : null}
     </View>
@@ -141,8 +150,19 @@ export function EvidencePhotos({
 const useStyles = makeStyles((c) => ({
   wrap: { gap: Spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-  thumbWrap: { width: 72, height: 72 },
-  thumb: { width: 72, height: 72, borderRadius: Radius.sm, backgroundColor: c.muted },
+  thumbWrap: { width: 84, height: 72 },
+  thumb: { width: 84, height: 72, borderRadius: Radius.md, backgroundColor: c.muted },
+  add: {
+    width: 84,
+    height: 72,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: c.primary,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   overlay: {
     ...StyleSheet.absoluteFill,
     borderRadius: Radius.sm,
@@ -161,6 +181,4 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttons: { flexDirection: 'row', gap: Spacing.sm },
-  fill: { flex: 1 },
 }));

@@ -2,7 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
-import { Chip, EmptyView, ErrorView } from '@/components/common';
+import { Chip, ErrorView } from '@/components/common';
+import { EmptyState } from '@/components/states';
 import { EventRow, YardSaleSuggestionCard } from '@/components/event-bits';
 import { Button } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -113,7 +114,7 @@ export default function MyYardSalesScreen() {
           }
           ListEmptyComponent={
             events ? (
-              <EmptyView
+              <EmptyState
                 icon="storefront-outline"
                 title={status === 'current' ? t('myYardSales.empty') : t('myYardSales.emptyPast')}
                 body={status === 'current' ? t('myYardSales.emptyHint') : undefined}

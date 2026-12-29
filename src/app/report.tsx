@@ -13,7 +13,12 @@ import { reports } from '@/lib/listings';
 import { REPORT_REASONS, type ReportReason, type ReportTarget } from '@/lib/types';
 import { makeStyles, useColors } from '@/lib/theme';
 
-/** Report sheet for an item, a member, a chat message or a yard sale (`POST /v1/reports`); `409 already_reported`. */
+const TARGETS: ReportTarget[] = ['item', 'user', 'message', 'event', 'review'];
+
+/**
+ * Report sheet (`Report Sheet`) for an item, a member, a chat message, an event or a review (`POST /v1/reports`,
+ * `/report?targetType=review&targetId=…`); `409 already_reported`. Reasons are the fixed API list.
+ */
 export default function ReportScreen() {
   const colors = useColors();
   const styles = useStyles();
@@ -31,7 +36,7 @@ export default function ReportScreen() {
     setError(null);
     try {
       await reports.create({
-        target_type: targetType === 'user' || targetType === 'message' || targetType === 'event' ? targetType : 'item',
+        target_type: TARGETS.includes(targetType) ? targetType : 'item',
         target_id: targetId,
         reason,
         details: details.trim() || undefined,
@@ -59,7 +64,16 @@ export default function ReportScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Label variant="muted">{targetType === 'message' ? t('report.messageHint') : targetType === 'event' ? t('report.eventHint') : t('report.hint')}</Label>
+      <Label variant="title" style={styles.title}>
+        {t(`report.heading.${TARGETS.includes(targetType) ? targetType : 'item'}`)}
+      </Label>
+      <Label variant="muted">
+        {targetType === 'message'
+          ? t('report.messageHint')
+          : targetType === 'event'
+            ? t('report.eventHint')
+            : t('report.anonymous')}
+      </Label>
       {REPORT_REASONS.map((r) => (
         <Pressable
           key={r}
@@ -69,10 +83,10 @@ export default function ReportScreen() {
           style={[styles.option, reason === r && styles.optionSelected]}>
           <Ionicons
             name={reason === r ? 'radio-button-on' : 'radio-button-off'}
-            size={20}
+            size={24}
             color={reason === r ? colors.primary : colors.inkMuted}
           />
-          <Label>{t(`report.reason.${r}`)}</Label>
+          <Label style={styles.optionText}>{t(`report.reason.${r}`)}</Label>
         </Pressable>
       ))}
       <Input
@@ -90,16 +104,20 @@ export default function ReportScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
-  content: { padding: Spacing.md, gap: Spacing.sm },
+  content: { padding: Spacing.md, gap: Spacing.sm + 2, backgroundColor: c.surface, flexGrow: 1 },
+  title: { fontSize: 24 },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
-    padding: Spacing.md,
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    minHeight: 52,
     borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: c.border,
+    backgroundColor: c.surface,
   },
-  optionSelected: { borderColor: c.primary, backgroundColor: c.primarySoft },
+  optionSelected: { borderColor: c.primary, borderWidth: 2, backgroundColor: c.primarySoft },
+  optionText: { fontWeight: '700', flexShrink: 1 },
   details: { minHeight: 96, textAlignVertical: 'top', paddingTop: Spacing.sm },
 }));

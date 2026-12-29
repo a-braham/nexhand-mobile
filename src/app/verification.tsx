@@ -1,19 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, View } from 'react-native';
 
 import { ErrorView, LoadingView, Notice } from '@/components/common';
 import { KycDocField, useKycDocs, type KycDocSpec } from '@/components/kyc-docs';
 import { Button, Label } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useAuth, useUser } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { marketErrorMessage, verificationApi } from '@/lib/markets';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Verification } from '@/lib/types';
-import { useColors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type DocKey = 'id_front' | 'id_back' | 'selfie';
 
@@ -31,6 +31,7 @@ const DOCS: KycDocSpec<DocKey>[] = [
  */
 export default function VerificationScreen() {
   const colors = useColors();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const me = useUser();
   const { refreshUser } = useAuth();
@@ -96,6 +97,7 @@ export default function VerificationScreen() {
     }
   };
 
+  const doneCount = DOCS.filter((d) => docs[d.key]?.key).length;
   const status = verification?.status;
   const canApply = !verification || status === 'rejected' || status === 'revoked';
   const showForm = canApply && (applying || !verification);
@@ -170,9 +172,37 @@ export default function VerificationScreen() {
               <Button variant="link" title={t('tabs.profile')} onPress={() => router.navigate('/profile')} />
             </Notice>
           ) : null}
-          {DOCS.map((d) => (
+          <View style={styles.steps} accessibilityLabel={t('verification.progress', { done: doneCount, total: DOCS.length })}>
+            {DOCS.map((d) => (
+              <View key={d.key} style={[styles.step, docs[d.key]?.key ? styles.stepDone : null]} />
+            ))}
+          </View>
+          {DOCS.filter((d) => !d.front).map((d) => (
             <KycDocField key={d.key} spec={d} doc={docs[d.key]} onPick={(camera) => pick(d.key, camera, d.front)} />
           ))}
+          <Label variant="subtitle">{t('verification.selfieTitle')}</Label>
+          {docs.selfie?.key ? (
+            <KycDocField spec={DOCS[2]} doc={docs.selfie} onPick={(camera) => pick('selfie', camera, true)} />
+          ) : (
+            <>
+              <View style={styles.selfie} accessibilityLabel={t('verification.selfieGuide')}>
+                <View style={styles.oval}>
+                  <View style={styles.face}>
+                    <Ionicons name="person-outline" size={32} color={colors.inkMuted} />
+                  </View>
+                </View>
+                <View style={styles.selfieTip}>
+                  <Label style={styles.selfieTipText}>{t('verification.selfieGuide')}</Label>
+                </View>
+              </View>
+              {docs.selfie?.error ? <Label variant="error">{docs.selfie.error}</Label> : null}
+              <Button
+                title={t('verification.takeSelfie')}
+                onPress={() => pick('selfie', Platform.OS !== 'web', true)}
+                loading={docs.selfie?.uploading}
+              />
+            </>
+          )}
           {docError ? <Label variant="error">{docError}</Label> : null}
           {error ? <Label variant="error">{error}</Label> : null}
           <Button title={t('verification.submit')} onPress={submit} loading={saving} disabled={uploading} />
@@ -182,9 +212,41 @@ export default function VerificationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
-  section: { gap: Spacing.sm },
+const useStyles = makeStyles((c) => ({
+  content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl, backgroundColor: c.canvas, flexGrow: 1 },
+  section: { gap: Spacing.sm + 4 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   small: { fontSize: 13 },
-});
+  steps: { flexDirection: 'row', gap: Spacing.sm },
+  step: { flex: 1, height: 6, borderRadius: 3, backgroundColor: c.muted },
+  stepDone: { backgroundColor: c.primary },
+  selfie: {
+    aspectRatio: 1.05,
+    borderRadius: Radius.lg,
+    backgroundColor: c.qrDark,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  oval: {
+    width: '58%',
+    aspectRatio: 0.78,
+    borderRadius: 999,
+    borderWidth: 3,
+    borderStyle: 'dashed',
+    borderColor: c.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  face: { width: 72, height: 72, borderRadius: 36, backgroundColor: c.muted, alignItems: 'center', justifyContent: 'center' },
+  selfieTip: {
+    position: 'absolute',
+    bottom: Spacing.md,
+    marginHorizontal: Spacing.md,
+    backgroundColor: c.overlay,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  selfieTipText: { color: c.onPrimary, fontWeight: '600', fontSize: 14, textAlign: 'center' },
+}));

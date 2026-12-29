@@ -1641,6 +1641,14 @@ const en = {
   'checkIn.modeCode': 'Enter code',
   'checkIn.next.title': 'Next to check in',
   'checkIn.notYet': 'Not yet',
+  'apply.added': 'Added',
+  'apply.upload': 'Upload',
+  'apply.documentsPrivate': 'Documents · stored privately',
+  'apply.privacyLogged': 'Only moderators and admins can open your documents, and each view is logged.',
+  'verification.progress': '{done} of {total} documents added',
+  'verification.selfieTitle': 'Selfie holding your ID',
+  'verification.selfieGuide': 'Face and ID both in frame, good light',
+  'verification.takeSelfie': 'Take selfie',
   // ── end shell ──
 
   // ── M6a · A: offers, chat, Orders & Chat ──
@@ -3287,6 +3295,14 @@ const rw: Record<MessageKey, string> = {
   'checkIn.modeCode': 'Andika kode',
   'checkIn.next.title': 'Abategerejwe',
   'checkIn.notYet': 'Ntaraza',
+  'apply.added': 'Byongewemo',
+  'apply.upload': 'Ohereza',
+  'apply.documentsPrivate': 'Inyandiko · zibikwa mu ibanga',
+  'apply.privacyLogged': 'Abagenzuzi n’abayobozi bonyine ni bo bafungura inyandiko zawe, kandi buri gufungura kurandikwa.',
+  'verification.progress': 'Inyandiko {done} kuri {total} zongewemo',
+  'verification.selfieTitle': 'Ifoto yawe ufashe indangamuntu',
+  'verification.selfieGuide': 'Isura n’indangamuntu bigaragare byombi, ahari urumuri ruhagije',
+  'verification.takeSelfie': 'Ifotore',
   // ── end shell ──
 
   // ── M6a · A: offers, chat, Orders & Chat ──

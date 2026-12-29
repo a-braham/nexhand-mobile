@@ -46,6 +46,15 @@ export default function OrderScreen() {
   const [sheetOpen, setSheetOpen] = useState(params.sheet === 'actions');
   const [sheetChoice, setSheetChoice] = useState<'delivered' | 'cancel' | null>(params.sheet === 'actions' ? 'cancel' : null);
   const [cancelText, setCancelText] = useState('');
+  // Handover's "Cancel order" returns here with `sheet=actions`: open the sheet when that param arrives.
+  const [seenSheetParam, setSeenSheetParam] = useState(params.sheet);
+  if (params.sheet !== seenSheetParam) {
+    setSeenSheetParam(params.sheet);
+    if (params.sheet === 'actions') {
+      setSheetChoice('cancel');
+      setSheetOpen(true);
+    }
+  }
 
   const load = useCallback(async () => {
     try {

@@ -1,10 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
 
 import { EmptyView, ErrorView, PaymentStatusBadge } from '@/components/common';
 import { Label } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
@@ -89,12 +89,13 @@ export default function PaymentsScreen() {
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
           <View style={styles.text}>
             <Label style={styles.bold}>{t(`paymentPurpose.${item.purpose}`)}</Label>
-            <Label variant="muted">
-              {item.reference_code} · {formatDateTime(item.created_at, locale)}
+            <Label variant="small">
+              {formatDateTime(item.created_at, locale)} · {t(methodKey(item.instructions.method))}
             </Label>
+            <Label variant="small">{item.reference_code}</Label>
           </View>
           <View style={styles.right}>
-            <Label style={styles.bold}>{formatRwf(item.amount_rwf)}</Label>
+            <Label style={styles.amount}>{formatRwf(item.amount_rwf)}</Label>
             <PaymentStatusBadge status={item.status} />
           </View>
         </Pressable>
@@ -103,20 +104,30 @@ export default function PaymentsScreen() {
   );
 }
 
+function methodKey(method: string) {
+  if (method === 'momo_openapi') return 'payments.method.prompt' as const;
+  if (method === 'telerivet') return 'payments.method.sms' as const;
+  if (method === 'mock') return 'payments.method.mock' as const;
+  return 'payments.method.code' as const;
+}
+
 const useStyles = makeStyles((c) => ({
-  fill: { flex: 1, backgroundColor: c.surface },
-  list: { padding: Spacing.md, flexGrow: 1 },
+  fill: { flex: 1, backgroundColor: c.canvas },
+  list: { padding: Spacing.md, flexGrow: 1, gap: Spacing.sm + 4 },
   loading: { marginVertical: Spacing.lg },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
-    paddingVertical: Spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.border,
+    padding: Spacing.md,
+    backgroundColor: c.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
   },
   pressed: { opacity: 0.7 },
   text: { flex: 1, gap: 2 },
-  right: { alignItems: 'flex-end', gap: 4 },
-  bold: { fontWeight: '600' },
+  right: { alignItems: 'flex-end', gap: 6 },
+  bold: { fontWeight: '700', fontSize: 16 },
+  amount: { fontWeight: '800', fontSize: 16, fontVariant: ['tabular-nums'] },
 }));

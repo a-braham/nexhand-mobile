@@ -1624,6 +1624,17 @@ const en = {
   'boost.noRefund': 'Boosts are always paid and not refundable.',
   'sell.photoCount': '{n} of {max}',
   'sell.daylightTip': 'Show the whole item in daylight',
+  'popUp.full': 'Full',
+  'popUp.left': '{count, plural, one {# left} other {# left}}',
+  'popUp.chooseTable': 'Choose a table',
+  'popUp.instantNotice': 'Instant booking. Pay now and your table is confirmed.',
+  'popUp.approvalNotice': 'The organizer approves your booking before the pop-up starts. You pay now and get everything back if it isn’t approved.',
+  'popUp.feePlusDeposit': 'Table fee {fee} + refundable deposit {deposit}',
+  'popUp.total': 'Total',
+  'popUp.payHeld': 'Pay with MoMo · held {minutes} min',
+  'popUp.requestPay': 'Request booking · pay with MoMo',
+  'yardSale.form.sessions': 'Sessions · 1 to {max} days',
+  'yardSale.passName': 'Yard Sale Pass',
   // ── end shell ──
 
   // ── M6a · A: offers, chat, Orders & Chat ──
@@ -3253,6 +3264,17 @@ const rw: Record<MessageKey, string> = {
   'boost.noRefund': 'Kuzamura buri gihe birishyurwa kandi amafaranga ntasubizwa.',
   'sell.photoCount': '{n} kuri {max}',
   'sell.daylightTip': 'Erekana igicuruzwa cyose ku manywa',
+  'popUp.full': 'Byashize',
+  'popUp.left': '{count, plural, one {Hasigaye 1} other {Hasigaye #}}',
+  'popUp.chooseTable': 'Hitamo ameza',
+  'popUp.instantNotice': 'Ufata ako kanya. Ishyura ubu, ameza yawe yemezwe.',
+  'popUp.approvalNotice': 'Umutegura yemeza ifatwa ryawe mbere y’uko Pop-up itangira. Wishyura ubu, ugasubizwa byose niba ritemewe.',
+  'popUp.feePlusDeposit': 'Amafaranga y’ameza {fee} + ingwate isubizwa {deposit}',
+  'popUp.total': 'Igiteranyo',
+  'popUp.payHeld': 'Ishyura na MoMo · abikwa iminota {minutes}',
+  'popUp.requestPay': 'Saba gufata · ishyura na MoMo',
+  'yardSale.form.sessions': 'Igihe · umunsi 1 kugeza kuri {max}',
+  'yardSale.passName': 'Uruhushya rw’isoko ryo mu rugo',
   // ── end shell ──
 
   // ── M6a · A: offers, chat, Orders & Chat ──

@@ -115,38 +115,50 @@ export function CheckInPass({ qr, code }: { qr: string; code: string }) {
 }
 
 /** A table type on the pop-up page: price, deposit, availability, and Book. */
+/** A table type as a radio card (`Book Table`): name, left / Full, deposit, fee. Full types are disabled. */
 export function TableTypeRow({
   table,
-  onBook,
+  selected = false,
+  onSelect,
   canBook,
-  booking,
 }: {
   table: TableType;
-  onBook?: () => void;
+  selected?: boolean;
+  onSelect?: () => void;
   canBook: boolean;
-  booking?: boolean;
 }) {
   const styles = useStyles();
+  const colors = useColors();
   const { t } = useI18n();
   const soldOut = table.available <= 0;
+  const disabled = !canBook || soldOut || !onSelect;
+  const meta = [
+    soldOut ? t('popUp.full') : t('popUp.left', { count: table.available }),
+    table.deposit_rwf > 0 ? t('popUp.deposit', { amount: formatRwf(table.deposit_rwf) }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
-    <View style={styles.table}>
-      <View style={styles.tableHead}>
-        <Label style={[styles.bold, styles.fill]}>{table.name}</Label>
-        <Badge
-          label={soldOut ? t('popUp.soldOut') : t('popUp.available', { available: table.available, quantity: table.quantity })}
-          tone={soldOut ? 'warning' : 'brand'}
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
+      onPress={onSelect}
+      style={[styles.table, selected && styles.tableOn, soldOut && styles.tableOff]}>
+      {canBook ? (
+        <Ionicons
+          name={selected ? 'radio-button-on' : 'radio-button-off'}
+          size={26}
+          color={selected ? colors.primary : colors.inkMuted}
         />
-      </View>
-      {table.description ? <Label variant="muted">{table.description}</Label> : null}
-      <Label>
-        {table.price_rwf > 0 ? t('popUp.fee', { amount: formatRwf(table.price_rwf) }) : t('popUp.freeTable')}
-        {table.deposit_rwf > 0 ? ` · ${t('popUp.deposit', { amount: formatRwf(table.deposit_rwf) })}` : ''}
-      </Label>
-      {canBook && onBook ? (
-        <Button title={t('popUp.book')} onPress={onBook} disabled={soldOut} loading={booking} />
       ) : null}
-    </View>
+      <View style={styles.fill}>
+        <Label style={styles.tableName}>{table.name}</Label>
+        <Label variant="small">{meta}</Label>
+        {table.description ? <Label variant="small">{table.description}</Label> : null}
+      </View>
+      <Label style={styles.tablePrice}>{table.price_rwf > 0 ? formatRwf(table.price_rwf) : t('popUp.freeTable')}</Label>
+    </Pressable>
   );
 }
 
@@ -180,10 +192,19 @@ const useStyles = makeStyles((c) => ({
   qr: { padding: Spacing.sm, backgroundColor: c.qrLight, borderRadius: Radius.sm },
   code: { fontSize: 36, fontWeight: '700', letterSpacing: 6, color: c.ink },
   table: {
-    gap: Spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
     padding: Spacing.md,
-    borderRadius: Radius.md,
-    backgroundColor: c.muted,
+    minHeight: 68,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   },
+  tableOn: { borderColor: c.primary, borderWidth: 2, backgroundColor: c.primarySoft },
+  tableOff: { opacity: 0.6 },
+  tableName: { fontSize: 17, fontWeight: '700' },
+  tablePrice: { fontSize: 16, fontWeight: '800' },
   tableHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
 }));

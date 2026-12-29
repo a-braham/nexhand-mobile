@@ -3,12 +3,12 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { ErrorView, LoadingView, Notice } from '@/components/common';
 import { Picker } from '@/components/picker';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useSectors } from '@/lib/catalog';
 import { confirm } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
@@ -17,6 +17,7 @@ import { marketErrorMessage, slugify, slugProblem, storefrontsApi } from '@/lib/
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { MyStorefront } from '@/lib/types';
 import { compressPhoto, uploadImage } from '@/lib/upload';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const NAME_MAX = 60;
 const BIO_MAX = 1000;
@@ -28,6 +29,8 @@ const BIO_MAX = 1000;
  * A storefront taken down by Nexhand shows the reason and can't be edited.
  */
 export default function MyStorefrontScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const sectors = useSectors();
   const [state, setState] = useState<MyStorefront | null>(null);
@@ -226,11 +229,11 @@ export default function MyStorefrontScreen() {
               <Image source={{ uri: banner }} style={styles.banner} contentFit="cover" />
             ) : (
               <View style={[styles.banner, styles.bannerEmpty]}>
-                <Ionicons name="image-outline" size={28} color={Colors.textSecondary} />
+                <Ionicons name="image-outline" size={28} color={colors.inkMuted} />
                 <Label variant="muted">{t('storefront.addBanner')}</Label>
               </View>
             )}
-            {uploading ? <ActivityIndicator color={Colors.brand} style={styles.uploading} /> : null}
+            {uploading ? <ActivityIndicator color={colors.primary} style={styles.uploading} /> : null}
           </Pressable>
           {banner ? (
             <Button
@@ -315,13 +318,13 @@ export default function MyStorefrontScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   content: { padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xl },
   bold: { fontWeight: '600' },
   small: { fontSize: 13 },
   pressed: { opacity: 0.7 },
-  banner: { width: '100%', aspectRatio: 3, borderRadius: Radius.md, backgroundColor: Colors.surface },
+  banner: { width: '100%', aspectRatio: 3, borderRadius: Radius.md, backgroundColor: c.muted },
   bannerEmpty: { alignItems: 'center', justifyContent: 'center', gap: Spacing.xs },
   uploading: { position: 'absolute', alignSelf: 'center', top: '40%' },
   multiline: { minHeight: 120, textAlignVertical: 'top', paddingTop: Spacing.sm },
-});
+}));

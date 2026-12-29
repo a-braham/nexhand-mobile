@@ -3,10 +3,11 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { IconName } from '@/components/common';
 import { Label } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { usePricing } from '@/lib/catalog';
 import { formatRwf } from '@/lib/format';
 import { useI18n, type MessageKey } from '@/lib/i18n';
+import { useColors } from '@/lib/theme';
 
 const STEPS: { icon: IconName; title: MessageKey; body: MessageKey }[] = [
   { icon: 'card-outline', title: 'protection.step1Title', body: 'protection.step1Body' },
@@ -17,6 +18,7 @@ const STEPS: { icon: IconName; title: MessageKey; body: MessageKey }[] = [
 
 /** How Buyer Protection works (SPEC §5.2), with the current fee and timings from GET /v1/pricing. */
 export default function ProtectionScreen() {
+  const colors = useColors();
   const { t } = useI18n();
   const pricing = usePricing();
   const p = pricing.data?.protection;
@@ -26,7 +28,7 @@ export default function ProtectionScreen() {
       <Label>{t('protection.intro')}</Label>
       {STEPS.map((step) => (
         <View key={step.title} style={styles.step}>
-          <Ionicons name={step.icon} size={24} color={Colors.brand} />
+          <Ionicons name={step.icon} size={24} color={colors.primary} />
           <View style={styles.fill}>
             <Label style={styles.bold}>{t(step.title)}</Label>
             <Label variant="muted">

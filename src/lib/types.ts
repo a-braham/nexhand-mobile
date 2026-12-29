@@ -32,6 +32,7 @@ export type UpdateMe = {
   name?: string;
   locale?: Locale;
   avatar_url?: string | null;
+  theme?: 'light' | 'dark' | 'system';
 };
 
 export type Category = Schemas['Category'];
@@ -149,12 +150,13 @@ export const REPORT_REASONS: ReportReason[] = [
   'offensive',
   'other',
 ];
-export type ReportTarget = 'item' | 'user' | 'message' | 'event';
+export type ReportTarget = 'item' | 'user' | 'message' | 'event' | 'review';
 
 // --- Chat, offers, notifications (M1b) ---------------------------------------------
 
-export type OfferStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'expired';
-export type Offer = Omit<Schemas['Offer'], 'status'> & { status: OfferStatus };
+export type OfferStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'expired' | 'countered';
+/** Offers and counter-offers (API-M6.md §1): `made_by` / `proposer_id` say whose offer it is. */
+export type Offer = Omit<Schemas['Offer'], 'status' | 'made_by'> & { status: OfferStatus; made_by: 'buyer' | 'seller' };
 
 export type MessageKind = 'text' | 'offer' | 'system';
 /** System messages: what happened (localise from this; `body` is English). */
@@ -188,6 +190,10 @@ export type NotificationKind =
   | 'offer.received'
   | 'offer.accepted'
   | 'offer.declined'
+  // M6a (API-M6.md)
+  | 'offer.countered'
+  | 'review.received'
+  | 'review.replied'
   | 'payment.confirmed'
   | 'payment.rejected'
   | 'listing.expiring'
@@ -312,6 +318,9 @@ export type NotificationPayload = {
   count?: number;
   item_ids?: string[];
   titles?: string[];
+  /** M6a: `review.received` / `review.replied`. */
+  review_id?: string;
+  rating?: number;
 };
 
 export type AppNotification = Omit<Schemas['Notification'], 'kind' | 'payload'> & {
@@ -601,3 +610,15 @@ export type Problem = {
   /** `wrong_code` (when it locks) and `code_locked`: when handover opens again (ISO). */
   locked_until?: string | null;
 };
+
+// --- M6a: reviews, reputation, preferences (API-M6.md) ---------------------------------
+
+/** Sales, disputes lost, followers (storefronts only) and reviews (design brief §2.2). */
+export type Reputation = Schemas['Reputation'];
+export type Review = Schemas['Review'];
+export type UserReviews = Schemas['UserReviews'];
+export type ReviewsConfig = Schemas['Reviews'];
+
+export type NotificationCategory = 'messages' | 'offers' | 'listings' | 'events' | 'following' | 'reviews';
+export type NotificationPref = { category: NotificationCategory | (string & {}); push: boolean };
+export type NotificationPrefs = { data: NotificationPref[] };

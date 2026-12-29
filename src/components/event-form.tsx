@@ -7,13 +7,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Notice } from '@/components/common';
 import { LocationPicker } from '@/components/location-picker';
 import { ScheduleEditor } from '@/components/schedule-editor';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { locateSector, usePricing } from '@/lib/catalog';
 import { errorMessage } from '@/lib/errors';
@@ -22,6 +22,7 @@ import { useI18n } from '@/lib/i18n';
 import { currentPosition, LocationDeniedError } from '@/lib/location';
 import type { EventSession, LatLng, SaleEvent, Sector } from '@/lib/types';
 import { compressPhoto, uploadImage } from '@/lib/upload';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export type EventFormValues = {
   title: string;
@@ -58,6 +59,8 @@ export function EventForm({
   footer?: ReactNode;
   onSubmit: (values: EventFormValues) => Promise<void>;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const pricing = usePricing();
   const maxDays = pricing.data?.yard_sale.max_days ?? DEFAULT_MAX_DAYS;
@@ -183,42 +186,39 @@ export function EventForm({
 
   return (
     <View style={styles.form}>
-      {/* Cover */}
-      <Label variant="label">{t('yardSale.form.cover')}</Label>
-      <Label variant="muted">{t('yardSale.form.coverHint')}</Label>
-      {coverPreview ? (
-        <View>
-          <Image source={{ uri: coverPreview }} style={styles.cover} contentFit="cover" />
-          {uploading ? (
-            <View style={styles.coverBusy}>
-              <ActivityIndicator color={Colors.white} />
-            </View>
-          ) : null}
+      <Label style={styles.field}>{t('sell.title')}</Label>
+      <Input value={title} onChangeText={setTitle} placeholder={t('yardSale.form.titlePlaceholder')} maxLength={80} />
+
+      {/* Cover: tap to choose; camera button on phones. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={cover ? t('yardSale.form.changeCover') : t('yardSale.form.chooseCover')}
+        onPress={pickCover}
+        disabled={uploading}
+        style={[styles.cover, !coverPreview && styles.noCover]}>
+        {coverPreview ? (
+          <Image source={{ uri: coverPreview }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : (
+          <>
+            <Ionicons name="image-outline" size={28} color={colors.inkMuted} />
+            <Label variant="small">{t('yardSale.form.coverHint')}</Label>
+          </>
+        )}
+        <View style={styles.coverTag}>
+          <Ionicons name="camera-outline" size={14} color={colors.onPrimary} />
+          <Label style={styles.coverTagText}>{t('yardSale.form.cover')}</Label>
         </View>
-      ) : (
-        <View style={[styles.cover, styles.noCover]}>
-          <Ionicons name="image-outline" size={32} color={Colors.textSecondary} />
-        </View>
-      )}
-      <View style={styles.row}>
-        {Platform.OS !== 'web' ? (
-          <View style={styles.fill}>
-            <Button variant="secondary" title={t('sell.takePhoto')} onPress={takeCover} disabled={uploading} />
+        {uploading ? (
+          <View style={styles.coverBusy}>
+            <ActivityIndicator color={colors.onPrimary} />
           </View>
         ) : null}
-        <View style={styles.fill}>
-          <Button
-            variant="secondary"
-            title={cover ? t('yardSale.form.changeCover') : t('yardSale.form.chooseCover')}
-            onPress={pickCover}
-            disabled={uploading}
-          />
-        </View>
-      </View>
+      </Pressable>
+      {Platform.OS !== 'web' ? (
+        <Button variant="link" icon="camera-outline" title={t('sell.takePhoto')} onPress={takeCover} disabled={uploading} />
+      ) : null}
 
-      <Label variant="label">{t('sell.title')}</Label>
-      <Input value={title} onChangeText={setTitle} placeholder={t('yardSale.form.titlePlaceholder')} maxLength={80} />
-      <Label variant="label">{t('sell.description')}</Label>
+      <Label style={styles.field}>{t('sell.description')}</Label>
       <Input
         value={description}
         onChangeText={setDescription}
@@ -229,20 +229,30 @@ export function EventForm({
       />
 
       {/* Place */}
-      <Label variant="label">{t('yardSale.form.address')}</Label>
-      <Label variant="muted">{t('yardSale.form.addressHint')}</Label>
+      <Label style={styles.field}>{t('yardSale.form.address')}</Label>
       {lockPlace ? (
         <Notice tone="info">
           <Label>{t('yardSale.form.placeLocked')}</Label>
         </Notice>
       ) : null}
-      <Input
-        value={address}
-        onChangeText={setAddress}
-        placeholder={t('yardSale.form.addressPlaceholder')}
-        editable={!lockPlace}
-        maxLength={300}
-      />
+      <View style={styles.addressRow}>
+        <Ionicons name="lock-closed-outline" size={18} color={colors.inkMuted} />
+        <Input
+          value={address}
+          onChangeText={setAddress}
+          placeholder={t('yardSale.form.addressPlaceholder')}
+          editable={!lockPlace}
+          maxLength={300}
+          style={styles.addressInput}
+          accessibilityLabel={t('yardSale.form.address')}
+        />
+      </View>
+      <View style={styles.hiddenNote}>
+        <Ionicons name="lock-closed-outline" size={14} color={colors.inkMuted} />
+        <Label variant="small" style={styles.fill}>
+          {t('yardSale.form.addressHint')}
+        </Label>
+      </View>
       {!lockPlace ? (
         <>
           <Button
@@ -269,7 +279,7 @@ export function EventForm({
       ) : null}
 
       {/* Schedule */}
-      <Label variant="label">{t('yardSale.form.schedule')}</Label>
+      <Label variant="label">{t('yardSale.form.sessions', { max: maxDays })}</Label>
       <ScheduleEditor value={rows} onChange={setRows} disabled={lockPlace} />
 
       {error ? <Label variant="error">{error}</Label> : null}
@@ -279,10 +289,36 @@ export function EventForm({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   form: { gap: Spacing.sm },
-  cover: { width: '100%', aspectRatio: 2, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  noCover: { alignItems: 'center', justifyContent: 'center' },
+  cover: { width: '100%', aspectRatio: 2.6, borderRadius: Radius.lg, backgroundColor: c.muted, overflow: 'hidden' },
+  noCover: { alignItems: 'center', justifyContent: 'center', gap: 4, padding: Spacing.md },
+  coverTag: {
+    position: 'absolute',
+    left: Spacing.sm,
+    bottom: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: c.overlay,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  coverTagText: { color: c.onPrimary, fontSize: 13, fontWeight: '700' },
+  field: { fontSize: 14, fontWeight: '700', color: c.inkMuted, marginTop: Spacing.xs },
+  addressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingLeft: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+  },
+  addressInput: { flex: 1, borderWidth: 0, paddingLeft: 0 },
+  hiddenNote: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   coverBusy: {
     position: 'absolute',
     top: 0,
@@ -292,9 +328,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.md,
-    backgroundColor: Colors.overlay,
+    backgroundColor: c.overlay,
   },
   row: { flexDirection: 'row', gap: Spacing.sm },
   fill: { flex: 1 },
   multiline: { minHeight: 96, textAlignVertical: 'top', paddingTop: Spacing.sm },
-});
+}));

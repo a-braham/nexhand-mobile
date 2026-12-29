@@ -1,18 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import * as Linking from 'expo-linking';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Notice } from '@/components/common';
+import { Avatar, Badge, Notice, Segmented } from '@/components/common';
 import { Button, Input, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { ApiError } from '@/lib/api';
 import { bookingErrorMessage, bookingsApi, CHECK_IN_ERRORS, parseCheckInQr } from '@/lib/bookings';
 import { formatRwf } from '@/lib/format';
 import { isMessageKey, useI18n, type MessageKey } from '@/lib/i18n';
 import type { Booking } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Result =
   | { ok: true; booking: Booking }
@@ -28,6 +29,8 @@ const RESUME_MS = 3500;
  * `check_in_closed`, `not_confirmed` it was.
  */
 export default function CheckInScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { eventId, title } = useLocalSearchParams<{ eventId: string; title?: string }>();
   const { t } = useI18n();
   const [permission, requestPermission] = useCameraPermissions();
@@ -35,6 +38,8 @@ export default function CheckInScreen() {
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [scanning, setScanning] = useState(true);
+  const [mode, setMode] = useState<'scan' | 'code'>('scan');
+  const [roster, setRoster] = useState<Booking[] | null>(null);
   const lastScan = useRef<{ text: string; at: number } | null>(null);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -43,6 +48,21 @@ export default function CheckInScreen() {
       if (resumeTimer.current) clearTimeout(resumeTimer.current);
     },
     []
+  );
+
+  // Who is expected: confirmed and checked-in bookings, for the progress bar and "Next to check in".
+  const loadRoster = useCallback(async () => {
+    try {
+      const page = await bookingsApi.forEvent(eventId, { limit: 100 });
+      setRoster(page.data.filter((b) => b.status === 'confirmed' || b.status === 'checked_in'));
+    } catch {
+      // optional
+    }
+  }, [eventId]);
+  useFocusEffect(
+    useCallback(() => {
+      loadRoster();
+    }, [loadRoster])
   );
 
   const fail = useCallback(
@@ -70,6 +90,7 @@ export default function CheckInScreen() {
         const booking = await bookingsApi.checkIn(eventId, body);
         setResult({ ok: true, booking });
         if ('code' in body) setCode('');
+        loadRoster();
       } catch (e) {
         setResult(fail(e));
       } finally {
@@ -77,7 +98,7 @@ export default function CheckInScreen() {
         resumeTimer.current = setTimeout(() => setScanning(true), RESUME_MS);
       }
     },
-    [eventId, fail]
+    [eventId, fail, loadRoster]
   );
 
   const onScanned = useCallback(
@@ -100,6 +121,7 @@ export default function CheckInScreen() {
   );
 
   const digits = code.replace(/\D/g, '');
+  const checkedIn = roster?.filter((b) => b.status === 'checked_in').length ?? 0;
   const submitCode = () => {
     if (digits.length !== 6) {
       setResult({ ok: false, code: 'format', title: t('checkIn.error.format'), body: '' });
@@ -121,7 +143,7 @@ export default function CheckInScreen() {
       {title ? <Label variant="subtitle">{title}</Label> : null}
 
       {/* Camera */}
-      {!permission ? null : permission.granted ? (
+      {mode !== 'scan' || !permission ? null : permission.granted ? (
         <View style={styles.cameraWrap}>
           <CameraView
             style={StyleSheet.absoluteFill}
@@ -129,7 +151,13 @@ export default function CheckInScreen() {
             barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
             onBarcodeScanned={scanning && !busy ? onScanned : undefined}
           />
-          <View style={styles.frame} pointerEvents="none" />
+          <View style={styles.frame} pointerEvents="none">
+            <View style={[styles.corner, styles.cornerTL]} />
+            <View style={[styles.corner, styles.cornerTR]} />
+            <View style={[styles.corner, styles.cornerBL]} />
+            <View style={[styles.corner, styles.cornerBR]} />
+            <View style={styles.scanLine} />
+          </View>
           <View style={styles.cameraHint} pointerEvents="none">
             <Label style={styles.cameraHintText}>
               {busy ? t('checkIn.checking') : scanning ? t('checkIn.pointAtQr') : t('checkIn.paused')}
@@ -157,7 +185,7 @@ export default function CheckInScreen() {
           <Ionicons
             name={result.ok ? 'checkmark-circle' : result.code === 'already_checked_in' ? 'alert-circle' : 'close-circle'}
             size={48}
-            color={result.ok ? Colors.brand : result.code === 'already_checked_in' ? Colors.warning : Colors.danger}
+            color={result.ok ? colors.primary : result.code === 'already_checked_in' ? colors.warning : colors.danger}
           />
           {result.ok ? (
             <>
@@ -188,58 +216,110 @@ export default function CheckInScreen() {
         </View>
       ) : null}
 
+      {/* Progress */}
+      {roster && roster.length > 0 ? (
+        <View style={styles.section}>
+          <View style={styles.progressRow}>
+            <Label variant="muted">{t('checkIn.progress')}</Label>
+            <Label style={styles.progressCount}>
+              {t('checkIn.progressCount', { done: checkedIn, total: roster.length })}
+            </Label>
+          </View>
+          <View style={styles.bar}>
+            <View style={[styles.barFill, { width: `${Math.round((checkedIn / roster.length) * 100)}%` }]} />
+          </View>
+        </View>
+      ) : null}
+
+      <Segmented
+        value={mode}
+        options={[
+          { value: 'scan', label: t('checkIn.modeScan') },
+          { value: 'code', label: t('checkIn.modeCode') },
+        ]}
+        onChange={setMode}
+      />
+
       {/* Manual code */}
-      <View style={styles.section}>
-        <Label variant="label">{t('checkIn.manualTitle')}</Label>
-        <Label variant="muted">{t('checkIn.manualHint')}</Label>
-        <Input
-          value={code}
-          onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
-          keyboardType="number-pad"
-          maxLength={6}
-          placeholder="123456"
-          accessibilityLabel={t('checkIn.manualTitle')}
-          style={styles.codeInput}
-          onSubmitEditing={submitCode}
-        />
-        <Button title={t('checkIn.submitCode')} onPress={submitCode} loading={busy} disabled={digits.length !== 6} />
-      </View>
+      {mode === 'code' ? (
+        <View style={styles.section}>
+          <Label variant="muted">{t('checkIn.manualHint')}</Label>
+          <Input
+            value={code}
+            onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
+            keyboardType="number-pad"
+            maxLength={6}
+            placeholder="123456"
+            accessibilityLabel={t('checkIn.manualTitle')}
+            style={styles.codeInput}
+            onSubmitEditing={submitCode}
+          />
+          <Button title={t('checkIn.submitCode')} onPress={submitCode} loading={busy} disabled={digits.length !== 6} />
+        </View>
+      ) : null}
+
+      {/* Next to check in */}
+      {roster && roster.some((b) => b.status === 'confirmed') ? (
+        <View style={styles.section}>
+          <Label variant="label">{t('checkIn.next.title')}</Label>
+          {roster
+            .filter((b) => b.status === 'confirmed')
+            .map((b) => (
+              <View key={b.id} style={styles.person}>
+                <Avatar uri={b.seller.avatar_url} name={b.seller.name} size={40} />
+                <View style={styles.fill}>
+                  <Label style={styles.bold} numberOfLines={1}>
+                    {b.seller.name || t('chat.someone')}
+                  </Label>
+                  <Label variant="small">{b.table_type.name}</Label>
+                </View>
+                <Badge label={t('checkIn.notYet')} />
+              </View>
+            ))}
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
+const useStyles = makeStyles((c) => ({
+  content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl, backgroundColor: c.canvas, flexGrow: 1 },
   bold: { fontWeight: '600' },
   center: { textAlign: 'center' },
   section: { gap: Spacing.sm },
   cameraWrap: {
     width: '100%',
     aspectRatio: 1,
-    borderRadius: Radius.md,
+    borderRadius: Radius.lg,
     overflow: 'hidden',
-    backgroundColor: Colors.text,
+    backgroundColor: c.qrDark,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  frame: {
-    width: '62%',
-    aspectRatio: 1,
-    borderWidth: 3,
-    borderColor: Colors.white,
-    borderRadius: Radius.md,
-  },
+  frame: { width: '62%', aspectRatio: 1 },
   cameraHint: {
     position: 'absolute',
     bottom: Spacing.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs,
     borderRadius: Radius.pill,
-    backgroundColor: Colors.overlay,
+    backgroundColor: c.overlay,
   },
-  cameraHintText: { color: Colors.white, fontWeight: '600' },
-  result: { alignItems: 'center', gap: Spacing.sm, padding: Spacing.lg, borderRadius: Radius.md },
-  resultOk: { backgroundColor: Colors.brandSoft },
-  resultFail: { backgroundColor: Colors.dangerSoft },
+  cameraHintText: { color: c.onPrimary, fontWeight: '600' },
+  result: { alignItems: 'center', gap: Spacing.sm, padding: Spacing.lg, borderRadius: Radius.lg },
+  fill: { flex: 1 },
+  progressRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  progressCount: { fontSize: 18, fontWeight: '800' },
+  bar: { height: 8, borderRadius: 4, backgroundColor: c.muted, overflow: 'hidden' },
+  barFill: { height: 8, borderRadius: 4, backgroundColor: c.primary },
+  person: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: 6 },
+  corner: { position: 'absolute', width: 40, height: 40, borderColor: c.accent },
+  cornerTL: { top: 0, left: 0, borderTopWidth: 5, borderLeftWidth: 5, borderTopLeftRadius: 16 },
+  cornerTR: { top: 0, right: 0, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: 16 },
+  cornerBL: { bottom: 0, left: 0, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: 16 },
+  cornerBR: { bottom: 0, right: 0, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 16 },
+  scanLine: { position: 'absolute', left: 12, right: 12, top: '50%', height: 3, backgroundColor: c.accent },
+  resultOk: { backgroundColor: c.primarySoft },
+  resultFail: { backgroundColor: c.dangerSoft },
   codeInput: { fontSize: 28, letterSpacing: 8, textAlign: 'center', fontWeight: '700' },
-});
+}));

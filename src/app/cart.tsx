@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Badge, Chip, ChipRow, EmptyView, ErrorView, LoadingView, Notice } from '@/components/common';
-import { ProtectionNote } from '@/components/order-bits';
+import { Badge, EmptyView, ErrorView, LoadingView, Notice, Segmented } from '@/components/common';
+import { CompactSeller, HeaderTitle, MoneyRow, ProtectionNote } from '@/components/order-bits';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useCart } from '@/lib/cart';
 import { errorMessage } from '@/lib/errors';
@@ -15,12 +15,14 @@ import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { cartApi, checkout, newIdempotencyKey, rememberCheckout } from '@/lib/orders';
 import type { Cart, CartGroup, CartLine, Fulfillment } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /**
  * Cart (API-M2.md): one group per seller = one future order, each with its protection fee.
  * Checkout sends one `Idempotency-Key` per attempt; a retry after a network error reuses it.
  */
 export default function CartScreen() {
+  const styles = useStyles();
   const { t } = useI18n();
   const { cart, refresh, set } = useCart();
   const [loaded, setLoaded] = useState(false);
@@ -112,22 +114,44 @@ export default function CartScreen() {
     }
   };
 
+  const itemCount = cart.groups.reduce((n, g) => n + g.lines.reduce((m, l) => m + l.quantity, 0), 0);
+  const header = (
+    <Stack.Screen
+      options={{
+        headerTitle: () => (
+          <HeaderTitle
+            title={t('cart.title')}
+            subtitle={
+              cart.groups.length > 0
+                ? `${t('cart.itemsCount', { count: itemCount })} · ${t('cart.sellersCount', { count: cart.groups.length })}`
+                : undefined
+            }
+          />
+        ),
+      }}
+    />
+  );
+
   if (cart.groups.length === 0) {
     return (
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.fill} contentContainerStyle={styles.content}>
+        {header}
         <EmptyView
           icon="bag-handle-outline"
           title={t('cart.empty')}
           body={t('cart.emptyHint')}
-          action={<Button variant="link" title={t('cart.browse')} onPress={() => router.navigate('/')} />}
+          action={<Button variant="soft" title={t('cart.browse')} onPress={() => router.navigate('/')} />}
         />
         <ProtectionNote />
       </ScrollView>
     );
   }
 
+  const orderGroups = cart.groups.filter((g) => g.lines.some((l) => l.available));
+
   return (
     <View style={styles.fill}>
+      {header}
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -140,24 +164,34 @@ export default function CartScreen() {
             }}
           />
         }>
+        {lineError ? (
+          <Notice tone="danger">
+            <Label variant="error">{lineError}</Label>
+          </Notice>
+        ) : null}
+        {cart.groups.map((group) => {
+          const n = orderGroups.indexOf(group);
+          return (
+            <SellerGroup
+              key={group.seller.id}
+              group={group}
+              position={n >= 0 ? { n: n + 1, total: orderGroups.length } : null}
+              fulfillment={fulfillment[group.seller.id] ?? 'pickup'}
+              onFulfillment={(value) => choose(group.seller.id, value)}
+              busyLine={busyLine}
+              onQuantity={(line, quantity) => updateLine(line, () => cartApi.setQuantity(line.id, quantity))}
+              onRemove={(line) => updateLine(line, () => cartApi.remove(line.id))}
+            />
+          );
+        })}
         <ProtectionNote />
-        {lineError ? <Label variant="error">{lineError}</Label> : null}
-        {cart.groups.map((group) => (
-          <SellerGroup
-            key={group.seller.id}
-            group={group}
-            fulfillment={fulfillment[group.seller.id] ?? 'pickup'}
-            onFulfillment={(value) => choose(group.seller.id, value)}
-            busyLine={busyLine}
-            onQuantity={(line, quantity) => updateLine(line, () => cartApi.setQuantity(line.id, quantity))}
-            onRemove={(line) => updateLine(line, () => cartApi.remove(line.id))}
-          />
-        ))}
       </ScrollView>
       <View style={styles.footer}>
         {checkoutError ? <Label variant="error">{checkoutError}</Label> : null}
         <View style={styles.totalRow}>
-          <Label variant="muted">{t('cart.total')}</Label>
+          <Label variant="muted" style={styles.totalLabel}>
+            {t('cart.total')}
+          </Label>
           <Label style={styles.total}>{formatRwf(cart.total_rwf)}</Label>
         </View>
         <Button
@@ -178,6 +212,7 @@ export default function CartScreen() {
 
 function SellerGroup({
   group,
+  position,
   fulfillment,
   onFulfillment,
   busyLine,
@@ -185,31 +220,30 @@ function SellerGroup({
   onRemove,
 }: {
   group: CartGroup;
+  /** "Order 1 of 2"; null when nothing in the group can be bought. */
+  position: { n: number; total: number } | null;
   fulfillment: Fulfillment;
   onFulfillment: (value: Fulfillment) => void;
   busyLine: string | null;
   onQuantity: (line: CartLine, quantity: number) => void;
   onRemove: (line: CartLine) => void;
 }) {
+  const styles = useStyles();
   const { t } = useI18n();
-  const anyAvailable = group.lines.some((l) => l.available);
+  const name = group.seller.name || t('chat.someone');
   return (
     <View style={styles.group}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() =>
-          router.push({ pathname: '/seller/[id]', params: { id: group.seller.id, name: group.seller.name ?? '' } })
-        }
-        style={styles.sellerRow}>
-        {group.seller.avatar_url ? (
-          <Image source={{ uri: group.seller.avatar_url }} style={styles.avatar} />
-        ) : (
-          <View style={[styles.avatar, styles.avatarEmpty]}>
-            <Ionicons name="person" size={14} color={Colors.textSecondary} />
-          </View>
-        )}
-        <Label style={styles.bold}>{t('cart.from', { name: group.seller.name || t('chat.someone') })}</Label>
-      </Pressable>
+      <View style={styles.groupHead}>
+        <Label style={styles.groupTitle}>
+          {position ? t('cart.orderOf', { n: position.n, total: position.total, name }) : name}
+        </Label>
+        <CompactSeller
+          seller={group.seller}
+          onPress={() =>
+            router.push({ pathname: '/seller/[id]', params: { id: group.seller.id, name: group.seller.name ?? '' } })
+          }
+        />
+      </View>
 
       {group.lines.map((line) => (
         <LineRow
@@ -221,44 +255,25 @@ function SellerGroup({
         />
       ))}
 
-      {anyAvailable ? (
-        <>
+      {position ? (
+        <View style={styles.groupFoot}>
           <Label variant="label">{t('cart.fulfillment')}</Label>
-          <ChipRow>
-            <Chip
-              label={t('fulfillment.pickup')}
-              icon="walk-outline"
-              selected={fulfillment === 'pickup'}
-              onPress={() => onFulfillment('pickup')}
-            />
-            <Chip
-              label={t('fulfillment.delivery')}
-              icon="bicycle-outline"
-              selected={fulfillment === 'delivery'}
-              onPress={() => onFulfillment('delivery')}
-            />
-          </ChipRow>
-          <Label variant="muted" style={styles.small}>
-            {t(fulfillment === 'pickup' ? 'cart.pickupHint' : 'cart.deliveryHint')}
-          </Label>
+          <Segmented
+            value={fulfillment}
+            onChange={onFulfillment}
+            options={[
+              { value: 'pickup', label: t('fulfillment.pickup') },
+              { value: 'delivery', label: t('fulfillment.delivery') },
+            ]}
+          />
+          <Label variant="small">{t(fulfillment === 'pickup' ? 'cart.pickupHint' : 'cart.deliveryHint')}</Label>
           <View style={styles.sums}>
-            <Sum label={t('cart.price')} value={group.price_rwf} />
-            <Sum label={t('cart.protectionFee')} value={group.protection_fee_rwf} />
-            <Sum label={t('cart.orderTotal')} value={group.total_rwf} strong />
+            <MoneyRow label={t('cart.price')} value={group.price_rwf} plain />
+            <MoneyRow label={t('cart.protectionFee')} value={group.protection_fee_rwf} prefix="+" plain />
+            <MoneyRow label={t('cart.orderTotal')} value={group.total_rwf} strong />
           </View>
-        </>
+        </View>
       ) : null}
-    </View>
-  );
-}
-
-function Sum({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
-  return (
-    <View style={styles.sumRow}>
-      <Label variant={strong ? 'body' : 'muted'} style={strong ? styles.bold : undefined}>
-        {label}
-      </Label>
-      <Label style={strong ? styles.bold : undefined}>{formatRwf(value)}</Label>
     </View>
   );
 }
@@ -274,10 +289,13 @@ function LineRow({
   onQuantity: (quantity: number) => void;
   onRemove: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const agreed = line.offer_id != null && line.unit_price_rwf !== line.listing_price_rwf;
   // Offer prices are for one unit.
   const canMore = line.available && !line.offer_id && line.quantity < line.quantity_available;
+  const gone = !line.available && !(line.quantity_available > 0 && line.item_status === 'active');
   return (
     <View style={[styles.line, !line.available && styles.lineOff]}>
       <Pressable
@@ -285,37 +303,54 @@ function LineRow({
         accessibilityLabel={line.title}
         onPress={() => router.push({ pathname: '/item/[id]', params: { id: line.item_id } })}>
         {line.photo_url ? (
-          <Image source={{ uri: line.photo_url }} style={styles.photo} contentFit="cover" />
+          <Image
+            source={{ uri: line.photo_url }}
+            style={[styles.photo, !line.available && styles.photoOff]}
+            contentFit="cover"
+          />
         ) : (
-          <View style={[styles.photo, styles.avatarEmpty]}>
-            <Ionicons name="image-outline" size={20} color={Colors.textSecondary} />
+          <View style={[styles.photo, styles.photoEmpty]}>
+            <Ionicons name="image-outline" size={20} color={colors.inkMuted} />
           </View>
         )}
       </Pressable>
       <View style={styles.lineText}>
-        <Label numberOfLines={2} style={styles.bold}>
-          {line.title}
-        </Label>
-        <View style={styles.priceRow}>
-          <Label>{formatRwf(line.unit_price_rwf)}</Label>
-          {agreed ? (
-            <Label variant="muted" style={styles.strike}>
-              {formatRwf(line.listing_price_rwf)}
+        <View style={styles.lineTop}>
+          <Label numberOfLines={2} style={[styles.lineTitle, !line.available && styles.lineTitleOff]}>
+            {line.title}
+          </Label>
+          <View style={styles.linePrice}>
+            <Label style={[styles.price, !line.available && styles.lineTitleOff]}>
+              {formatRwf(line.unit_price_rwf * line.quantity).replace(/ RWF$/, '')}
             </Label>
-          ) : null}
+            {agreed ? (
+              <Label variant="small" style={styles.strike}>
+                {formatRwf(line.listing_price_rwf * line.quantity).replace(/ RWF$/, '')}
+              </Label>
+            ) : null}
+          </View>
         </View>
         {agreed ? <Badge label={t('cart.agreedPrice')} tone="brand" /> : null}
-        {!line.available ? (
-          <Notice tone="danger">
-            <Label style={styles.small}>
-              {line.quantity_available > 0 && line.item_status === 'active'
-                ? t('cart.onlyLeft', { count: line.quantity_available })
-                : t('cart.unavailable', { status: t(`cart.itemStatus.${statusKey(line.item_status)}`) })}
+        {gone ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t('cart.unavailable', { status: t(`cart.itemStatus.${statusKey(line.item_status)}`) })}. ${t('cart.remove')}`}
+            onPress={onRemove}
+            disabled={busy}
+            style={styles.gonePill}>
+            <Ionicons name="ban-outline" size={14} color={colors.onPrimary} />
+            <Label style={styles.gonePillText}>
+              {t(line.item_status === 'sold' || line.item_status === 'reserved' ? 'cart.justSoldRemove' : 'cart.goneRemove')}
             </Label>
-          </Notice>
+          </Pressable>
         ) : null}
-        <View style={styles.qtyRow}>
-          {line.available || line.quantity_available > 0 ? (
+        {!line.available && !gone ? (
+          <Label variant="error" style={styles.small}>
+            {t('cart.onlyLeft', { count: line.quantity_available })}
+          </Label>
+        ) : null}
+        {!gone ? (
+          <View style={styles.qtyRow}>
             <View style={styles.stepper}>
               <QtyButton
                 icon="remove"
@@ -324,15 +359,15 @@ function LineRow({
                 onPress={() => onQuantity(line.quantity - 1)}
               />
               <Label style={styles.qty} accessibilityLabel={t('cart.quantity', { count: line.quantity })}>
-                {line.quantity}
+                {t('cart.qty', { count: line.quantity })}
               </Label>
               <QtyButton icon="add" label={t('cart.more')} disabled={busy || !canMore} onPress={() => onQuantity(line.quantity + 1)} />
             </View>
-          ) : (
-            <View />
-          )}
-          <Button variant="link" title={t('cart.remove')} onPress={onRemove} disabled={busy} />
-        </View>
+            <Pressable accessibilityRole="button" onPress={onRemove} disabled={busy} hitSlop={8} style={styles.removeLink}>
+              <Label style={styles.removeText}>{t('cart.remove')}</Label>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -356,6 +391,8 @@ function QtyButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -364,54 +401,84 @@ function QtyButton({
       disabled={disabled}
       hitSlop={6}
       style={({ pressed }) => [styles.qtyButton, (pressed || disabled) && styles.dim]}>
-      <Ionicons name={icon} size={18} color={Colors.text} />
+      <Ionicons name={icon} size={18} color={colors.ink} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.canvas },
   content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
   group: {
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.md,
+    borderColor: c.border,
+    borderRadius: Radius.lg,
+    overflow: 'hidden',
+  },
+  groupHead: {
     padding: Spacing.md,
     gap: Spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
   },
-  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  avatar: { width: 28, height: 28, borderRadius: 14 },
-  avatarEmpty: { backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
-  bold: { fontWeight: '600' },
+  groupTitle: { fontSize: 16, fontWeight: '800' },
+  groupFoot: { backgroundColor: c.canvas, padding: Spacing.md, gap: Spacing.sm },
   small: { fontSize: 13 },
-  line: { flexDirection: 'row', gap: Spacing.md, paddingVertical: Spacing.sm },
-  lineOff: { opacity: 0.85 },
-  photo: { width: 64, height: 64, borderRadius: Radius.sm, backgroundColor: Colors.surface },
-  lineText: { flex: 1, gap: Spacing.xs },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.sm },
-  strike: { textDecorationLine: 'line-through', fontSize: 13 },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  line: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+    padding: Spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
+  },
+  lineOff: { backgroundColor: c.dangerSoft },
+  photo: { width: 64, height: 64, borderRadius: Radius.md, backgroundColor: c.muted },
+  photoOff: { opacity: 0.6 },
+  photoEmpty: { alignItems: 'center', justifyContent: 'center' },
+  lineText: { flex: 1, gap: 6 },
+  lineTop: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-start' },
+  lineTitle: { flex: 1, fontSize: 16, fontWeight: '700' },
+  lineTitleOff: { color: c.inkMuted },
+  linePrice: { alignItems: 'flex-end' },
+  price: { fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  strike: { textDecorationLine: 'line-through' },
+  gonePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    backgroundColor: c.danger,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    minHeight: 28,
+  },
+  gonePillText: { color: c.onPrimary, fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  qtyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: Spacing.sm },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   qtyButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.surface,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: c.muted,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dim: { opacity: 0.4 },
-  qty: { minWidth: 24, textAlign: 'center', fontWeight: '600' },
-  sums: { gap: 2, marginTop: Spacing.xs },
-  sumRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  qty: { minWidth: 44, textAlign: 'center', fontSize: 14, color: c.inkMuted },
+  removeLink: { minHeight: 36, justifyContent: 'center' },
+  removeText: { color: c.danger, fontWeight: '600', fontSize: 14 },
+  sums: { gap: 4, marginTop: Spacing.xs },
   footer: {
     padding: Spacing.md,
     gap: Spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
-    backgroundColor: Colors.background,
+    borderTopColor: c.border,
+    backgroundColor: c.surface,
   },
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  total: { fontSize: 20, fontWeight: '700' },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: Spacing.sm },
+  totalLabel: { flexShrink: 1 },
+  total: { fontSize: 24, fontWeight: '800', color: c.primary, fontVariant: ['tabular-nums'] },
   center: { textAlign: 'center' },
-});
+}));

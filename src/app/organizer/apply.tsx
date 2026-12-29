@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { ScrollView, View } from 'react-native';
 
 import { Notice } from '@/components/common';
 import { KycDocField, useKycDocs, type KycDocSpec } from '@/components/kyc-docs';
@@ -8,6 +9,7 @@ import { Button, Input, Label } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { bookingErrorMessage, organizerApi } from '@/lib/bookings';
 import { useI18n } from '@/lib/i18n';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type DocKey = 'id_front' | 'id_back' | 'selfie' | 'rdb_certificate';
 
@@ -25,6 +27,8 @@ const DOCS: KycDocSpec<DocKey>[] = [
  * Photos only here (no PDF picker in the app); a PDF certificate can be sent from the web.
  */
 export default function ApplyScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { t } = useI18n();
   const [orgName, setOrgName] = useState('');
   const [description, setDescription] = useState('');
@@ -69,10 +73,10 @@ export default function ApplyScreen() {
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Label variant="muted">{t('apply.intro')}</Label>
 
-      <Label variant="label">{t('apply.orgName')}</Label>
+      <Label style={styles.field}>{t('apply.orgName')}</Label>
       <Input value={orgName} onChangeText={setOrgName} maxLength={80} placeholder={t('apply.orgNamePlaceholder')} />
 
-      <Label variant="label">{t('apply.description')}</Label>
+      <Label style={styles.field}>{t('apply.description')}</Label>
       <Input
         value={description}
         onChangeText={setDescription}
@@ -82,18 +86,23 @@ export default function ApplyScreen() {
         style={styles.multiline}
       />
 
-      <Label variant="label">
+      <Label style={styles.field}>
         {t('apply.venues')} ({t('common.optional')})
       </Label>
       <Input value={venues} onChangeText={setVenues} maxLength={500} placeholder={t('apply.venuesPlaceholder')} />
 
-      <Label variant="subtitle">{t('apply.documents')}</Label>
-      <Notice tone="info">
-        <Label>{t('apply.privacy')}</Label>
-      </Notice>
+      <Label variant="label" style={styles.docsLabel}>
+        {t('apply.documentsPrivate')}
+      </Label>
       {DOCS.map((d) => (
         <KycDocField key={d.key} spec={d} doc={docs[d.key]} onPick={(camera) => pick(d.key, camera, d.front)} />
       ))}
+      <Notice tone="warning">
+        <View style={styles.lockRow}>
+          <Ionicons name="lock-closed-outline" size={18} color={colors.warning} />
+          <Label style={styles.lockText}>{t('apply.privacyLogged')}</Label>
+        </View>
+      </Notice>
 
       {docError ? <Label variant="error">{docError}</Label> : null}
       {error ? <Label variant="error">{error}</Label> : null}
@@ -102,7 +111,11 @@ export default function ApplyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xl },
-  multiline: { minHeight: 120, textAlignVertical: 'top', paddingTop: Spacing.sm },
-});
+const useStyles = makeStyles((c) => ({
+  content: { padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xl, backgroundColor: c.canvas, flexGrow: 1 },
+  multiline: { minHeight: 100, textAlignVertical: 'top', paddingTop: Spacing.sm },
+  field: { fontSize: 14, fontWeight: '700', color: c.inkMuted, marginTop: Spacing.xs },
+  docsLabel: { marginTop: Spacing.md },
+  lockRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  lockText: { flex: 1, fontWeight: '600', color: c.warning, fontSize: 14 },
+}));

@@ -6,11 +6,12 @@ import QRCode from 'react-native-qrcode-svg';
 
 import { Badge } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { formatKigaliDay } from '@/lib/events';
 import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import type { Booking, BookingStatus, TableType } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Tone = 'neutral' | 'brand' | 'warning' | 'danger' | 'info';
 
@@ -46,6 +47,8 @@ export function BookingRow({
   onApprove?: () => void;
   approving?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   const photo = side === 'seller' ? booking.event.venue?.photos[0] : booking.seller.avatar_url;
   const title =
@@ -63,7 +66,7 @@ export function BookingRow({
         <Image source={{ uri: photo }} style={side === 'seller' ? styles.thumb : styles.avatar} contentFit="cover" />
       ) : (
         <View style={[side === 'seller' ? styles.thumb : styles.avatar, styles.empty]}>
-          <Ionicons name={side === 'seller' ? 'grid-outline' : 'person'} size={22} color={Colors.textSecondary} />
+          <Ionicons name={side === 'seller' ? 'grid-outline' : 'person'} size={22} color={colors.inkMuted} />
         </View>
       )}
       <View style={styles.fill}>
@@ -83,68 +86,89 @@ export function BookingRow({
           <Button title={t('organizer.approve')} onPress={onApprove} loading={approving} />
         </View>
       ) : (
-        <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+        <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} />
       )}
     </Pressable>
   );
 }
 
-/** The seller's check-in pass: the QR the organizer scans and the 6-digit code to read out. */
-export function CheckInPass({ qr, code }: { qr: string; code: string }) {
+/**
+ * The seller's check-in pass (`My Booking`): status line, the QR the organizer scans and the 6-digit code to
+ * read out, on the dark brand card. The QR stays dark on white in both themes.
+ */
+export function CheckInPass({ qr, code, status }: { qr: string; code: string; status?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <View style={styles.pass}>
-      <Label variant="subtitle">{t('booking.checkInTitle')}</Label>
-      <View style={styles.qr} accessible accessibilityLabel={t('booking.qrLabel')}>
-        <QRCode value={qr} size={220} color={Colors.text} backgroundColor={Colors.white} quietZone={12} />
+      <View style={styles.passStatus}>
+        <Ionicons name="checkmark-circle-outline" size={18} color={colors.accent} />
+        <Label style={styles.passStatusText}>{status ?? t('booking.checkInTitle')}</Label>
       </View>
-      <Label variant="label">{t('booking.codeLabel')}</Label>
-      <Label style={styles.code} accessibilityLabel={code.split('').join(' ')}>
-        {`${code.slice(0, 3)} ${code.slice(3)}`}
-      </Label>
-      <Label variant="muted" style={styles.center}>
-        {t('booking.checkInHint')}
-      </Label>
+      <View style={styles.qr} accessible accessibilityLabel={t('booking.qrLabel')}>
+        <QRCode value={qr} size={180} color={colors.qrDark} backgroundColor={colors.qrLight} quietZone={8} />
+      </View>
+      <View style={styles.digits} accessible accessibilityLabel={`${t('booking.codeLabel')}: ${code.split('').join(' ')}`}>
+        {code.split('').map((digit, i) => (
+          <View key={i} style={styles.digit}>
+            <Label style={styles.digitText}>{digit}</Label>
+          </View>
+        ))}
+      </View>
+      <Label style={styles.passHint}>{t('booking.checkInHint')}</Label>
     </View>
   );
 }
 
-/** A table type on the pop-up page: price, deposit, availability, and Book. */
+/** A table type as a radio card (`Book Table`): name, left / Full, deposit, fee. Full types are disabled. */
 export function TableTypeRow({
   table,
-  onBook,
+  selected = false,
+  onSelect,
   canBook,
-  booking,
 }: {
   table: TableType;
-  onBook?: () => void;
+  selected?: boolean;
+  onSelect?: () => void;
   canBook: boolean;
-  booking?: boolean;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { t } = useI18n();
   const soldOut = table.available <= 0;
+  const disabled = !canBook || soldOut || !onSelect;
+  const meta = [
+    soldOut ? t('popUp.full') : t('popUp.left', { count: table.available }),
+    table.deposit_rwf > 0 ? t('popUp.deposit', { amount: formatRwf(table.deposit_rwf) }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
-    <View style={styles.table}>
-      <View style={styles.tableHead}>
-        <Label style={[styles.bold, styles.fill]}>{table.name}</Label>
-        <Badge
-          label={soldOut ? t('popUp.soldOut') : t('popUp.available', { available: table.available, quantity: table.quantity })}
-          tone={soldOut ? 'warning' : 'brand'}
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
+      onPress={onSelect}
+      style={[styles.table, selected && styles.tableOn, soldOut && styles.tableOff]}>
+      {canBook ? (
+        <Ionicons
+          name={selected ? 'radio-button-on' : 'radio-button-off'}
+          size={26}
+          color={selected ? colors.primary : colors.inkMuted}
         />
-      </View>
-      {table.description ? <Label variant="muted">{table.description}</Label> : null}
-      <Label>
-        {table.price_rwf > 0 ? t('popUp.fee', { amount: formatRwf(table.price_rwf) }) : t('popUp.freeTable')}
-        {table.deposit_rwf > 0 ? ` · ${t('popUp.deposit', { amount: formatRwf(table.deposit_rwf) })}` : ''}
-      </Label>
-      {canBook && onBook ? (
-        <Button title={t('popUp.book')} onPress={onBook} disabled={soldOut} loading={booking} />
       ) : null}
-    </View>
+      <View style={styles.fill}>
+        <Label style={styles.tableName}>{table.name}</Label>
+        <Label variant="small">{meta}</Label>
+        {table.description ? <Label variant="small">{table.description}</Label> : null}
+      </View>
+      <Label style={styles.tablePrice}>{table.price_rwf > 0 ? formatRwf(table.price_rwf) : t('popUp.freeTable')}</Label>
+    </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   fill: { flex: 1 },
   bold: { fontWeight: '600' },
   small: { fontSize: 13 },
@@ -157,27 +181,47 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingVertical: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   thumb: { width: 64, height: 64, borderRadius: Radius.sm },
   avatar: { width: 48, height: 48, borderRadius: 24 },
-  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
+  empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.muted },
   approve: { minWidth: 100 },
   pass: {
     alignItems: 'center',
-    gap: Spacing.sm,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: 2,
-    borderColor: Colors.brand,
+    gap: Spacing.md,
+    padding: Spacing.lg,
+    borderRadius: Radius.lg,
+    backgroundColor: c.brand,
   },
-  qr: { padding: Spacing.sm, backgroundColor: Colors.white, borderRadius: Radius.sm },
-  code: { fontSize: 36, fontWeight: '700', letterSpacing: 6, color: Colors.text },
+  passStatus: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' },
+  passStatusText: { color: c.accent, fontWeight: '700', fontSize: 15 },
+  qr: { padding: Spacing.sm, backgroundColor: c.qrLight, borderRadius: Radius.md },
+  digits: { flexDirection: 'row', gap: Spacing.sm, flexWrap: 'wrap', justifyContent: 'center' },
+  digit: {
+    width: 42,
+    height: 52,
+    borderRadius: Radius.md,
+    backgroundColor: c.overlay,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  digitText: { color: c.onPrimary, fontSize: 26, fontWeight: '800' },
+  passHint: { color: c.onPrimary, opacity: 0.85, textAlign: 'center', fontSize: 14 },
   table: {
-    gap: Spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
     padding: Spacing.md,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    minHeight: 68,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   },
+  tableOn: { borderColor: c.primary, borderWidth: 2, backgroundColor: c.primarySoft },
+  tableOff: { opacity: 0.6 },
+  tableName: { fontSize: 17, fontWeight: '700' },
+  tablePrice: { fontSize: 16, fontWeight: '800' },
   tableHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-});
+}));

@@ -41,6 +41,8 @@ export const conversations = {
 export const offers = {
   make: (itemId: string, amount_rwf: number) =>
     api.post<OfferResult>(`/v1/items/${enc(itemId)}/offers`, { amount_rwf }),
+  /** The other party answers the open offer with another price (API-M6.md §1) → the new offer. */
+  counter: (id: string, amount_rwf: number) => api.post<Offer>(`/v1/offers/${enc(id)}/counter`, { amount_rwf }),
   accept: (id: string) => api.post<Offer>(`/v1/offers/${enc(id)}/accept`),
   decline: (id: string) => api.post<Offer>(`/v1/offers/${enc(id)}/decline`),
   withdraw: (id: string) => api.post<Offer>(`/v1/offers/${enc(id)}/withdraw`),
@@ -71,4 +73,15 @@ export const notificationsApi = {
  */
 export function offerIsOpen(offer: Offer, now = Date.now()): boolean {
   return offer.status === 'pending' && new Date(offer.expires_at).getTime() > now;
+}
+
+/** Whose turn it is (API-M6.md §1): the member who made an open offer can only withdraw it; the other answers. */
+export function offerIsMine(offer: Offer, meId: string): boolean {
+  return offer.proposer_id === meId;
+}
+
+/** Whole hours left before an open offer expires (at least 1 while it's open). */
+export function offerHoursLeft(offer: Offer, now = Date.now()): number {
+  const ms = new Date(offer.expires_at).getTime() - now;
+  return Math.max(1, Math.ceil(ms / 3_600_000));
 }

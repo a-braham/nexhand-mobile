@@ -1,28 +1,38 @@
 /** Shared states and small building blocks used across M1 screens. */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
+import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { EmptyState, OfflineState } from '@/components/states';
 import { Button, Centered, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useI18n } from '@/lib/i18n';
 import type { ItemStatus, PaymentStatus } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export function LoadingView() {
+  const colors = useColors();
   return (
     <Centered>
-      <ActivityIndicator color={Colors.brand} />
+      <ActivityIndicator color={colors.primary} />
     </Centered>
   );
 }
 
 export function ErrorView({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { t } = useI18n();
+  // Can't reach Nexhand at all: the offline state (`Mobile · Empty & Offline`) instead of a bare error.
+  if (message === t('error.network_error') || /network request failed|failed to fetch/i.test(message)) {
+    return <OfflineState onRetry={onRetry} />;
+  }
   return (
     <Centered>
-      <Ionicons name="cloud-offline-outline" size={40} color={Colors.textSecondary} />
+      <Ionicons name="alert-circle-outline" size={40} color={colors.inkMuted} />
       <Label variant="error" style={styles.center}>
         {message}
       </Label>
@@ -31,31 +41,9 @@ export function ErrorView({ message, onRetry }: { message: string; onRetry?: () 
   );
 }
 
-export function EmptyView({
-  icon = 'file-tray-outline',
-  title,
-  body,
-  action,
-}: {
-  icon?: IconName;
-  title: string;
-  body?: string;
-  action?: ReactNode;
-}) {
-  return (
-    <View style={styles.empty}>
-      <Ionicons name={icon} size={40} color={Colors.textSecondary} />
-      <Label variant="subtitle" style={styles.center}>
-        {title}
-      </Label>
-      {body ? (
-        <Label variant="muted" style={styles.center}>
-          {body}
-        </Label>
-      ) : null}
-      {action}
-    </View>
-  );
+/** Empty list or page: the shared empty state (`Mobile · Empty & Offline`). */
+export function EmptyView(props: { icon?: IconName; title: string; body?: string; action?: ReactNode }) {
+  return <EmptyState {...props} />;
 }
 
 export function Chip({
@@ -69,30 +57,38 @@ export function Chip({
   onPress?: () => void;
   icon?: IconName;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed]}>
-      {icon ? <Ionicons name={icon} size={14} color={selected ? Colors.white : Colors.text} /> : null}
+      {icon ? <Ionicons name={icon} size={14} color={selected ? colors.canvas : colors.ink} /> : null}
       <Label style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Label>
     </Pressable>
   );
 }
 
 export function ChipRow({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
   return <View style={[styles.chipRow, style]}>{children}</View>;
 }
 
-/** Small coloured pill. */
+export type BadgeTone = 'neutral' | 'brand' | 'warning' | 'danger' | 'info' | 'success' | 'accent';
+
+/** Small coloured pill (status always has text, never colour alone). */
 export function Badge({
   label,
   tone = 'neutral',
 }: {
   label: string;
-  tone?: 'neutral' | 'brand' | 'warning' | 'danger' | 'info';
+  tone?: BadgeTone;
 }) {
+  const styles = useStyles();
+  const badgeTones = useBadgeTones();
+  const badgeTextTones = useBadgeTextTones();
   return (
     <View style={[styles.badge, badgeTones[tone]]}>
       <Label style={[styles.badgeText, badgeTextTones[tone]]}>{label}</Label>
@@ -100,7 +96,7 @@ export function Badge({
   );
 }
 
-const ITEM_STATUS_TONE: Record<ItemStatus, 'neutral' | 'brand' | 'warning' | 'danger' | 'info'> = {
+const ITEM_STATUS_TONE: Record<ItemStatus, BadgeTone> = {
   draft: 'neutral',
   in_review: 'info',
   pending_payment: 'warning',
@@ -116,9 +112,9 @@ export function ItemStatusBadge({ status }: { status: ItemStatus }) {
   return <Badge label={t(`status.${status}`)} tone={ITEM_STATUS_TONE[status]} />;
 }
 
-const PAYMENT_STATUS_TONE: Record<PaymentStatus, 'neutral' | 'brand' | 'warning' | 'danger' | 'info'> = {
+const PAYMENT_STATUS_TONE: Record<PaymentStatus, BadgeTone> = {
   pending: 'warning',
-  confirmed: 'brand',
+  confirmed: 'success',
   failed: 'danger',
   expired: 'neutral',
   rejected: 'danger',
@@ -144,18 +140,20 @@ export function ListRow({
   onPress?: () => void;
   right?: ReactNode;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      {icon ? <Ionicons name={icon} size={22} color={Colors.brand} /> : null}
+      {icon ? <Ionicons name={icon} size={22} color={colors.primary} /> : null}
       <View style={styles.rowText}>
         <Label>{title}</Label>
         {subtitle ? <Label variant="muted">{subtitle}</Label> : null}
       </View>
-      {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} /> : null)}
+      {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={colors.inkMuted} /> : null)}
     </Pressable>
   );
 }
@@ -167,6 +165,8 @@ export function Notice({
   tone?: 'info' | 'warning' | 'danger' | 'success';
   children: ReactNode;
 }) {
+  const styles = useStyles();
+  const noticeTones = useNoticeTones();
   return <View style={[styles.notice, noticeTones[tone]]}>{children}</View>;
 }
 
@@ -174,7 +174,7 @@ export function IconButton({
   icon,
   label,
   onPress,
-  color = Colors.text,
+  color,
   disabled,
 }: {
   icon: IconName;
@@ -183,6 +183,8 @@ export function IconButton({
   color?: string;
   disabled?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -191,12 +193,12 @@ export function IconButton({
       disabled={disabled}
       hitSlop={8}
       style={({ pressed }) => [styles.iconButton, (pressed || disabled) && styles.pressed]}>
-      <Ionicons name={icon} size={22} color={color} />
+      <Ionicons name={icon} size={22} color={color ?? colors.ink} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   center: { textAlign: 'center' },
   empty: { alignItems: 'center', gap: Spacing.sm, padding: Spacing.xl },
   pressed: { opacity: 0.6 },
@@ -206,49 +208,218 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     borderRadius: Radius.pill,
     borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.background,
+    borderColor: c.border,
+    backgroundColor: c.surface,
     paddingHorizontal: Spacing.md,
-    paddingVertical: 6,
+    minHeight: 40,
   },
-  chipSelected: { backgroundColor: Colors.brand, borderColor: Colors.brand },
-  chipText: { fontSize: 14 },
-  chipTextSelected: { color: Colors.white, fontWeight: '600' },
+  chipSelected: { backgroundColor: c.ink, borderColor: c.ink },
+  chipText: { fontSize: 15, fontWeight: '600' },
+  chipTextSelected: { color: c.canvas, fontWeight: '700' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-  badge: { borderRadius: Radius.pill, paddingHorizontal: Spacing.sm, paddingVertical: 2, alignSelf: 'flex-start' },
-  badgeText: { fontSize: 12, fontWeight: '600' },
+  badge: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' },
+  badgeText: { fontSize: 12, fontWeight: '700' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
     paddingVertical: Spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.border,
   },
   rowText: { flex: 1, gap: 2 },
   notice: { borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
-  iconButton: { padding: Spacing.xs },
-});
+  iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+}));
 
-const badgeTones = StyleSheet.create({
-  neutral: { backgroundColor: Colors.surface },
-  brand: { backgroundColor: Colors.brandSoft },
-  warning: { backgroundColor: Colors.warningSoft },
-  danger: { backgroundColor: Colors.dangerSoft },
-  info: { backgroundColor: Colors.infoSoft },
-});
+const useBadgeTones = makeStyles((c) => ({
+  neutral: { backgroundColor: c.muted },
+  brand: { backgroundColor: c.primarySoft },
+  warning: { backgroundColor: c.warningSoft },
+  danger: { backgroundColor: c.dangerSoft },
+  info: { backgroundColor: c.infoSoft },
+  success: { backgroundColor: c.successSoft },
+  accent: { backgroundColor: c.accent },
+}));
 
-const badgeTextTones = StyleSheet.create({
-  neutral: { color: Colors.textSecondary },
-  brand: { color: Colors.brandDark },
-  warning: { color: Colors.warning },
-  danger: { color: Colors.danger },
-  info: { color: Colors.info },
-});
+const useBadgeTextTones = makeStyles((c) => ({
+  neutral: { color: c.inkMuted },
+  brand: { color: c.primaryStrong },
+  warning: { color: c.warning },
+  danger: { color: c.danger },
+  info: { color: c.info },
+  success: { color: c.success },
+  accent: { color: c.onAccent },
+}));
 
-const noticeTones = StyleSheet.create({
-  info: { backgroundColor: Colors.infoSoft },
-  warning: { backgroundColor: Colors.warningSoft },
-  danger: { backgroundColor: Colors.dangerSoft },
-  success: { backgroundColor: Colors.brandSoft },
-});
+const useNoticeTones = makeStyles((c) => ({
+  info: { backgroundColor: c.infoSoft },
+  warning: { backgroundColor: c.warningSoft },
+  danger: { backgroundColor: c.dangerSoft },
+  success: { backgroundColor: c.primarySoft },
+}));
+
+
+/** Grey block that stands in for content while it loads. */
+export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
+  const extra = useExtraStyles();
+  return <View style={[extra.skeleton, style]} accessibilityElementsHidden importantForAccessibility="no" />;
+}
+
+/** Segmented control ("Items | Happening", "Chats | Buying | Selling"). Labels wrap rather than clip. */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: { value: T; label: string; badge?: number }[];
+  onChange: (value: T) => void;
+}) {
+  const extra = useExtraStyles();
+  return (
+    <View style={extra.segment} accessibilityRole="tablist">
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(option.value)}
+            style={[extra.segmentItem, selected && extra.segmentItemSelected]}>
+            <Label style={[extra.segmentText, selected && extra.segmentTextSelected]} numberOfLines={2}>
+              {option.label}
+            </Label>
+            {option.badge ? (
+              <View style={extra.segmentBadge}>
+                <Label style={extra.segmentBadgeText}>{option.badge > 99 ? '99+' : option.badge}</Label>
+              </View>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Round avatar: the photo, or initials on the soft yellow disc from the designs. */
+export function Avatar({ uri, name, size = 48 }: { uri?: string | null; name?: string | null; size?: number }) {
+  const extra = useExtraStyles();
+  const box = { width: size, height: size, borderRadius: size / 2 };
+  if (uri) return <Image source={{ uri }} style={[extra.avatar, box]} contentFit="cover" />;
+  return (
+    <View style={[extra.avatar, box]}>
+      <Label style={[extra.avatarText, { fontSize: Math.round(size * 0.36) }]}>{initials(name)}</Label>
+    </View>
+  );
+}
+
+export function initials(name?: string | null): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  return ((parts[0][0] ?? '') + (parts.length > 1 ? (parts[parts.length - 1][0] ?? '') : '')).toUpperCase();
+}
+
+/** Small yellow count badge on header icons (cart, bell). */
+export function CountBadge({ count }: { count: number }) {
+  const extra = useExtraStyles();
+  if (count <= 0) return null;
+  return (
+    <View style={extra.countBadge} pointerEvents="none">
+      <Label style={extra.countText}>{count > 99 ? '99+' : count}</Label>
+    </View>
+  );
+}
+
+/** Round surface button used in headers (cart, bell, settings). */
+export function RoundButton({
+  icon,
+  label,
+  onPress,
+  count = 0,
+  tone = 'surface',
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  count?: number;
+  tone?: 'surface' | 'scrim';
+}) {
+  const extra = useExtraStyles();
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={4}
+      style={({ pressed }) => [extra.round, tone === 'scrim' && extra.roundScrim, pressed && extra.pressed]}>
+      <Ionicons name={icon} size={22} color={colors.ink} />
+      <CountBadge count={count} />
+    </Pressable>
+  );
+}
+
+const useExtraStyles = makeStyles((c) => ({
+  pressed: { opacity: 0.6 },
+  skeleton: { backgroundColor: c.skeleton, borderRadius: Radius.md },
+  segment: {
+    flexDirection: 'row',
+    backgroundColor: c.muted,
+    borderRadius: Radius.lg,
+    padding: 4,
+    gap: 4,
+  },
+  segmentItem: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+  },
+  segmentItemSelected: {
+    backgroundColor: c.surface,
+    shadowColor: c.ink,
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
+  },
+  segmentText: { fontSize: 15, fontWeight: '600', color: c.inkMuted, textAlign: 'center' },
+  segmentTextSelected: { color: c.primaryStrong, fontWeight: '700' },
+  segmentBadge: { backgroundColor: c.accent, borderRadius: Radius.pill, paddingHorizontal: 6, minWidth: 20 },
+  segmentBadgeText: { color: c.onAccent, fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  avatar: { backgroundColor: c.avatarBg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatarText: { color: c.avatarInk, fontWeight: '800' },
+  countBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: c.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 5,
+    borderWidth: 2,
+    borderColor: c.canvas,
+  },
+  countText: { color: c.onAccent, fontSize: 11, fontWeight: '800' },
+  round: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: c.surface,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  roundScrim: { backgroundColor: c.scrim, borderWidth: 0 },
+}));

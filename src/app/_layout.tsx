@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button, Centered, Label } from '@/components/ui';
-import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { BrowseProvider } from '@/lib/browse';
 import { CartProvider } from '@/lib/cart';
@@ -13,6 +12,8 @@ import { FavoritesProvider } from '@/lib/favorites';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { registerForPush, usePushNavigation } from '@/lib/push';
 import { RealtimeProvider } from '@/lib/realtime';
+import { useWelcomeOnFirstLaunch } from '@/lib/welcome';
+import { ThemeProvider, useTheme } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,7 +21,9 @@ SplashScreen.preventAutoHideAsync();
 export const unstable_settings = { anchor: '(tabs)' };
 
 function RootNavigator() {
-  const { ready, user, bootError, retryBoot } = useAuth();
+  const { colors, scheme, ready: themeReady } = useTheme();
+  const { ready: authReady, user, bootError, retryBoot } = useAuth();
+  const ready = authReady && themeReady;
   const { t } = useI18n();
 
   useEffect(() => {
@@ -33,12 +36,15 @@ function RootNavigator() {
     if (userId) registerForPush();
   }, [userId]);
   usePushNavigation(!!userId);
+  useWelcomeOnFirstLaunch(ready, !!userId);
 
   if (!ready) return null;
+  const statusBar = <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
 
   if (bootError && !user) {
     return (
       <Centered>
+        {statusBar}
         <Label variant="subtitle">{t('common.error')}</Label>
         <Label variant="muted">{bootError}</Label>
         <Button title={t('common.retry')} onPress={retryBoot} />
@@ -48,14 +54,16 @@ function RootNavigator() {
 
   const pushed = {
     headerShown: true,
-    headerTintColor: Colors.brand,
-    headerTitleStyle: { color: Colors.text },
+    headerTintColor: colors.ink,
+    headerTitleStyle: { color: colors.ink, fontWeight: '700' },
+    headerStyle: { backgroundColor: colors.canvas },
+    headerShadowVisible: false,
     headerBackButtonDisplayMode: 'minimal',
   } as const;
   const sheet = { ...pushed, presentation: 'modal' } as const;
 
   const stack = (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.background } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
       {/* Public: guests can browse everything here (SPEC §4); actions ask them to log in. */}
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="item/[id]" options={pushed} />
@@ -73,6 +81,40 @@ function RootNavigator() {
       {/* M5: markets and storefronts are public; taking a stall or following asks guests to log in. */}
       <Stack.Screen name="market/[id]" options={pushed} />
       <Stack.Screen name="s/[slug]" options={pushed} />
+      {/* M6a: the (+) tab's Sell menu sheet (D1). */}
+      <Stack.Screen
+        name="sell-menu"
+        options={{
+          presentation: 'formSheet',
+          sheetAllowedDetents: 'fitToContents',
+          sheetGrabberVisible: true,
+          sheetCornerRadius: 24,
+          contentStyle: { backgroundColor: colors.surface },
+        }}
+      />
+      {/* M6a public routes · shell */}
+      <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+      {/* M6a public routes · A */}
+
+      {/* M6a public routes · B */}
+      <Stack.Screen name="reviews/[id]" options={{ ...pushed, title: t('review.statReviews') }} />
+
+      {/* M6a public routes · C */}
+      <Stack.Screen name="settings/index" options={{ ...pushed, title: t('settings.title') }} />
+      <Stack.Screen
+        name="settings/theme"
+        options={{
+          presentation: 'formSheet',
+          sheetAllowedDetents: 'fitToContents',
+          sheetGrabberVisible: true,
+          sheetCornerRadius: 24,
+          contentStyle: { backgroundColor: colors.surface },
+        }}
+      />
+
+      {/* M6a public routes · D */}
+
+      {/* M6a public routes · E */}
       {/* Signed-in only. Every such route is listed here: routes left out would not be protected. */}
       <Stack.Protected guard={!!user} redirectTo="login">
         <Stack.Screen name="report" options={{ ...sheet, title: t('report.title') }} />
@@ -116,12 +158,27 @@ function RootNavigator() {
         <Stack.Screen name="stalls/index" options={{ ...pushed, title: t('stalls.title') }} />
         <Stack.Screen name="stalls/[id]" options={{ ...pushed, title: t('stall.title') }} />
         <Stack.Screen name="organizer/market/[id]" options={{ ...pushed, title: t('market.one') }} />
+        {/* M6a signed-in routes · shell */}
+        <Stack.Screen name="post" options={{ ...pushed, title: t('sell.heading') }} />
+        {/* M6a signed-in routes · A */}
+
+        {/* M6a signed-in routes · B */}
+        <Stack.Screen name="review/[id]" options={{ ...pushed, title: t('review.leave') }} />
+
+        {/* M6a signed-in routes · C */}
+        <Stack.Screen name="settings/profile" options={{ ...pushed, title: t('settings.editProfile') }} />
+        <Stack.Screen name="settings/notifications" options={{ ...pushed, title: t('settings.notifications') }} />
+
+        {/* M6a signed-in routes · D */}
+
+        {/* M6a signed-in routes · E */}
       </Stack.Protected>
     </Stack>
   );
 
   return (
     <BrowseProvider>
+      {statusBar}
       <FavoritesProvider>
         <RealtimeProvider>
           <CartProvider>{stack}</CartProvider>
@@ -136,8 +193,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <I18nProvider>
         <AuthProvider>
-          <StatusBar style="dark" />
-          <RootNavigator />
+          <ThemeProvider>
+            <RootNavigator />
+          </ThemeProvider>
         </AuthProvider>
       </I18nProvider>
     </SafeAreaProvider>

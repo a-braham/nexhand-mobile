@@ -51,6 +51,9 @@ export const stallsApi = {
   cancel: (id: string, reason?: string) =>
     api.post<Stall>(`/v1/stalls/${enc(id)}/cancel`, { reason: reason || undefined }),
   resume: (id: string) => api.post<Stall>(`/v1/stalls/${enc(id)}/resume`),
+  /** M6a (D11): the vendor sets `sign_name`, the organizer sets `number`; null clears. */
+  patch: (id: string, body: { sign_name?: string | null; number?: string | null }) =>
+    api.patch<Stall>(`/v1/stalls/${enc(id)}`, body),
   attach: (id: string, item_ids: string[]) =>
     api.post<StallAttachResult>(`/v1/stalls/${enc(id)}/items`, { item_ids }),
   detach: (id: string, itemId: string) => api.delete<Stall>(`/v1/stalls/${enc(id)}/items/${enc(itemId)}`),

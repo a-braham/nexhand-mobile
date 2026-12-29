@@ -1,22 +1,34 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ItemBar, OfferCard, SystemLine, TextBubble } from '@/components/chat-bits';
+import {
+  ItemBar,
+  OfferCard,
+  type OfferAction,
+  OpenOfferNote,
+  SystemLine,
+  TextBubble,
+  ThreadNote,
+} from '@/components/chat-bits';
 import { ErrorView, IconButton, LoadingView, Notice } from '@/components/common';
+import { SellerRow } from '@/components/reputation';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { isApiError } from '@/lib/api';
 import { useUser } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
-import { conversations, offerIsOpen, offers } from '@/lib/chat';
-import { notify } from '@/lib/dialog';
+import { conversations, offerIsOpen, offers, users } from '@/lib/chat';
+import { confirm, notify } from '@/lib/dialog';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { cartApi } from '@/lib/orders';
 import { useRealtime, useRealtimeEvent } from '@/lib/realtime';
-import type { Conversation, Message, Offer } from '@/lib/types';
+import { formatRwf } from '@/lib/format';
+import type { Conversation, Message, Offer, PublicUser } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const PAGE = 30;
 /** Fallback refresh while the realtime socket is down. */
@@ -36,6 +48,8 @@ function merge(current: Message[], incoming: Message[]): Message[] {
  * read receipts, realtime updates, report a message (long press), blocked state.
  */
 export default function ChatScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useUser();
   const { t } = useI18n();
@@ -117,8 +131,11 @@ export default function ChatScreen() {
     return () => clearInterval(timer);
   }, [connected, load]);
 
+  /** An offer changed (accepted, declined, withdrawn, expired, or `countered` by a newer offer). */
   const applyOffer = (offer: Offer) => {
     setMessages((current) => current.map((m) => (m.offer?.id === offer.id ? { ...m, offer } : m)));
+    // A counter replaces the open offer: the new one arrives as a message (realtime or reload).
+    if (offer.status === 'countered') conversations.get(id).then(setConversation, () => undefined);
     setConversation((c) =>
       c
         ? {
@@ -198,11 +215,44 @@ export default function ChatScreen() {
     }
   };
 
-  const decide = async (action: 'accept' | 'decline' | 'withdraw', offer: Offer) => {
+  const openOfferSheet = (counter?: Offer) => {
+    if (!conversation) return;
+    router.push({
+      pathname: '/offer',
+      params: {
+        itemId: conversation.item.id,
+        price: String(conversation.item.price_rwf),
+        title: conversation.item.title,
+        name: conversation.other.name ?? '',
+        from: 'chat',
+        ...(counter ? { counterId: counter.id, current: String(counter.amount_rwf) } : {}),
+      },
+    });
+  };
+
+  const decide = async (action: OfferAction, offer: Offer) => {
+    if (!conversation) return;
+    if (action === 'counter') {
+      openOfferSheet(offer);
+      return;
+    }
+    if (action === 'accept') {
+      const name = conversation.other.name || t('chat.someone');
+      const ok = await confirm(
+        t('offer.confirmAccept', { amount: formatRwf(offer.amount_rwf) }),
+        conversation.role === 'buyer' ? t('offer.confirmAcceptBuyer') : t('offer.confirmAcceptSeller', { name }),
+        { ok: t('offer.accept'), cancel: t('common.cancel') }
+      );
+      if (!ok) return;
+    }
     setBusy(`${action}-${offer.id}`);
     try {
-      applyOffer(await offers[action](offer.id));
+      const updated = await offers[action](offer.id);
+      applyOffer(updated);
+      // Accepting as the buyer puts the item in the cart at the agreed price (API-M6.md §1).
+      if (action === 'accept' && conversation.role === 'buyer') cart.refresh();
     } catch (e) {
+      // not_your_turn / offer_not_pending: someone answered first or it expired; show why and reload.
       notify(t('common.error'), errorMessage(t, e));
       load();
     } finally {
@@ -213,6 +263,23 @@ export default function ChatScreen() {
   const report = (message: Message) =>
     router.push({ pathname: '/report', params: { targetType: 'message', targetId: message.id } });
 
+
+  // The other party's reputation for the header (compact, DESIGN-BRIEF §2.2).
+  const otherId = conversation?.other.id;
+  const [profile, setProfile] = useState<PublicUser | null>(null);
+  useEffect(() => {
+    if (!otherId) return;
+    let cancelled = false;
+    users.get(otherId).then(
+      (p) => {
+        if (!cancelled) setProfile(p);
+      },
+      () => undefined
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [otherId]);
 
   // Read receipt on my most recent message only.
   const lastMine = messages.find((m) => m.sender_id === me.id && m.kind === 'text');
@@ -246,21 +313,36 @@ export default function ChatScreen() {
     }
   };
 
+  const offersById = new Map(messages.filter((m) => m.offer).map((m) => [m.offer!.id, m.offer!]));
+  const hasOffers = offersById.size > 0;
   const renderItem = ({ item: message }: { item: Message }) => {
     const mine = message.sender_id === me.id;
-    if (message.kind === 'system') return <SystemLine message={message} />;
+    if (message.kind === 'system') return <SystemLine message={message} role={conversation.role} />;
     if (message.kind === 'offer') {
-      return (
+      const offer = message.offer;
+      const replacement = offer?.replaced_by ? offersById.get(offer.replaced_by) : null;
+      const card = (
         <OfferCard
           message={message}
-          mine={mine}
+          meId={me.id}
+          otherName={otherName}
           role={conversation.role}
           busy={busy}
-          onAccept={(o) => decide('accept', o)}
-          onDecline={(o) => decide('decline', o)}
-          onWithdraw={(o) => decide('withdraw', o)}
+          replacement={replacement}
+          canAnswer={!conversation.blocked && conversation.item.status === 'active'}
+          onAction={decide}
         />
       );
+      // Under the open offer: who has until when (inverted list: the note renders below the card).
+      if (offer && offerIsOpen(offer) && offer.id === conversation.pending_offer?.id) {
+        return (
+          <View>
+            {card}
+            <OpenOfferNote offer={offer} meId={me.id} otherName={otherName} />
+          </View>
+        );
+      }
+      return card;
     }
     const receipt =
       message.id === lastMine?.id
@@ -286,12 +368,25 @@ export default function ChatScreen() {
       <Stack.Screen
         options={{
           title: otherName,
-          headerRight: () => (
-            <IconButton
-              icon="person-circle-outline"
-              label={t('chat.viewProfile', { name: otherName })}
-              onPress={() => router.push({ pathname: '/seller/[id]', params: { id: other.id, name: other.name ?? '' } })}
-            />
+          headerStyle: { backgroundColor: colors.surface },
+          headerTitleAlign: 'left',
+          headerTitle: () => (
+            <View style={styles.headerTitle} accessibilityHint={t('chat.viewProfile', { name: otherName })}>
+              <SellerRow
+                compact
+                showFollowers={false}
+                seller={{
+                  id: other.id,
+                  name: other.name,
+                  avatar_url: other.avatar_url,
+                  verified: profile?.verified,
+                  reputation: profile?.reputation,
+                }}
+                onPress={() =>
+                  router.push({ pathname: '/seller/[id]', params: { id: other.id, name: other.name ?? '' } })
+                }
+              />
+            </View>
           ),
         }}
       />
@@ -300,24 +395,13 @@ export default function ChatScreen() {
         agreedPrice={agreedPrice}
         onPress={() => router.push({ pathname: '/item/[id]', params: { id: conversation.item.id } })}
         action={
-          canOffer ? (
+          canBuy ? (
             <Button
-              variant="secondary"
-              title={t('item.makeOffer')}
-              onPress={() =>
-                router.push({
-                  pathname: '/offer',
-                  params: {
-                    itemId: conversation.item.id,
-                    price: String(conversation.item.price_rwf),
-                    title: conversation.item.title,
-                    from: 'chat',
-                  },
-                })
-              }
+              title={t('chat.buyNowShort')}
+              accessibilityLabel={t('chat.buyNow')}
+              onPress={buyNow}
+              loading={busy === 'buy'}
             />
-          ) : canBuy ? (
-            <Button title={t('chat.buyNow')} onPress={buyNow} loading={busy === 'buy'} />
           ) : undefined
         }
       />
@@ -329,6 +413,9 @@ export default function ChatScreen() {
         contentContainerStyle={styles.list}
         onEndReached={loadOlder}
         onEndReachedThreshold={0.3}
+        ListHeaderComponent={
+          hasOffers && conversation.role === 'buyer' && agreedPrice == null ? <ThreadNote>{t('chat.tip')}</ThreadNote> : undefined
+        }
         ListFooterComponent={
           loadingOlder ? (
             <Label variant="muted" style={styles.center}>
@@ -356,11 +443,19 @@ export default function ChatScreen() {
           <>
             {sendError ? <Label variant="error">{sendError}</Label> : null}
             <View style={styles.composerRow}>
+              {canOffer ? (
+                <IconButton
+                  icon="pricetag-outline"
+                  color={colors.primary}
+                  label={t('item.makeOffer')}
+                  onPress={() => openOfferSheet()}
+                />
+              ) : null}
               <TextInput
                 value={draft}
                 onChangeText={setDraft}
                 placeholder={t('chat.placeholder')}
-                placeholderTextColor={Colors.textSecondary}
+                placeholderTextColor={colors.inkMuted}
                 multiline
                 maxLength={MAX_LENGTH}
                 style={styles.input}
@@ -374,13 +469,14 @@ export default function ChatScreen() {
                   }
                 }}
               />
-              <IconButton
-                icon="send"
-                color={draft.trim() ? Colors.brand : Colors.textSecondary}
-                label={t('chat.send')}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('chat.send')}
                 onPress={send}
                 disabled={!draft.trim() || sending}
-              />
+                style={({ pressed }) => [styles.sendButton, (!draft.trim() || pressed) && styles.sendIdle]}>
+                <Ionicons name="send" size={20} color={colors.onPrimary} />
+              </Pressable>
             </View>
           </>
         )}
@@ -389,31 +485,41 @@ export default function ChatScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.canvas },
   list: { padding: Spacing.md, flexGrow: 1 },
+  headerTitle: { flex: 1, maxWidth: 300 },
+  sendButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: c.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendIdle: { opacity: 0.5 },
   center: { textAlign: 'center', marginVertical: Spacing.md },
   // The empty component is rendered inside the inverted list.
   flipped: { transform: [{ scaleY: -1 }] },
   composer: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
+    borderTopColor: c.border,
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.sm,
     gap: Spacing.xs,
-    backgroundColor: Colors.background,
+    backgroundColor: c.surface,
   },
   composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.sm },
   input: {
     flex: 1,
     minHeight: 44,
     maxHeight: 140,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    borderRadius: 22,
+    backgroundColor: c.muted,
     paddingHorizontal: Spacing.md,
     paddingTop: 11,
     paddingBottom: 11,
     fontSize: 16,
-    color: Colors.text,
+    color: c.ink,
   },
-});
+}));

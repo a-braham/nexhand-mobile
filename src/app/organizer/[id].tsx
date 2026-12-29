@@ -1,12 +1,12 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
 import { BookingRow } from '@/components/booking-bits';
 import { Chip, EmptyView, ErrorView, LoadingView, Notice } from '@/components/common';
 import { EventStatusBadge, ScheduleLines } from '@/components/event-bits';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { bookingErrorMessage, bookingsApi, openOrganizerConsole } from '@/lib/bookings';
 import { notify } from '@/lib/dialog';
 import { eventsApi } from '@/lib/events';
@@ -15,6 +15,7 @@ import { useNow } from '@/lib/clock';
 import { useI18n } from '@/lib/i18n';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { Booking, BookingStatus, SaleEvent } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Booking filters on the organizer view (null = all). */
 const FILTERS: (BookingStatus | null)[] = [null, 'pending_approval', 'confirmed', 'checked_in', 'no_show', 'cancelled'];
@@ -28,6 +29,8 @@ const CHECK_IN_EARLY_MS = 2 * 60 * 60 * 1000;
  * with Approve on requests. Editing the pop-up, its venue and tables stays on the web console.
  */
 export default function OrganizerPopUpScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const [event, setEvent] = useState<SaleEvent | null>(null);
@@ -235,10 +238,10 @@ export default function OrganizerPopUpScreen() {
         bookings ? (
           <EmptyView icon="grid-outline" title={t('organizer.noBookings')} />
         ) : (
-          <ActivityIndicator color={Colors.brand} style={styles.loading} />
+          <ActivityIndicator color={colors.primary} style={styles.loading} />
         )
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.brand} style={styles.loading} /> : undefined}
+      ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} style={styles.loading} /> : undefined}
       renderItem={({ item }) => (
         <BookingRow
           booking={item}
@@ -253,6 +256,7 @@ export default function OrganizerPopUpScreen() {
 }
 
 function Line({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.line}>
       <Label style={[styles.fill, bold && styles.bold]}>{label}</Label>
@@ -261,8 +265,8 @@ function Line({ label, value, bold }: { label: string; value: string; bold?: boo
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.background },
+const useStyles = makeStyles((c) => ({
+  screen: { flex: 1, backgroundColor: c.surface },
   fill: { flex: 1 },
   list: { padding: Spacing.md, paddingBottom: Spacing.xl, flexGrow: 1 },
   header: { gap: Spacing.sm, marginBottom: Spacing.sm },
@@ -271,7 +275,7 @@ const styles = StyleSheet.create({
   small: { fontSize: 13 },
   row: { flexDirection: 'row', gap: Spacing.sm },
   chips: { gap: Spacing.sm, paddingVertical: Spacing.xs },
-  box: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
+  box: { gap: Spacing.xs, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: c.muted },
   line: { flexDirection: 'row', alignItems: 'center' },
   loading: { marginVertical: Spacing.lg },
-});
+}));

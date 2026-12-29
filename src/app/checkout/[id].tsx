@@ -1,23 +1,28 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
-import { ErrorView, LoadingView, Notice } from '@/components/common';
-import { Countdown, OrderStatusBadge } from '@/components/order-bits';
+import { Badge, ErrorView, LoadingView, Notice } from '@/components/common';
+import { CompactSeller, HeaderTitle, HeldPill, MoneyRow, OrderStatusBadge } from '@/components/order-bits';
 import { Button, Label } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { formatRwf } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { ordersApi, recalledCheckout } from '@/lib/orders';
 import { useRealtimeEvent } from '@/lib/realtime';
 import type { CheckoutFailure, Order } from '@/lib/types';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /**
  * After checkout: one order per seller, each paid on its own (existing payment screen)
  * before its stock hold ends; lines that failed stay in the cart.
  */
 export default function CheckoutScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const [orders, setOrders] = useState<Order[] | null>(() => recalledCheckout(id)?.orders ?? null);
@@ -69,12 +74,20 @@ export default function CheckoutScreen() {
     }
   };
 
+  const payable = orders.filter((o) => o.status === 'pending_payment');
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Label variant="subtitle">
-        {orders.length === 1 ? t('checkout.oneOrder') : t('checkout.manyOrders', { count: orders.length })}
-      </Label>
-      {orders.length > 0 ? <Label variant="muted">{t('checkout.payEach')}</Label> : null}
+    <ScrollView style={styles.fill} contentContainerStyle={styles.content}>
+      <Stack.Screen
+        options={{
+          headerTitle: () => (
+            <HeaderTitle
+              title={t('checkout.title')}
+              subtitle={orders.length > 1 ? t('checkout.manyOrders', { count: orders.length }) : undefined}
+            />
+          ),
+        }}
+      />
+      {orders.length === 1 && payable.length === 1 ? <Label variant="subtitle">{t('checkout.oneOrder')}</Label> : null}
 
       {failed.length > 0 ? (
         <Notice tone="warning">
@@ -88,55 +101,104 @@ export default function CheckoutScreen() {
         </Notice>
       ) : null}
 
-      {payError ? <Label variant="error">{payError}</Label> : null}
+      {payError ? (
+        <Notice tone="danger">
+          <Label variant="error">{payError}</Label>
+        </Notice>
+      ) : null}
 
-      {orders.map((order) => (
-        <View key={order.id} style={styles.card}>
-          <View style={styles.top}>
-            <Label style={[styles.bold, styles.fill]} numberOfLines={1}>
-              {t('cart.from', { name: order.seller.name || t('chat.someone') })}
-            </Label>
-            <OrderStatusBadge status={order.status} />
-          </View>
-          {order.items.map((item) => (
-            <Label key={item.item_id} numberOfLines={1}>
-              {item.quantity > 1 ? `${item.quantity} × ` : ''}
-              {item.title}
-            </Label>
-          ))}
-          <Label variant="muted">
-            {t(`fulfillment.${order.fulfillment}`)} · {t('checkout.totalWithFee', {
-              total: formatRwf(order.total_rwf),
-              fee: formatRwf(order.protection_fee_rwf),
-            })}
-          </Label>
-          {order.status === 'pending_payment' && order.actions.pay ? (
-            <>
-              <Countdown until={order.expires_at} label={t('order.holdLeft')} expired={t('order.holdOver')} />
+      {orders.map((order, index) => {
+        const first = order.items[0];
+        const more = order.items.length - 1;
+        const name = order.seller.name || t('chat.someone');
+        return (
+          <View key={order.id} style={styles.card}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/orders/[id]', params: { id: order.id } })}
+              style={styles.top}>
+              {first?.photo_url ? (
+                <Image source={{ uri: first.photo_url }} style={styles.photo} contentFit="cover" />
+              ) : (
+                <View style={[styles.photo, styles.photoEmpty]}>
+                  <Ionicons name="image-outline" size={20} color={colors.inkMuted} />
+                </View>
+              )}
+              <View style={styles.fill}>
+                <Label variant="small" numberOfLines={2}>
+                  {orders.length > 1 ? t('cart.orderOf', { n: index + 1, total: orders.length, name }) : t('cart.from', { name })}
+                </Label>
+                <Label style={styles.title} numberOfLines={2}>
+                  {first?.title ?? ''}
+                  {more > 0 ? ` ${t('orders.more', { count: more })}` : ''}
+                </Label>
+              </View>
+            </Pressable>
+            <CompactSeller
+              seller={order.seller}
+              onPress={() =>
+                router.push({ pathname: '/seller/[id]', params: { id: order.seller.id, name: order.seller.name ?? '' } })
+              }
+            />
+            <View style={styles.pills}>
+              {order.status === 'pending_payment' ? (
+                <HeldPill until={order.expires_at} label={t('checkout.held')} expired={t('order.holdOver')} />
+              ) : (
+                <OrderStatusBadge status={order.status} />
+              )}
+              <Badge
+                label={t(`fulfillment.${order.fulfillment}`)}
+                tone="neutral"
+              />
+            </View>
+            <View style={styles.sums}>
+              <MoneyRow label={t('cart.price')} value={order.total_rwf - order.protection_fee_rwf} plain />
+              <MoneyRow label={t('cart.protectionFee')} value={order.protection_fee_rwf} prefix="+" plain />
+            </View>
+            {order.status === 'pending_payment' && order.actions.pay ? (
               <Button
                 title={t('checkout.pay', { amount: formatRwf(order.total_rwf) })}
                 onPress={() => pay(order)}
                 loading={busy === order.id}
               />
-            </>
-          ) : null}
-          <Button
-            variant="secondary"
-            title={t('orders.view')}
-            onPress={() => router.push({ pathname: '/orders/[id]', params: { id: order.id } })}
-          />
-        </View>
-      ))}
+            ) : (
+              <Button
+                variant="outline"
+                title={t('orders.view')}
+                onPress={() => router.push({ pathname: '/orders/[id]', params: { id: order.id } })}
+              />
+            )}
+          </View>
+        );
+      })}
 
+      {payable.length > 0 ? (
+        <Label variant="small" style={styles.center}>
+          {payable.length > 1 ? t('checkout.onePromptEach') : t('checkout.payEach')}
+        </Label>
+      ) : null}
       <Button variant="link" title={t('orders.title')} onPress={() => router.push('/orders')} />
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: Spacing.md, gap: Spacing.md },
-  card: { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
-  top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  fill: { flex: 1 },
+const useStyles = makeStyles((c) => ({
+  fill: { flex: 1, backgroundColor: c.canvas },
+  content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xl },
+  card: {
+    backgroundColor: c.surface,
+    borderWidth: 1,
+    borderColor: c.border,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    gap: Spacing.sm + 4,
+  },
+  top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  photo: { width: 56, height: 56, borderRadius: Radius.md, backgroundColor: c.muted },
+  photoEmpty: { alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 17, fontWeight: '800' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, alignItems: 'center' },
+  sums: { gap: 4 },
   bold: { fontWeight: '600' },
-});
+  center: { textAlign: 'center' },
+}));

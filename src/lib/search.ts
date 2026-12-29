@@ -171,8 +171,20 @@ export async function searchItemsInBox(
   const res = await itemsIndex().search(q.trim(), {
     filter: buildFilter({ ...filters, nearMe: null }, [geo]),
     limit: 500,
-    attributesToRetrieve: ['id', 'title', 'price_rwf', '_geo', 'photos', 'sector', 'condition'],
+    attributesToRetrieve: ['id', 'title', 'price_rwf', '_geo', 'photos', 'sector', 'condition', 'event'],
   });
+  return res.hits;
+}
+
+/** Yard sales, pop-ups and markets in the visible map region that haven't ended (map "Events" layer). */
+export async function searchEventsInBox(box: BoundingBox, openNow = false): Promise<EventDocument[]> {
+  const now = Math.floor(Date.now() / 1000);
+  const filter = [
+    `ends_at > ${now}`,
+    `_geoBoundingBox([${box.north}, ${box.east}], [${box.south}, ${box.west}])`,
+  ];
+  if (openNow) filter.push('open_now = true');
+  const res = await eventsIndex().search('', { filter, limit: 100 });
   return res.hits;
 }
 
@@ -227,7 +239,10 @@ export function eventsIndex() {
 
 export type EventPage = { hits: EventDocument[]; total: number; offset: number };
 
-/** Yard sales, pop-ups or markets still to come or running (`ends_at > now`), soonest first. */
+/**
+ * Yard sales, pop-ups or markets still to come or running (`ends_at > now`), soonest first. `type: 'all'`
+ * mixes the three (Happening), ordered by their next day.
+ */
 export async function searchEvents({
   type = 'yard_sale',
   q = '',
@@ -236,7 +251,7 @@ export async function searchEvents({
   offset = 0,
   limit = 20,
 }: {
-  type?: EventType;
+  type?: EventType | 'all';
   q?: string;
   openNow?: boolean;
   nearMe?: NearMe | null;
@@ -244,13 +259,14 @@ export async function searchEvents({
   limit?: number;
 }): Promise<EventPage> {
   const now = Math.floor(Date.now() / 1000);
-  const filter = [`type = ${quote(type)}`, `ends_at > ${now}`];
+  const filter = [`ends_at > ${now}`];
+  if (type !== 'all') filter.unshift(`type = ${quote(type)}`);
   if (openNow) filter.push('open_now = true');
   if (nearMe) filter.push(`_geoRadius(${nearMe.lat}, ${nearMe.lng}, ${Math.round(nearMe.radiusM)})`);
   const res = await eventsIndex().search(q.trim(), {
     filter,
     // Markets run for months: order them by their next market day, not their first.
-    sort: [type === 'market' ? 'next_day_at:asc' : 'starts_at:asc'],
+    sort: [type === 'market' || type === 'all' ? 'next_day_at:asc' : 'starts_at:asc'],
     offset,
     limit,
   });
@@ -260,4 +276,21 @@ export async function searchEvents({
 /** Items at one yard sale (`event.id = "…"`), for the yard sale page. */
 export function eventItemsFilter(eventId: string): string[] {
   return [`event.id = ${quote(eventId)}`];
+}
+
+// --- Distances (Discover cards, the open-now banner, Happening) -------------------
+
+/** Great-circle distance in km between two points. */
+export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+/** "2.1 km" (EN) / "km 2,1" (RW: unit first, decimal comma; COPY-RW §5.2). */
+export function formatKm(km: number, locale: 'en' | 'rw'): string {
+  const value = km < 10 ? (Math.round(km * 10) / 10).toFixed(1) : String(Math.round(km));
+  return locale === 'rw' ? `km ${value.replace('.', ',')}` : `${value} km`;
 }

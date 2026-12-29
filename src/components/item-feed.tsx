@@ -3,16 +3,17 @@
  * category pages, seller pages and the web fallback of the Map tab.
  */
 import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { EmptyView, ErrorView } from '@/components/common';
+import { EmptyView, Skeleton } from '@/components/common';
 import { ItemCard } from '@/components/item-card';
 import { Button, Label } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { type ItemDocument, type ItemFilters, searchItems } from '@/lib/search';
-import { useColors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const PAGE = 20;
 
@@ -87,8 +88,8 @@ export function ItemFeed({
   if (error && !items) {
     return (
       <View style={styles.fill}>
-        {header}
-        <ErrorView message={error} onRetry={loadFirst} />
+        {header ? <View style={styles.headerPad}>{header}</View> : null}
+        <FeedError onRetry={loadFirst} />
       </View>
     );
   }
@@ -134,7 +135,7 @@ export function ItemFeed({
             }
           />
         ) : (
-          <ActivityIndicator color={colors.primary} style={styles.loading} />
+          <FeedSkeleton />
         )
       }
       ListFooterComponent={
@@ -150,8 +151,68 @@ export function ItemFeed({
   );
 }
 
+/** Card-shaped grey blocks while the first page loads (`Mobile · Discover · Loading skeleton`). */
+export function FeedSkeleton({ count = 4 }: { count?: number }) {
+  const themed = useThemedStyles();
+  return (
+    <View style={themed.skeletonGrid} accessibilityLabel="…">
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={themed.skeletonCard}>
+          <Skeleton style={themed.skeletonPhoto} />
+          <View style={themed.skeletonBody}>
+            <Skeleton style={themed.skeletonPrice} />
+            <Skeleton style={themed.skeletonLine} />
+            <Skeleton style={themed.skeletonShort} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** "We couldn't load listings" with Try again (`Mobile · Discover · Error with retry`). */
+export function FeedError({ onRetry }: { onRetry: () => void }) {
+  const themed = useThemedStyles();
+  const colors = useColors();
+  const { t } = useI18n();
+  return (
+    <View style={themed.error}>
+      <Ionicons name="cloud-offline-outline" size={44} color={colors.danger} />
+      <Label variant="subtitle" style={themed.center}>
+        {t('feed.errorTitle')}
+      </Label>
+      <Label variant="muted" style={themed.center}>
+        {t('feed.errorBody')}
+      </Label>
+      <Button title={t('common.retry')} onPress={onRetry} style={themed.retry} />
+    </View>
+  );
+}
+
+const useThemedStyles = makeStyles((c) => ({
+  skeletonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
+  skeletonCard: {
+    width: '47%',
+    flexGrow: 1,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+    overflow: 'hidden',
+  },
+  skeletonPhoto: { width: '100%', aspectRatio: 1, borderRadius: 0 },
+  skeletonBody: { padding: Spacing.sm + 4, gap: Spacing.sm },
+  skeletonPrice: { height: 18, width: '60%' },
+  skeletonLine: { height: 12, width: '90%' },
+  skeletonShort: { height: 12, width: '45%' },
+  error: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, padding: Spacing.xl },
+  center: { textAlign: 'center' },
+  retry: { marginTop: Spacing.sm, paddingHorizontal: Spacing.xl },
+}));
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  headerPad: { padding: Spacing.md },
   list: { padding: Spacing.md, gap: Spacing.md, flexGrow: 1 },
   column: { gap: Spacing.md },
   cell: { flex: 1, maxWidth: '50%' },

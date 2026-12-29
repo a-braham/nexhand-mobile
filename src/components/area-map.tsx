@@ -35,7 +35,7 @@ export function AreaMap({ lat, lng, radiusM = AREA_RADIUS_M }: { lat: number; ln
             center={{ latitude: lat, longitude: lng }}
             radius={radiusM}
             strokeColor={colors.primary}
-            fillColor="rgba(15, 118, 110, 0.18)"
+            fillColor={`${colors.primary}2E`}
             strokeWidth={2}
           />
         ) : (

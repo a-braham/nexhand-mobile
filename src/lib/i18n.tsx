@@ -506,7 +506,7 @@ const en = {
   'protection.without': 'Prefer to pay in person? Agree it in the chat; Nexhand can’t protect payments made outside the app.',
   'checkout.title': 'Checkout',
   'checkout.oneOrder': 'Your order is ready to pay',
-  'checkout.manyOrders': '{count, plural, one {# order} other {# orders, one per seller}}',
+  'checkout.manyOrders': '{count, plural, one {# order} other {# orders · one per seller}}',
   'checkout.payEach': 'Pay each order before its time runs out, or the items go back on sale.',
   'checkout.failedTitle': 'Some items couldn’t be bought',
   'checkout.justSold': '{title}: just sold',
@@ -1599,6 +1599,8 @@ const en = {
   'cart.sellersCount': '{count, plural, one {# seller} other {# sellers}}',
   'cart.orderOf': 'Order {n} of {total} · {name}',
   'cart.qty': 'Qty {count}',
+  'checkout.held': 'Held',
+  'checkout.onePromptEach': 'You get one MoMo prompt per order. Each order has its own pickup code.',
   // ── end D ──
 
   // ── M6a · E: discover, item, map, happening, sell, auth, events, disputes ──
@@ -2098,7 +2100,7 @@ const rw: Record<MessageKey, string> = {
   'protection.without': 'Ukunda kwishyurira imbonankubone? Mubyumvikane mu biganiro; Nexhand ntishobora kurinda ubwishyu bukorewe hanze ya porogaramu.',
   'checkout.title': 'Kwishyura',
   'checkout.oneOrder': 'Itumiza ryawe riteguye kwishyurwa',
-  'checkout.manyOrders': '{count, plural, one {Itumiza 1} other {Amatumiza #, rimwe kuri buri mugurisha}}',
+  'checkout.manyOrders': '{count, plural, one {itumiza 1} other {amatumiza # · rimwe kuri buri mugurisha}}',
   'checkout.payEach': 'Ishyura buri kimwe mbere y’uko igihe kirangira, bitabaye ibintu bisubira ku isoko.',
   'checkout.failedTitle': 'Bimwe ntibyashoboye kugurwa',
   'checkout.justSold': '{title}: kimaze kugurwa',
@@ -3191,6 +3193,8 @@ const rw: Record<MessageKey, string> = {
   'cart.sellersCount': '{count, plural, one {umugurisha 1} other {abagurisha #}}',
   'cart.orderOf': 'Itumiza {n} kuri {total} · {name}',
   'cart.qty': 'Umubare: {count}',
+  'checkout.held': 'Bibitswe',
+  'checkout.onePromptEach': 'Buri tumiza rigira ubusabe bwaryo bwa MoMo na kode yaryo yo gufata.',
   // ── end D ──
 
   // ── M6a · E: discover, item, map, happening, sell, auth, events, disputes ──

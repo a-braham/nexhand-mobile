@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
-import { EmptyView, ErrorView, type IconName } from '@/components/common';
+import { Chip, EmptyView, ErrorView, type IconName } from '@/components/common';
 import { Button, Label } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, type ThemeColors } from '@/constants/theme';
 import { notificationsApi } from '@/lib/chat';
 import { errorMessage } from '@/lib/errors';
 import { formatStamp } from '@/lib/format';
@@ -18,6 +18,7 @@ import { makeStyles, useColors } from '@/lib/theme';
 function iconFor(kind: string): IconName {
   if (kind === 'message.new') return 'chatbubble-outline';
   if (kind.startsWith('offer.')) return 'pricetag-outline';
+  if (kind.startsWith('review.')) return 'star-outline';
   if (kind.startsWith('payment.')) return 'card-outline';
   if (kind.startsWith('order.')) return 'receipt-outline';
   if (kind.startsWith('dispute.')) return 'alert-circle-outline';
@@ -33,6 +34,34 @@ function iconFor(kind: string): IconName {
   return 'megaphone-outline';
 }
 
+type Filter = 'all' | 'orders' | 'offers' | 'events' | 'money';
+const FILTERS: Filter[] = ['all', 'orders', 'offers', 'events', 'money'];
+
+function filterOf(kind: string): Filter | null {
+  if (kind.startsWith('order.') || kind.startsWith('dispute.') || kind.startsWith('review.')) return 'orders';
+  if (kind.startsWith('offer.') || kind === 'message.new') return 'offers';
+  if (kind.startsWith('payment.') || kind.startsWith('payout.') || kind === 'event.settled') return 'money';
+  if (
+    kind.startsWith('event.') ||
+    kind.startsWith('market.') ||
+    kind.startsWith('stall.') ||
+    kind.startsWith('booking.')
+  )
+    return 'events';
+  return null;
+}
+
+/** Soft disc colours per kind (status also has the icon and text, never colour alone). */
+function toneFor(kind: string, c: ThemeColors): { bg: string; fg: string } {
+  if (kind.startsWith('offer.') || kind.startsWith('market.') || kind.startsWith('review.'))
+    return { bg: c.warningSoft, fg: c.warning };
+  if (kind.endsWith('.rejected') || kind.endsWith('.cancelled') || kind.startsWith('stall.') || kind.startsWith('dispute.'))
+    return { bg: c.dangerSoft, fg: c.danger };
+  if (kind.startsWith('payment.') || kind.startsWith('listing.') || kind.startsWith('payout.'))
+    return { bg: c.successSoft, fg: c.success };
+  return { bg: c.primarySoft, fg: c.primaryStrong };
+}
+
 /** In-app notifications (`GET /v1/notifications`); tapping one marks it read and opens it. */
 export default function NotificationsScreen() {
   const colors = useColors();
@@ -45,6 +74,7 @@ export default function NotificationsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [filter, setFilter] = useState<Filter>('all');
 
   const load = useCallback(async () => {
     try {
@@ -119,8 +149,16 @@ export default function NotificationsScreen() {
       />
       <FlatList
         style={styles.fill}
-        data={items ?? []}
+        contentContainerStyle={styles.list}
+        data={(items ?? []).filter((n) => filter === 'all' || filterOf(n.kind) === filter)}
         keyExtractor={(n) => n.id}
+        ListHeaderComponent={
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {FILTERS.map((f) => (
+              <Chip key={f} label={t(`notifications.filter.${f}`)} selected={filter === f} onPress={() => setFilter(f)} />
+            ))}
+          </ScrollView>
+        }
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -144,24 +182,29 @@ export default function NotificationsScreen() {
         renderItem={({ item: n }) => {
           const { title, body } = notificationText(t, n.kind, n.payload);
           const isUnread = !n.read_at;
+          const tone = toneFor(n.kind, colors);
           return (
             <Pressable
               accessibilityRole="button"
               onPress={() => open(n)}
               style={({ pressed }) => [styles.row, isUnread && styles.unread, pressed && styles.pressed]}>
-              <Ionicons name={iconFor(n.kind)} size={22} color={colors.primary} />
+              <View style={[styles.icon, { backgroundColor: tone.bg }]}>
+                <Ionicons name={iconFor(n.kind)} size={22} color={tone.fg} />
+              </View>
               <View style={styles.text}>
-                <Label style={isUnread ? styles.bold : undefined}>{title}</Label>
+                <Label style={styles.bold}>{title}</Label>
                 {body ? (
-                  <Label variant="muted" numberOfLines={2}>
+                  <Label variant="small" numberOfLines={2}>
                     {body}
                   </Label>
                 ) : null}
-                <Label variant="muted" style={styles.stamp}>
+              </View>
+              <View style={styles.side}>
+                <Label variant="small" style={styles.stamp}>
                   {formatStamp(n.created_at, locale)}
                 </Label>
+                {isUnread ? <View style={styles.dot} accessibilityLabel={t('notifications.unread')} /> : null}
               </View>
-              {isUnread ? <View style={styles.dot} accessibilityLabel={t('notifications.unread')} /> : null}
             </Pressable>
           );
         }}
@@ -171,20 +214,26 @@ export default function NotificationsScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
-  fill: { flex: 1, backgroundColor: c.surface },
+  fill: { flex: 1, backgroundColor: c.canvas },
+  list: { padding: Spacing.md, gap: Spacing.sm + 2, flexGrow: 1 },
+  chips: { gap: Spacing.sm, paddingBottom: Spacing.sm },
   loading: { marginTop: Spacing.xl },
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: Spacing.md,
     padding: Spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.border,
+    backgroundColor: c.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
   },
-  unread: { backgroundColor: c.primarySoft },
+  unread: { borderColor: c.primary, borderWidth: 1.5 },
   pressed: { opacity: 0.6 },
+  icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 2 },
   bold: { fontWeight: '700' },
+  side: { alignItems: 'flex-end', gap: 6 },
   stamp: { fontSize: 12 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary, marginTop: 6 },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: c.primary },
 }));

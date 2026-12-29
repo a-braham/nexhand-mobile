@@ -1630,6 +1630,13 @@ const en = {
   'profile.listingsActive': '{count, plural, one {# active} other {# active}}',
   'profile.storefrontPublic': 'Public storefront',
   'profile.more': 'More',
+  'notifications.filter.all': 'All',
+  'notifications.filter.orders': 'Orders',
+  'notifications.filter.offers': 'Offers',
+  'notifications.filter.events': 'Events',
+  'notifications.filter.money': 'Money',
+  'saved.tabItems': 'Items {count}',
+  'saved.tabSellers': 'Sellers',
   // ── end C ──
 
   // ── M6a · D: cart, checkout, payments, orders ──
@@ -3256,6 +3263,13 @@ const rw: Record<MessageKey, string> = {
   'profile.listingsActive': '{count, plural, one {1 kiragaragara} other {# biragaragara}}',
   'profile.storefrontPublic': 'Iduka rigaragara',
   'profile.more': 'Ibindi',
+  'notifications.filter.all': 'Byose',
+  'notifications.filter.orders': 'Amatumiza',
+  'notifications.filter.offers': 'Ibiciro',
+  'notifications.filter.events': 'Ibikorwa',
+  'notifications.filter.money': 'Amafaranga',
+  'saved.tabItems': 'Ibicuruzwa {count}',
+  'saved.tabSellers': 'Abagurisha',
   // ── end C ──
 
   // ── M6a · D: cart, checkout, payments, orders ──

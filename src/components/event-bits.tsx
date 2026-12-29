@@ -81,7 +81,39 @@ export function ScheduleLines({
   );
 }
 
-/** "At a yard sale · Sat" / "At <pop-up> · Sat", on item cards and the item page. Tapping it opens the event. */
+const EVENT_ICON = { yard_sale: 'home-outline', pop_up: 'storefront-outline', market: 'basket-outline' } as const;
+
+/**
+ * The one event badge (DESIGN-BRIEF §7): "Yard sale · Sat", "Pop-up · Sat", "Market · Sun", in the accent
+ * colour. Used on item cards (over the photo) and Happening cards.
+ */
+export function EventBadge({
+  event,
+  withDay = true,
+  suffix,
+}: {
+  event: { starts_at: string | number; type?: string };
+  withDay?: boolean;
+  suffix?: string;
+}) {
+  const styles = useStyles();
+  const colors = useColors();
+  const { t } = useI18n();
+  const type = event.type === 'pop_up' || event.type === 'market' ? event.type : 'yard_sale';
+  const name = t(`eventBadge.${type}`);
+  const day = withDay ? kigaliWeekday(t, event.starts_at) : null;
+  const label = [name, day, suffix].filter(Boolean).join(' · ');
+  return (
+    <View style={styles.accentBadge} accessibilityLabel={label}>
+      <Ionicons name={EVENT_ICON[type]} size={13} color={colors.onAccent} />
+      <Label style={styles.accentBadgeText} numberOfLines={1}>
+        {label}
+      </Label>
+    </View>
+  );
+}
+
+/** "At a yard sale · Sat" / "At <pop-up> · Sat", on the item page. Tapping it opens the event. */
 export function YardSaleBadge({
   event,
   pressable = false,
@@ -99,10 +131,11 @@ export function YardSaleBadge({
       : event.type === 'pop_up'
         ? t('popUp.itemBadge', { title: event.title ?? t('popUp.one'), day })
         : t('yardSale.itemBadge', { day });
+  const type = event.type === 'pop_up' || event.type === 'market' ? event.type : 'yard_sale';
   const body = (
-    <View style={styles.itemBadge}>
-      <Ionicons name="storefront-outline" size={12} color={colors.warning} />
-      <Label style={styles.itemBadgeText} numberOfLines={1}>
+    <View style={styles.accentBadge}>
+      <Ionicons name={EVENT_ICON[type]} size={13} color={colors.onAccent} />
+      <Label style={styles.accentBadgeText} numberOfLines={2}>
         {label}
       </Label>
     </View>
@@ -303,18 +336,18 @@ const useStyles = makeStyles((c) => ({
   pressed: { opacity: 0.7 },
   schedule: { gap: Spacing.xs },
   scheduleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  itemBadge: {
+  accentBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     alignSelf: 'flex-start',
     borderRadius: Radius.pill,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 2,
-    backgroundColor: c.warningSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    backgroundColor: c.accent,
     maxWidth: '100%',
   },
-  itemBadgeText: { fontSize: 12, fontWeight: '600', color: c.warning, flexShrink: 1 },
+  accentBadgeText: { fontSize: 12, fontWeight: '700', color: c.onAccent, flexShrink: 1 },
   card: {
     backgroundColor: c.surface,
     borderRadius: Radius.md,

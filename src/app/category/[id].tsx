@@ -68,7 +68,7 @@ export default function CategoryScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
-  safe: { flex: 1, backgroundColor: c.surface },
+  safe: { flex: 1, backgroundColor: c.canvas },
   chipsScroll: { marginHorizontal: -Spacing.md },
   chips: { gap: Spacing.sm, paddingHorizontal: Spacing.md },
 }));

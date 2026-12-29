@@ -352,7 +352,7 @@ export default function MarketScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
-  fill: { flex: 1, backgroundColor: c.surface },
+  fill: { flex: 1, backgroundColor: c.canvas },
   header: { gap: Spacing.sm, marginBottom: Spacing.sm },
   cover: { width: '100%', aspectRatio: 2, borderRadius: Radius.md, backgroundColor: c.muted },
   venuePhoto: { width: '100%', aspectRatio: 2.5, borderRadius: Radius.sm, marginBottom: Spacing.xs },

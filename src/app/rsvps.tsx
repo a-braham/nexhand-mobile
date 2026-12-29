@@ -2,7 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
-import { EmptyView, ErrorView } from '@/components/common';
+import { ErrorView } from '@/components/common';
+import { EmptyState } from '@/components/states';
 import { EventRow } from '@/components/event-bits';
 import { Button } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -61,7 +62,7 @@ export default function RsvpsScreen() {
         }
         ListEmptyComponent={
           events ? (
-            <EmptyView
+            <EmptyState
               icon="calendar-outline"
               title={t('rsvps.empty')}
               body={t('rsvps.emptyHint')}

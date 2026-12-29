@@ -1661,6 +1661,9 @@ const en = {
   'dispute.roleShort.seller': 'Seller',
   'dispute.roleShort.arbiter': 'Arbiter',
   'dispute.writeArbiter': 'Write to the arbiter',
+  'states.offline': 'You’re offline. We’ll show new items when you’re back.',
+  'states.offlineTitle': 'You’re offline',
+  'states.offlineBody': 'Check your connection and try again. Nothing you did is lost.',
   // ── end shell ──
 
   // ── M6a · A: offers, chat, Orders & Chat ──
@@ -3327,6 +3330,9 @@ const rw: Record<MessageKey, string> = {
   'dispute.roleShort.seller': 'Umugurisha',
   'dispute.roleShort.arbiter': 'Umukemurampaka',
   'dispute.writeArbiter': 'Andikira umukemurampaka',
+  'states.offline': 'Nta murandasi ufite. Tuzakwereka ibishya nugaruka.',
+  'states.offlineTitle': 'Nta murandasi ufite',
+  'states.offlineBody': 'Reba ko ufite umurandasi wongere ugerageze. Nta cyo wakoze cyatakaye.',
   // ── end shell ──
 
   // ── M6a · A: offers, chat, Orders & Chat ──

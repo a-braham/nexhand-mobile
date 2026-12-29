@@ -3,7 +3,8 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
 import { BookingRow } from '@/components/booking-bits';
-import { Chip, EmptyView, ErrorView } from '@/components/common';
+import { Chip, ErrorView } from '@/components/common';
+import { EmptyState } from '@/components/states';
 import { Button } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { bookingErrorMessage, bookingsApi } from '@/lib/bookings';
@@ -103,7 +104,7 @@ export default function MyBookingsScreen() {
           }
           ListEmptyComponent={
             bookings ? (
-              <EmptyView
+              <EmptyState
                 icon="grid-outline"
                 title={status === 'current' ? t('bookings.empty') : t('myYardSales.emptyPast')}
                 body={status === 'current' ? t('bookings.emptyHint') : undefined}

@@ -2,7 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
-import { Chip, EmptyView, ErrorView, LoadingView, Notice } from '@/components/common';
+import { Chip, ErrorView, LoadingView, Notice } from '@/components/common';
+import { EmptyState } from '@/components/states';
 import { EventRow } from '@/components/event-bits';
 import { Button, Label } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -147,7 +148,7 @@ export default function OrganizerScreen() {
         }
         ListEmptyComponent={
           events ? (
-            <EmptyView
+            <EmptyState
               icon="grid-outline"
               title={kind === 'market' ? t('organizer.emptyMarkets') : t('organizer.empty')}
               body={kind === 'market' ? t('organizer.emptyMarketsHint') : t('organizer.emptyHint')}

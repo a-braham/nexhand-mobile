@@ -38,7 +38,7 @@ type Target =
 const HOST_EVENT_KINDS = new Set(['event.published', 'event.in_review', 'event.ended']);
 
 /**
- * message.new / offer.* → thread; payment.* → payment; listing.* → my listing;
+ * message.new / offer.* (incl. M6a offer.countered) → thread; payment.* → payment; listing.* → my listing;
  * order.* → order; dispute.* → dispute; payout.sent → payouts; event.* → the yard sale or pop-up
  * by `type` (host kinds → the host / organizer view; older notices without `type` still land
  * right through the screens' redirects); booking.* → the booking (seller or organizer view);
@@ -143,6 +143,7 @@ const KNOWN = new Set([
   'offer.received',
   'offer.accepted',
   'offer.declined',
+  'offer.countered',
   'payment.confirmed',
   'payment.rejected',
   'listing.expiring',

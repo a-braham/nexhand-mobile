@@ -1,14 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { previewText } from '@/components/chat-bits';
-import { EmptyView, ErrorView, IconButton } from '@/components/common';
+import { Avatar, CountBadge, EmptyView, ErrorView, Segmented } from '@/components/common';
 import { LoginPrompt } from '@/components/login-prompt';
-import { CountBadge, NotificationBell } from '@/components/notification-bell';
+import { OrdersList } from '@/components/orders-list';
 import { Label } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -17,17 +15,45 @@ import { errorMessage } from '@/lib/errors';
 import { formatStamp } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { useRealtime, useRealtimeEvent } from '@/lib/realtime';
-import type { Conversation } from '@/lib/types';
+import type { Conversation, OrderRole } from '@/lib/types';
 import { makeStyles, useColors } from '@/lib/theme';
 
-/** Messages tab: my conversations, most recent first, with unread counts. */
-export default function MessagesScreen() {
+type Tab = 'chats' | OrderRole;
+
+/**
+ * Orders & Chat tab (D1, `Mobile · Orders & Chat`): Chats (my conversations, most recent first, with unread
+ * counts) · Buying · Selling (my orders). `?tab=buyer|seller` opens on an orders list.
+ */
+export default function OrdersChatScreen() {
+  const styles = useStyles();
   const { user } = useAuth();
   const { t } = useI18n();
+  const { unreadMessages } = useRealtime();
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(params.tab === 'buyer' || params.tab === 'seller' ? params.tab : 'chats');
   if (!user) {
-    return <LoginPrompt icon="chatbubbles-outline" title={t('tabs.messages')} body={t('auth.toChat')} />;
+    return <LoginPrompt icon="chatbubbles-outline" title={t('ordersChat.title')} body={t('auth.toChat')} />;
   }
-  return <Inbox />;
+  const segments = (
+    <Segmented<Tab>
+      value={tab}
+      onChange={setTab}
+      options={[
+        { value: 'chats', label: t('ordersChat.chats'), badge: unreadMessages },
+        { value: 'buyer', label: t('ordersChat.buying') },
+        { value: 'seller', label: t('ordersChat.selling') },
+      ]}
+    />
+  );
+  return (
+    <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
+      <View style={styles.header}>
+        <Label variant="title">{t('ordersChat.title')}</Label>
+        {segments}
+      </View>
+      {tab === 'chats' ? <Inbox /> : <OrdersList key={tab} role={tab} />}
+    </SafeAreaView>
+  );
 }
 
 function Inbox() {
@@ -115,28 +141,18 @@ function Inbox() {
               accessibilityLabel={t('inbox.rowLabel', { name, title: c.item.title, count: c.unread })}
               onPress={() => router.push({ pathname: '/chat/[id]', params: { id: c.id } })}
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-              {c.item.photo_url ? (
-                <Image source={{ uri: c.item.photo_url }} style={styles.photo} contentFit="cover" />
-              ) : (
-                <View style={[styles.photo, styles.photoEmpty]}>
-                  <Ionicons name="image-outline" size={20} color={colors.inkMuted} />
-                </View>
-              )}
+              <Avatar uri={c.other.avatar_url} name={c.other.name} size={52} />
               <View style={styles.text}>
                 <View style={styles.top}>
-                  <Label numberOfLines={1} style={[styles.name, c.unread > 0 && styles.bold]}>
+                  <Label numberOfLines={1} style={styles.name}>
                     {name}
                   </Label>
-                  <Label variant="muted" style={styles.stamp}>
+                  <Label variant="small" style={styles.stamp}>
                     {formatStamp(c.last_message_at, locale)}
                   </Label>
                 </View>
-                <Label variant="muted" numberOfLines={1} style={styles.title}>
-                  {c.item.title}
-                  {c.role === 'seller' ? ` · ${t('inbox.yourItem')}` : ''}
-                </Label>
                 <View style={styles.top}>
-                  <Label numberOfLines={1} style={[styles.preview, c.unread > 0 && styles.bold]}>
+                  <Label numberOfLines={2} style={[styles.preview, c.unread > 0 && styles.unread]}>
                     {c.blocked ? t('inbox.blocked') : preview}
                   </Label>
                   {c.unread > 0 ? (
@@ -144,6 +160,13 @@ function Inbox() {
                       <CountBadge count={c.unread} />
                     </View>
                   ) : null}
+                </View>
+                <View style={[styles.chip, c.role === 'seller' && styles.chipMine]}>
+                  <View style={[styles.dot, c.role === 'seller' && styles.dotMine]} />
+                  <Label numberOfLines={1} style={styles.chipText}>
+                    {c.item.title}
+                    {c.role === 'seller' ? ` · ${t('inbox.yourItem')}` : ''}
+                  </Label>
                 </View>
               </View>
             </Pressable>
@@ -153,48 +176,42 @@ function Inbox() {
     );
   };
 
-  return (
-    <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
-      <View style={styles.header}>
-        <Label variant="title">{t('tabs.messages')}</Label>
-        <View style={styles.headerActions}>
-          <IconButton icon="receipt-outline" label={t('orders.title')} onPress={() => router.push('/orders')} />
-          <NotificationBell />
-        </View>
-      </View>
-      {body()}
-    </SafeAreaView>
-  );
+  return body();
 }
 
 const useStyles = makeStyles((c) => ({
-  fill: { flex: 1, backgroundColor: c.surface },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-  },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  fill: { flex: 1, backgroundColor: c.canvas },
+  header: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm, paddingBottom: Spacing.sm, gap: Spacing.md },
   loading: { marginTop: Spacing.xl },
   row: {
     flexDirection: 'row',
     gap: Spacing.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
+    marginHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: c.border,
   },
   pressed: { opacity: 0.6 },
-  photo: { width: 56, height: 56, borderRadius: Radius.sm, backgroundColor: c.muted },
-  photoEmpty: { alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, gap: 2 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  name: { flex: 1, fontSize: 16 },
-  bold: { fontWeight: '700' },
-  stamp: { fontSize: 12 },
-  title: { fontSize: 13 },
-  preview: { flex: 1, fontSize: 14, color: c.inkMuted },
-  unreadWrap: { width: 22, height: 18 },
+  text: { flex: 1, gap: 4 },
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
+  name: { flex: 1, fontSize: 17, fontWeight: '700' },
+  stamp: { marginTop: 2 },
+  preview: { flex: 1, fontSize: 15, color: c.inkMuted },
+  unread: { color: c.ink, fontWeight: '700' },
+  unreadWrap: { minWidth: 22, height: 20 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    backgroundColor: c.muted,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  chipMine: { backgroundColor: c.primarySoft },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.inkMuted },
+  dotMine: { backgroundColor: c.primaryStrong },
+  chipText: { fontSize: 13, fontWeight: '700', color: c.ink, flexShrink: 1 },
 }));
